@@ -1,4 +1,5 @@
 /target
+/spark/target
 /app
 /.tmp
 /.superpowers

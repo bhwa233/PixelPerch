@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use super::{MOST, Todo, ordered, overdue, parse};
 use crate::calendar::remind::{self, when_text};
-use crate::clipboard::panel::now_unix_ms;
+use crate::shell_util::now_unix_ms;
 use crate::config::{Rgba, data_dir};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};

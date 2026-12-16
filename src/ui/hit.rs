@@ -13,15 +13,12 @@ pub enum Action {
     /// While dragging a seek bar: the fraction under the pointer.
     SeekPreview(f32),
     Task(crate::taskmgr::panel::TaskAction),
-    Clip(crate::clipboard::panel::ClipAction),
     Notif(crate::notifications::panel::NotifAction),
     Ctl(crate::controls::panel::CtlAction),
     Cal(crate::calendar::panel::CalAction),
     Todo(crate::todo::panel::TodoAction),
-    Note(crate::notes::panel::NoteAction),
     Widget(crate::widgets::panel::WidgetAction),
     Wall(crate::wallpaper::panel::WallAction),
-    Search(crate::search::panel::SearchAction),
     Tool(crate::tools::panel::ToolAction),
     Shelf(crate::shelf::panel::ShelfAction),
     Time(crate::screentime::panel::TimeAction),
@@ -61,10 +58,8 @@ pub fn drag_action(base: &Action, f: f32, done: bool) -> Action {
 /// What holding and moving a region does instead of its click: dragging
 /// something out of the island.
 pub fn drag_out(a: &Action) -> Option<Action> {
-    use crate::clipboard::panel::ClipAction;
     use crate::shelf::panel::ShelfAction;
     match a {
-        Action::Clip(ClipAction::Copy(id)) => Some(Action::Clip(ClipAction::DragStart(*id))),
         Action::Shelf(ShelfAction::Show(path)) => Some(Action::Shelf(ShelfAction::Drag(path.clone()))),
         Action::Shelf(ShelfAction::All) => Some(Action::Shelf(ShelfAction::DragAll)),
         _ => None,
@@ -94,8 +89,8 @@ mod tests {
 
     #[test]
     fn hit_test_last_drawn_wins_and_misses_return_none() {
-        let regions = [region(0.0, PanelId::Music), region(5.0, PanelId::Clipboard)];
-        assert_eq!(hit_test(&regions, 7.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Clipboard));
+        let regions = [region(0.0, PanelId::Music), region(5.0, PanelId::Tools)];
+        assert_eq!(hit_test(&regions, 7.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Tools));
         assert_eq!(hit_test(&regions, 2.0, 5.0).unwrap().action, Action::SelectTab(PanelId::Music));
         assert!(hit_test(&regions, 50.0, 5.0).is_none());
     }

@@ -454,16 +454,6 @@ pub fn pages() -> Vec<Page> {
                 .filter_map(|name| PanelId::from_config_name(name).map(|id| row(id.title(), panel_words(id), Control::Panel(name))))
                 .chain([
                     row(
-                        k!("Search key"),
-                        k!("Opens the Search tab from any app"),
-                        Control::Choice {
-                            table: "search",
-                            key: "key",
-                            options: SEARCH_KEYS,
-                            get: |c| chosen_key(SEARCH_KEYS, c.search.key),
-                        },
-                    ).apart(),
-                    row(
                         k!("Screenshot key"),
                         k!("Pick an area or a window, from any app"),
                         Control::Choice {
@@ -472,7 +462,7 @@ pub fn pages() -> Vec<Page> {
                             options: SHOT_KEYS,
                             get: |c| chosen_key(SHOT_KEYS, c.screenshots.key),
                         },
-                    ),
+                    ).apart(),
                     row(k!("Copy screenshots"), k!("Ready to paste; each one is saved in your Screenshots folder too"), toggle("screenshots", "copy", |c| c.screenshots.copy)),
                     row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)).apart(),
                     row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
@@ -535,19 +525,6 @@ pub fn pages() -> Vec<Page> {
             rows: vec![
                 row(k!("Your calendars"), k!("Google Calendar, Outlook or Todoist, by their secret link"), Control::Calendars),
                 row(k!("A note before events"), k!("On the island, 10 minutes before each one starts"), toggle("calendar", "notes", |c| c.calendar.notes)),
-            ],
-        },
-        Page {
-            title: k!("Clipboard"),
-            glyph: '\u{E77F}',
-            subtitle: k!("What you copy, kept for later"),
-            colour: Rgba(0xE3, 0x9D, 0x12, 0xFF),
-            rows: vec![
-                row(k!("Clipboard history"), k!("Keep what you copy"), toggle("clipboard", "enabled", |c| c.clipboard.enabled)),
-                row(k!("Paste on click"), k!("Clicking an item also pastes it where you were typing"), toggle("clipboard", "paste_on_click", |c| c.clipboard.paste_on_click)),
-                row(k!("Keep password copies"), k!("Hidden on screen and encrypted for your Windows account"), toggle("clipboard", "capture_private", |c| c.clipboard.capture_private)),
-                row(k!("Items to keep"), k!("Pinned items are always kept"), slider("clipboard", "max_items", 20.0, 500.0, 10.0, "", |c| c.clipboard.max_items as f32)),
-                row(k!("Apps not kept"), k!("Their copies stay out of the history"), Control::Skipped),
             ],
         },
         Page {
@@ -666,10 +643,10 @@ mod tests {
 
     #[test]
     fn panels_switch_back_on_in_their_usual_place() {
-        let cur = ["music", "clipboard"].map(String::from);
-        assert_eq!(toggle_panel(&cur, "taskmgr", true), ["music", "taskmgr", "clipboard"]);
-        assert_eq!(toggle_panel(&cur, "music", false), ["clipboard"]);
-        assert_eq!(toggle_panel(&cur, "music", true), ["music", "clipboard"]);
+        let cur = ["music", "notifications"].map(String::from);
+        assert_eq!(toggle_panel(&cur, "taskmgr", true), ["music", "taskmgr", "notifications"]);
+        assert_eq!(toggle_panel(&cur, "music", false), ["notifications"]);
+        assert_eq!(toggle_panel(&cur, "music", true), ["music", "notifications"]);
     }
 
     fn cards_of(title: &str) -> Vec<std::ops::Range<usize>> {

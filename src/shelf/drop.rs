@@ -9,7 +9,7 @@ use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows::core::{Ref, Result, implement};
 
 use super::News;
-use crate::clipboard::dragout;
+use crate::shell_util::dragout;
 use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::taskbar::drop::dropped_files;

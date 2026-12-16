@@ -9,12 +9,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{HSTRING, PCSTR, PCWSTR, w};
 
+use crate::companion::CompanionCmd;
 use crate::i18n::tr;
 use crate::events::WM_APP_TRAY;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum TrayCommand {
     OpenSettings,
+    Companion(CompanionCmd),
     TogglePause,
     Restart,
     Quit,
@@ -30,6 +32,12 @@ const ID_RESTART: u32 = 3;
 const ID_QUIT: u32 = 4;
 const ID_SHOW_TASKBAR: u32 = 5;
 const ID_UPDATE: u32 = 6;
+const ID_SPARK_LAUNCHER: u32 = 10;
+const ID_SPARK_CLIPBOARD: u32 = 11;
+const ID_SPARK_NOTES: u32 = 12;
+const ID_SPARK_DICTIONARY: u32 = 13;
+const ID_SPARK_SCREENSHOTS: u32 = 14;
+const ID_SPARK_SYNC: u32 = 15;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
@@ -38,7 +46,17 @@ const SEPARATOR: u32 = 0;
 /// "Install update" only when there is one.
 pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'static str)> {
     let mut items = if update { vec![(ID_UPDATE, tr("Install update")), (SEPARATOR, "")] } else { Vec::new() };
-    items.extend([(ID_SETTINGS, tr("Settings")), (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") })]);
+    items.extend([
+        (ID_SPARK_LAUNCHER, tr("Search")),
+        (ID_SPARK_CLIPBOARD, tr("Clipboard")),
+        (ID_SPARK_NOTES, tr("Notes")),
+        (ID_SPARK_DICTIONARY, "Dictionary"),
+        (ID_SPARK_SCREENSHOTS, "Screenshots & OCR"),
+        (ID_SPARK_SYNC, "Cloud Sync & Spark Settings"),
+        (SEPARATOR, ""),
+        (ID_SETTINGS, tr("Settings")),
+        (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") }),
+    ]);
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
     }
@@ -137,6 +155,12 @@ impl Tray {
             );
             let _ = DestroyMenu(menu);
             match cmd.0 as u32 {
+                ID_SPARK_LAUNCHER => Some(TrayCommand::Companion(CompanionCmd::OpenLauncher)),
+                ID_SPARK_CLIPBOARD => Some(TrayCommand::Companion(CompanionCmd::OpenClipboard)),
+                ID_SPARK_NOTES => Some(TrayCommand::Companion(CompanionCmd::OpenNotes)),
+                ID_SPARK_DICTIONARY => Some(TrayCommand::Companion(CompanionCmd::OpenDictionary)),
+                ID_SPARK_SCREENSHOTS => Some(TrayCommand::Companion(CompanionCmd::OpenScreenshots)),
+                ID_SPARK_SYNC => Some(TrayCommand::Companion(CompanionCmd::OpenSyncSettings)),
                 ID_SETTINGS => Some(TrayCommand::OpenSettings),
                 ID_PAUSE => Some(TrayCommand::TogglePause),
                 ID_RESTART => Some(TrayCommand::Restart),

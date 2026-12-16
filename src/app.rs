@@ -17,7 +17,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
     SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
     WM_LBUTTONUP,
-    DefWindowProcW, WM_CHAR, WM_CLIPBOARDUPDATE, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
+    DefWindowProcW, WM_CHAR, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
 };
 use windows::core::{HSTRING, Result, w};
 
@@ -38,9 +38,9 @@ use crate::setup::identity::Outcome;
 use crate::popups::{self as popup, PopupKind, PopupQueue};
 use crate::preview::{Preview, Signal};
 use crate::presence::{HoverDwell, Presence, catch_zone, hover_zone, presence, rest_size, unseen};
+use crate::companion::{Companion, CompanionCmd};
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
-use crate::search::panel::SearchAction;
 use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
@@ -232,6 +232,7 @@ pub struct App {
     /// The calendar was opened for want of music, not picked.
     stood_in: bool,
     tray: Tray,
+    companion: Companion,
     taskbar_created: u32,
     /// Single-instance mutex; released early on Restart.
     mutex: HANDLE,
@@ -384,15 +385,12 @@ fn make_panel(id: PanelId, tx: &EventSender) -> Box<dyn Panel> {
         PanelId::Ai => Box::new(crate::ai::panel::AiPanel::default()),
         PanelId::Calendar => Box::new(crate::calendar::panel::CalendarPanel::new(tx)),
         PanelId::Todo => Box::new(crate::todo::panel::TodoPanel::new()),
-        PanelId::Notes => Box::new(crate::notes::panel::NotesPanel::new()),
         PanelId::Shelf => Box::new(crate::shelf::panel::ShelfPanel::new()),
         PanelId::ScreenTime => Box::new(crate::screentime::panel::TimePanel::new()),
         PanelId::Widgets => Box::new(crate::widgets::panel::WidgetsPanel::new()),
         PanelId::Wallpapers => Box::new(crate::wallpaper::panel::WallPanel::new()),
-        PanelId::Search => Box::new(crate::search::panel::SearchPanel::new()),
         PanelId::Tools => Box::new(tools::panel::ToolsPanel::new()),
         PanelId::TaskMgr => Box::new(crate::taskmgr::panel::TaskPanel::new()),
-        PanelId::Clipboard => Box::new(crate::clipboard::panel::ClipPanel::new()),
         PanelId::Notifications => Box::new(crate::notifications::panel::NotifPanel::new(tx)),
         PanelId::Controls => Box::new(crate::controls::panel::ControlsPanel::new()),
     }
@@ -458,6 +456,7 @@ impl App {
             primary: true,
         });
         let tray = Tray::add(hwnd, tray_visible(&cfg));
+        let companion = Companion::start();
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
         crate::calendar::feeds::set_notes(cfg.calendar.notes);
         crate::music::session::set_player(&cfg.music.player);
@@ -524,6 +523,7 @@ impl App {
             daily_from: None,
             stood_in: false,
             tray,
+            companion,
             taskbar_created,
             mutex,
         };
@@ -539,13 +539,11 @@ impl App {
         popup::osd::watch();
         app.tell_tabs();
         crate::shelf::drop::accept(hwnd, app.tx.clone());
-        if let Err(e) = crate::clipboard::watch::listen(hwnd) {
-            log::debug(&format!("clipboard listener failed: {e}"));
-        }
+        app.companion.sync_theme(crate::window::tray::wants_dark_menu(app.cfg.current.active_theme()));
         app.apply_autostart();
         app.look_at_wallpaper(false);
         match update::finish() {
-            Some(Finished::New) => app.note(GLYPH_UPDATE, tr("Updated"), &trf("This is PixelPerch {}", &[&env!("CARGO_PKG_VERSION")])),
+            Some(Finished::New) => app.note(GLYPH_UPDATE, tr("Updated"), &trf("This is PixelPerch {}", &[&update::VERSION])),
             Some(Finished::Not) => app.push_popup(PopupKind::Error(tr("The update couldn't be put in place. Nothing has changed.").into())),
             None => {}
         }
@@ -623,7 +621,7 @@ impl App {
         for job in JOBS {
             let has = |id| self.panels.iter().any(|p| p.id() == id);
             let key = match job {
-                Job::Search if has(PanelId::Search) => self.cfg.current.search.key,
+                Job::Search => Default::default(),
                 Job::Screenshot if has(PanelId::Tools) => self.cfg.current.screenshots.key,
                 _ => Default::default(),
             };
@@ -646,20 +644,17 @@ impl App {
         }
     }
 
-    /// The search key: opens the Search tab ready to type, or closes it.
+    /// The search key forwards to the spark-ui launcher when invoked.
     fn toggle_search(&mut self) {
-        let Some(idx) = self.panels.iter().position(|p| p.id() == PanelId::Search) else { return };
-        if self.size == SizeClass::Expanded && self.active == idx && self.panels[idx].holds_open() {
-            self.collapse();
-            return;
-        }
-        if self.show_tab(PanelId::Search) {
-            self.panel_action(&Action::Search(SearchAction::Focus));
-        }
+        self.companion.send(CompanionCmd::OpenLauncher);
     }
 
     /// The screenshot key, or the Tools tab once the island has closed.
     fn take_shot(&mut self, whole: bool) {
+        if !whole && self.companion.available() {
+            self.companion.send(CompanionCmd::StartCapture);
+            return;
+        }
         // Pressed again: never mind.
         if self.picker.take().is_some() {
             return;
@@ -704,7 +699,7 @@ impl App {
                 }
             }
             News::Shot(Ok(s)) => {
-                use crate::clipboard::watch::{Payload, write};
+                use crate::shell_util::clip::{Payload, write};
                 let copied = self.cfg.current.screenshots.copy
                     && write(self.hwnd(), Payload::Image { png: &s.png, dib: &s.dib }).inspect_err(|e| log::debug(&format!("screenshot copy failed: {e}"))).is_ok();
                 let detail = if copied { tr("Copied, and kept in the Tools tab") } else { tr("Kept in the Tools tab") };
@@ -1421,8 +1416,7 @@ impl App {
         let redraw = match &hit.action {
             Action::SelectTab(id) => {
                 self.select_tab(*id);
-                // Clicked to search: type at once.
-                *id == PanelId::Search && self.with_active(|p, ctx| p.on_action(&Action::Search(SearchAction::Focus), ctx))
+                false
             }
             Action::Update => {
                 self.install_update();
@@ -1519,9 +1513,7 @@ impl App {
             | AppEvent::EventSoon { .. }
             | AppEvent::Wallpaper(_)
             | AppEvent::DailyWallpaper
-            | AppEvent::Search(_)
             | AppEvent::TaskSample(_)
-            | AppEvent::ClipboardChanged
             | AppEvent::Notifications(_)
             | AppEvent::NotificationAccess(_)
             | AppEvent::Controls(_) => self.route_to_panels(&e),
@@ -1598,9 +1590,11 @@ impl App {
     }
 
     fn set_island_theme(&mut self) {
-        if let Err(e) = self.visual.set_theme(&self.island_theme()) {
+        let theme = self.island_theme();
+        if let Err(e) = self.visual.set_theme(&theme) {
             log::debug(&format!("theme failed: {e}"));
         }
+        self.companion.sync_theme(crate::window::tray::wants_dark_menu(&theme));
     }
 
     /// Tints the island with the playing music's colour, or stops.
@@ -1818,6 +1812,7 @@ impl App {
     fn run_tray(&mut self, cmd: TrayCommand) {
         match cmd {
             TrayCommand::OpenSettings => self.open_settings(),
+            TrayCommand::Companion(c) => self.companion.send(c),
             TrayCommand::TogglePause => self.set_paused(!self.paused),
             TrayCommand::Restart => unsafe {
                 // Release the single-instance mutex so the new copy can start.
@@ -2041,12 +2036,6 @@ impl App {
                 }
                 Some(LRESULT(0))
             }
-            WM_CLIPBOARDUPDATE => {
-                unsafe {
-                    SetTimer(Some(self.hwnd()), TIMER_CLIP, CLIP_SETTLE_MS, None);
-                }
-                Some(LRESULT(0))
-            }
             WM_TIMER if wparam.0 == TIMER_ACCENT => {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_ACCENT);
@@ -2090,13 +2079,6 @@ impl App {
             }
             WM_TIMER if wparam.0 == TIMER_DAILY => {
                 self.route_to_panels(&AppEvent::DailyWallpaper);
-                Some(LRESULT(0))
-            }
-            WM_TIMER if wparam.0 == TIMER_CLIP => {
-                unsafe {
-                    let _ = KillTimer(Some(self.hwnd()), TIMER_CLIP);
-                }
-                self.route_to_panels(&AppEvent::ClipboardChanged);
                 Some(LRESULT(0))
             }
             WM_CHAR if self.size == SizeClass::Expanded => {
@@ -2451,6 +2433,7 @@ impl App {
 
 impl Drop for App {
     fn drop(&mut self) {
+        self.companion.shutdown();
         taskbar::shutdown();
         tools::convert::end();
         foreground::stop();

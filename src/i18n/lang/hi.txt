@@ -13,13 +13,10 @@
 A note before events	इवेंट से पहले रिमाइंडर
 A thin strip at the end of the dock	डॉक के अंत में एक पतली पट्टी
 AI	AI
-About this PC	इस PC के बारे में
 Accent colour	एक्सेंट रंग
 Accessibility	पहुँच-योग्यता
-Activation	सक्रियण
 Add a time, like 6pm or tomorrow	समय जोड़ें, जैसे 6pm या tomorrow
 Airplane mode	हवाई जहाज़ मोड
-All	सभी
 All apps	सभी ऐप्स
 All day	पूरे दिन
 Allow it in Windows Settings › Privacy & security › Notifications	इसे Windows सेटिंग्स › गोपनीयता और सुरक्षा › सूचनाएँ में अनुमति दें
@@ -31,16 +28,13 @@ App	ऐप
 Appearance	रूप
 Apps listed in the Task Manager tab	कार्य प्रबंधक टैब में दिखने वाले ऐप्स
 Apps on each screen	हर स्क्रीन पर ऐप्स
-Apps, Windows settings and your files, by name	ऐप्स, Windows सेटिंग्स और आपकी फ़ाइलें, नाम से
 Area	क्षेत्र
 Auto	स्वतः
 Auto-hide	स्वतः छिपाएँ
-Background	पृष्ठभूमि
 Battery opens	बैटरी क्लिक पर खुले
 Behaviour	व्यवहार
 Black	काला
 Bluetooth	Bluetooth
-Bluetooth and devices	Bluetooth और डिवाइस
 Bluetooth devices	Bluetooth डिवाइस
 Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
@@ -52,7 +46,6 @@ Busy	व्यस्त
 CPU	CPU
 Calendar	कैलेंडर
 Calm	शांत
-Camera	कैमरा
 Can't be read	पढ़ा नहीं जा सकता
 Cancel	रद्द करें
 Caps Lock	Caps Lock
@@ -66,13 +59,9 @@ City	शहर
 Clear	साफ़ करें
 Clear all	सभी साफ़ करें
 Clear all?	सभी साफ़ करें?
-Clear unpinned?	अनपिन किए गए साफ़ करें?
 Clear?	साफ़ करें?
-Clicking an item also pastes it where you were typing	आइटम पर क्लिक करने से वह वहीं पेस्ट भी हो जाता है जहाँ आप टाइप कर रहे थे
 Clipboard	क्लिपबोर्ड
-Clipboard history	क्लिपबोर्ड इतिहास
 Clipboard history, screenshots and wallpapers	क्लिपबोर्ड इतिहास, स्क्रीनशॉट और वॉलपेपर
-Clipboard settings	क्लिपबोर्ड सेटिंग्स
 Clock	घड़ी
 Clock on the dock	डॉक पर घड़ी
 Close	बंद करें
@@ -85,7 +74,6 @@ Closed width	बंद होने पर चौड़ाई
 Closing…	बंद हो रहा है…
 Cloudy	बादल
 Color filters	रंग फ़िल्टर
-Colors	रंग
 Colours of the island	आइलैंड के रंग
 Connect	कनेक्ट करें
 Connected	कनेक्ट है
@@ -96,11 +84,9 @@ Converted	कन्वर्ट हो गया
 Copied, and kept in the Tools tab	कॉपी हुआ और टूल्स टैब में रखा गया
 Copy	कॉपी करें
 Copy screenshots	स्क्रीनशॉट कॉपी करें
-Copy text, links, pictures or files and they show up here	टेक्स्ट, लिंक, चित्र या फ़ाइलें कॉपी करें, वे यहाँ दिखेंगे
 Copy the ICS link, then press Paste link.	ICS लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Copy the link, then press Paste link.	लिंक कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
 Copy “Secret address in iCal format”, then press Paste link.	“Secret address in iCal format” कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
-Couldn't be opened	खोला नहीं जा सका
 Couldn't keep a copy of your own wallpaper, so nothing was changed	आपके अपने वॉलपेपर की कॉपी नहीं रखी जा सकी, इसलिए कुछ नहीं बदला गया
 Couldn't save the picture	चित्र सहेजा नहीं जा सका
 Couldn't save the picture: {}	चित्र सहेजा नहीं जा सका: {}
@@ -112,13 +98,8 @@ DISK	डिस्क
 Daily	रोज़ाना
 Data & about	डेटा और परिचय
 Data folder	डेटा फ़ोल्डर
-Data usage	डेटा उपयोग
-Date and time	दिनांक और समय
-Default apps	डिफ़ॉल्ट ऐप्स
-Delete it?	हटाएँ?
 Delete settings and history too	सेटिंग्स और इतिहास भी हटाएँ
 Disconnect	डिस्कनेक्ट करें
-Display	डिस्प्ले
 Drag all	सभी खींचें
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	किसी क्षेत्र पर खींचें या विंडो क्लिक करें  ·  Enter: पूरी स्क्रीन  ·  Esc
 Drive {}	ड्राइव {}
@@ -131,13 +112,11 @@ Dynamic Island and dock	डायनामिक आइलैंड और ड�
 Empty pill	खाली कैप्सूल
 End	समाप्त करें
 Energy saver	ऊर्जा बचतकर्ता
-Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter: खोलें  ·  Ctrl+Enter: फ़ोल्डर दिखाएँ  ·  Esc: बंद करें
 Events from the calendars you use	आपके कैलेंडर के इवेंट
 Every screen	हर स्क्रीन
 Extend	विस्तारित करें
 Fetched from LRCLIB using only the song title and artist	केवल गाने के शीर्षक और कलाकार से LRCLIB से लाए गए
 File shelf	फ़ाइल शेल्फ़
-Files	फ़ाइलें
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	“Calendar Subscription URL” (या किसी प्रोजेक्ट का “Project calendar feed”) ढूँढें।
 Floating	तैरता हुआ
 Floating shape only	केवल तैरते आकार के लिए
@@ -147,7 +126,6 @@ Folder with 1 item	1 आइटम वाला फ़ोल्डर
 Folder with 10,000 items or more	10,000 या अधिक आइटम वाला फ़ोल्डर
 Folder with {} items	{} आइटम वाला फ़ोल्डर
 Follow mouse	माउस के साथ
-Fonts	फ़ॉन्ट
 For the weather in the Widgets tab	विजेट टैब में मौसम के लिए
 Force end	ज़बरदस्ती बंद करें
 Forest	वन
@@ -155,7 +133,6 @@ Found 1 event in {} ✓	{} में 1 इवेंट मिला ✓
 Found {} events in {} ✓	{1} में {0} इवेंट मिले ✓
 From the section you switch "Daily" on for in the Wallpapers tab	वॉलपेपर टैब में जिस अनुभाग के लिए आप "रोज़ाना" चालू करते हैं, उससे
 GPU	GPU
-Game Mode	गेम मोड
 Games and videos get the whole screen	गेम और वीडियो को पूरी स्क्रीन मिलती है
 Gap from edge	किनारे से दूरी
 Gap from top	ऊपर से दूरी
@@ -171,8 +148,6 @@ Hang from the edge like the notch, or float above it	नॉच की तरह 
 Hanging	लटका हुआ
 Hanging joins the top edge like a laptop notch	लटका हुआ आकार लैपटॉप नॉच की तरह ऊपरी किनारे से जुड़ता है
 Heavy rain	भारी बारिश
-Hidden (password). Click to copy it again.	छिपा है (पासवर्ड)। फिर से कॉपी करने के लिए क्लिक करें।
-Hidden on screen and encrypted for your Windows account	स्क्रीन पर छिपा और आपके Windows खाते के लिए एन्क्रिप्ट किया हुआ
 Hide in fullscreen	फ़ुल स्क्रीन में छिपाएँ
 Hide the dock	डॉक छिपाएँ
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	चालू होने पर Windows का टास्कबार छिपाता है। Windows टास्कबार दिखाएँ के लिए डॉक पर राइट-क्लिक करें।
@@ -187,13 +162,11 @@ How thick the line is over maximised windows	अधिकतम विंडो 
 Icon size	आइकन का आकार
 Icon zoom	आइकन ज़ूम
 Icons grow under the pointer	पॉइंटर के नीचे आइकन बड़े होते हैं
-Images	चित्र
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Explorer और डेस्कटॉप में; तीर कुंजियों से आगे बढ़ें, Space या Esc से बंद करें
 In {} days	{} दिन में
 Install	इंस्टॉल करें
 Install and restart	इंस्टॉल करें और पुनः प्रारंभ करें
 Install update	अपडेट इंस्टॉल करें
-Installed apps	इंस्टॉल किए गए ऐप्स
 Installing. Windows asks for your permission for notifications…	इंस्टॉल हो रहा है। Windows सूचनाओं के लिए आपकी अनुमति माँगेगा…
 Installing…	इंस्टॉल हो रहा है…
 Into Word it needs Office or LibreOffice	Word में बदलने के लिए Office या LibreOffice चाहिए
@@ -206,16 +179,12 @@ It couldn't be started: {}	प्रारंभ नहीं किया ज�
 It is in {}	यह {} में है
 It starts with Windows, for this account only.	यह केवल इस खाते के लिए Windows के साथ शुरू होता है।
 It stays on your PC. Off in Settings, Tabs.	डेटा आपके PC पर ही रहता है। ट्रैकिंग बंद करने के लिए सेटिंग्स › टैब पर जाएँ।
-Items to keep	रखे जाने वाले आइटम
 Its settings and history are gone too.	इसकी सेटिंग्स और इतिहास भी हटा दिए गए।
 Its settings are kept for the next time.	इसकी सेटिंग्स अगली बार के लिए रखी गई हैं।
 Keep on the shelf	शेल्फ़ पर रखें
-Keep password copies	पासवर्ड की कॉपी रखें
 Keep pill	कैप्सूल रखें
-Keep what you copy	कॉपी की गई चीज़ें रखें
 Kept in the Tools tab	टूल्स टैब में रखा गया
 Language	भाषा
-Language and region	भाषा और क्षेत्र
 Last: {}	पिछला: {}
 Last: {} · {}	पिछला: {} · {}
 Left	बाएँ
@@ -223,11 +192,8 @@ LibreOffice couldn't convert that file	LibreOffice वह फ़ाइल कन
 LibreOffice isn't there any more	LibreOffice अब मौजूद नहीं है
 LibreOffice took too long	LibreOffice ने बहुत समय लिया
 Light	हल्का
-Links	लिंक
 Live captions	लाइव कैप्शन
 Loading controls…	नियंत्रण लोड हो रहे हैं…
-Location	स्थान
-Lock screen	लॉक स्क्रीन
 Look for updates	अपडेट देखें
 Looking outside…	बाहर का मौसम देखा जा रहा है…
 Looking…	खोजा जा रहा है…
@@ -257,9 +223,7 @@ More apps	अधिक ऐप्स
 More display settings	अधिक डिस्प्ले सेटिंग्स
 More files	अधिक फ़ाइलें
 Mostly clear	अधिकतर साफ़
-Mouse	माउस
 Move	ले जाएँ
-Multitasking	मल्टीटास्किंग
 Music	संगीत
 Muted	म्यूट
 Muted apps	म्यूट किए गए ऐप्स
@@ -269,8 +233,6 @@ Nature	प्रकृति
 Nearby sharing	आस-पास साझाकरण
 Needs Office or LibreOffice (free)	Office या LibreOffice (निःशुल्क) चाहिए
 Needs a password: opening Windows' Wi-Fi list	पासवर्ड चाहिए: Windows की Wi-Fi सूची खोली जा रही है
-Network and internet	नेटवर्क और इंटरनेट
-New note	नया नोट
 New notifications drop down from the island	नई सूचनाएँ आइलैंड से नीचे आती हैं
 New notifications from your apps show up here	आपके ऐप्स की नई सूचनाएँ यहाँ दिखती हैं
 New wallpaper every day	हर दिन नया वॉलपेपर
@@ -280,8 +242,6 @@ Night light	रात्रि प्रकाश
 Night light can't be changed on this Windows build	इस Windows बिल्ड पर रात्रि प्रकाश नहीं बदला जा सकता
 No Wi-Fi adapter	कोई Wi-Fi एडैप्टर नहीं
 No lyrics for this track	इस गाने के बोल नहीं हैं
-No matches	कोई मिलान नहीं
-No more fit	और जगह नहीं
 No networks found	कोई नेटवर्क नहीं मिला
 No output device	कोई आउटपुट डिवाइस नहीं
 No paired devices	कोई युग्मित डिवाइस नहीं
@@ -304,7 +264,6 @@ Not there now	अब यहाँ नहीं है
 Notch	नॉच
 Notes	नोट्स
 Nothing came out of that file	रूपांतरण से कोई फ़ाइल नहीं बनी
-Nothing copied yet	अभी तक कुछ कॉपी नहीं किया गया
 Nothing counted here yet	अभी तक स्क्रीन टाइम दर्ज नहीं हुआ है
 Nothing on this day	इस दिन कुछ नहीं
 Nothing playing	कुछ नहीं चल रहा
@@ -345,20 +304,17 @@ Open height	खुलने पर ऊँचाई
 Open width	खुलने पर चौड़ाई
 Open {}	{} खोलें
 Opens Windows' search	Windows खोज खोलता है
-Opens the Search tab from any app	किसी भी ऐप से खोज टैब खोलता है
 Over maximised windows	अधिकतम विंडो पर
 PC screen only	केवल PC स्क्रीन
 Paired	युग्मित
 Partly cloudy	आंशिक बादल
 Paste link	लिंक पेस्ट करें
-Paste on click	क्लिक पर पेस्ट करें
 Pause notch	नॉच रोकें
 Paused	रुका हुआ
 Permission wasn't given	अनुमति नहीं दी गई
 Photos	फ़ोटो
 Pick an area or a window, from any app	किसी भी ऐप से क्षेत्र या विंडो चुनें
 Pin to taskbar	टास्कबार पर पिन करें
-Pinned items are always kept	पिन किए गए आइटम हमेशा रखे जाते हैं
 PixelPerch Settings	PixelPerch सेटिंग्स
 PixelPerch Setup	PixelPerch सेटअप
 PixelPerch is removed	PixelPerch हटा दिया गया
@@ -371,11 +327,8 @@ PixelPerch's controls on the island, or Windows' quick settings	आइलैं�
 PixelPerch's own dock	PixelPerch का अपना डॉक
 Popup time	पॉपअप समय
 Popups	पॉपअप
-Power and battery	पावर और बैटरी
 Press Enter to save	सहेजने के लिए Enter दबाएँ
 Preview files with Space	Space से फ़ाइलों का पूर्वावलोकन
-Printers and scanners	प्रिंटर और स्कैनर
-Privacy and security	गोपनीयता और सुरक्षा
 Project	प्रोजेक्ट
 Project page	प्रोजेक्ट पेज
 Push the pointer against the edge to bring the dock back	डॉक वापस लाने के लिए पॉइंटर को किनारे पर ले जाएँ
@@ -385,9 +338,7 @@ Quit	बाहर निकलें
 RAM	RAM
 Rain	बारिश
 Recent	हाल के
-Recovery	पुनर्प्राप्ति
 Reminder	रिमाइंडर
-Remote Desktop	रिमोट डेस्कटॉप
 Remove	हटाएँ
 Remove PixelPerch	PixelPerch हटाएँ
 Remove PixelPerch from this PC?	इस PC से PixelPerch हटाएँ?
@@ -398,8 +349,6 @@ Right	दाएँ
 Rose	गुलाबी
 Same as Windows	Windows के समान
 Saved as {}	{} के रूप में सहेजा गया
-Saved just now	अभी सहेजा गया
-Saved {} ago	{} पहले सहेजा गया
 Say Yes when Windows asks	Windows पूछे तो हाँ चुनें
 Screen	स्क्रीन
 Screen time	स्क्रीन टाइम
@@ -408,9 +357,7 @@ Screenshot	स्क्रीनशॉट
 Screenshot key	स्क्रीनशॉट कुंजी
 Screenshot taken	स्क्रीनशॉट लिया गया
 Search	खोज
-Search key	खोज कुंजी
 Search on the dock	डॉक पर खोज
-Search the web for “{}”	वेब पर “{}” खोजें
 Second screen only	केवल दूसरी स्क्रीन
 Secured	सुरक्षित
 Set up	सेट अप करें
@@ -431,7 +378,6 @@ Showers	बौछारें
 Shows when it's muted or in use; a click opens its settings	माइक्रोफ़ोन म्यूट या इस्तेमाल में होने पर दिखता है। इसकी सेटिंग्स खोलने के लिए क्लिक करें
 Shrink to a thin line so it never covers tabs	पतली लाइन में सिमट जाए ताकि टैब कभी न ढकें
 Side	किनारा
-Sign-in options	साइन-इन विकल्प
 Size	आकार
 Snow	बर्फ़
 Solid when closed	बंद होने पर ठोस
@@ -442,14 +388,11 @@ Space	अंतरिक्ष
 Space between an island dock and the screen edge	आइलैंड डॉक और स्क्रीन के किनारे के बीच की दूरी
 Speakers	स्पीकर
 Start	प्रारंभ
-Start settings	प्रारंभ सेटिंग्स
 Start with Windows	Windows के साथ प्रारंभ करें
-Startup apps	स्टार्टअप ऐप्स
 Startup, updates and where the island shows	स्टार्टअप, अपडेट और आइलैंड कहाँ दिखे
 Sticky keys	स्टिकी कुंजियाँ
 Sticky keys aren't available	स्टिकी कुंजियाँ उपलब्ध नहीं हैं
 Stopped; the rest wasn't converted	रोका गया; बाकी कन्वर्ट नहीं हुए
-Storage	संग्रहण
 Sunset	सूर्यास्त
 Synced lyrics	सिंक किए गए बोल
 Tabs	टैब
@@ -457,11 +400,9 @@ Task Manager	कार्य प्रबंधक
 Task Manager order	कार्य प्रबंधक क्रम
 Task Manager rows	कार्य प्रबंधक पंक्तियाँ
 Taskbar	टास्कबार
-Taskbar settings	टास्कबार सेटिंग्स
 Tasks	कार्य
 Temperature	तापमान
 Text	टेक्स्ट
-Text size	टेक्स्ट आकार
 That PDF can't be read	वह PDF पढ़ा नहीं जा सकता
 That calendar is here already.	वह कैलेंडर पहले से यहाँ है।
 That device can only be connected from Windows' Bluetooth settings	वह डिवाइस केवल Windows की Bluetooth सेटिंग्स से कनेक्ट हो सकता है
@@ -487,7 +428,6 @@ The weather service didn't answer	मौसम सेवा ने जवाब 
 The window couldn't be opened.	विंडो खोली नहीं जा सकी।
 Theme	थीम
 Theme, shape and size of the island	आइलैंड की थीम, आकृति और आकार
-Themes	थीम
 Themes without an accent of their own use it, and follow when it changes	जिन थीम का अपना एक्सेंट नहीं है, वे इसे इस्तेमाल करती हैं और बदलने पर इसके साथ बदलती हैं
 Then go to another folder or app and drag them out again	फिर किसी दूसरे फ़ोल्डर या ऐप में जाकर उन्हें फिर से बाहर खींचें
 There is no room for the pictures	चित्रों के लिए जगह नहीं है
@@ -515,17 +455,14 @@ Today's	आज का
 Tomorrow	कल
 Tools	टूल्स
 Top	ऊपर
-Touchpad	टचपैड
 Town or city	कस्बा या शहर
 Troubleshoot	समस्या निवारण
 Try again	फिर से प्रयास करें
-Try another word, or another tab	कोई दूसरा शब्द या दूसरा टैब आज़माएँ
 Turn auto-hide off	स्वतः छिपाना बंद करें
 Turn auto-hide on	स्वतः छिपाना चालू करें
 Turn on location for desktop apps to see networks	नेटवर्क देखने के लिए डेस्कटॉप ऐप्स के लिए स्थान चालू करें
 Turn on the color filter shortcut in Settings once	सेटिंग्स में एक बार रंग फ़िल्टर शॉर्टकट चालू करें
 Type your town to see it here	यहाँ देखने के लिए अपना शहर लिखें
-Typing	टाइपिंग
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	“Publish a calendar” के नीचे, एक कैलेंडर और “Can view all details” चुनें, फिर Publish दबाएँ।
 Under the record: the apps' icons, without their names	रिकॉर्ड के नीचे: ऐप्स के आइकन, उनके नाम के बिना
 Unknown title	अज्ञात शीर्षक
@@ -540,19 +477,16 @@ Updated	अपडेट हो गया
 Updates	अपडेट
 Updates come from the Microsoft Store	अपडेट Microsoft Store से आते हैं
 Use PixelPerch's taskbar	PixelPerch का टास्कबार उपयोग करें
-VPN	VPN
 Version {}	संस्करण {}
 Violet	बैंगनी
 Voice access	वॉइस एक्सेस
 Volume	वॉल्यूम
-Volume mixer	वॉल्यूम मिक्सर
 Wait for this one first	पहले इसके पूरा होने की प्रतीक्षा करें
 Wallpaper	वॉलपेपर
 Wallpapers	वॉलपेपर
 Weather	मौसम
 What drops down from the island	आइलैंड से क्या नीचे आता है
 What the closed island shows	बंद आइलैंड क्या दिखाता है
-What you copy, kept for later	आप जो कॉपी करते हैं, वह बाद के लिए रखा जाता है
 Whatever you start shows up here	आप जो भी चलाएँगे, वह यहाँ दिखेगा
 When nothing is playing	जब कुछ नहीं चल रहा हो
 Where PixelPerch goes	PixelPerch कहाँ इंस्टॉल हो
@@ -564,8 +498,6 @@ Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi बंद है
 Widgets	विजेट
 Windows	Windows
-Windows Security	Windows सुरक्षा
-Windows Update	Windows अपडेट
 Windows accent colour	Windows का एक्सेंट रंग
 Windows asks for your permission once	Windows एक बार आपकी अनुमति माँगता है
 Windows asks once; PixelPerch then restarts	Windows एक बार पूछता है; फिर PixelPerch पुनः प्रारंभ होता है
@@ -587,16 +519,13 @@ Windows refused the change	Windows ने बदलाव अस्वीका�
 Windows refused the change ({})	Windows ने बदलाव अस्वीकार किया ({})
 Windows' folder wasn't found	Windows का फ़ोल्डर नहीं मिला
 Windows' picture support is missing	Windows में चित्र समर्थन नहीं है
-Windows' search isn't running, so files are left out	Windows खोज नहीं चल रही, इसलिए फ़ाइलें छोड़ दी गई हैं
 With Auto-hide on	स्वतः छिपाएँ चालू होने पर
 With more than one screen	एक से अधिक स्क्रीन होने पर
 Working on it…	काम चल रहा है…
-Write something down…	कुछ लिखें…
 W{}	सप्ताह {}
 Yesterday	बीता कल
 You're all caught up	आपने सब देख लिया
 Your calendars	आपके कैलेंडर
-Your info	आपकी जानकारी
 Your {} minute timer	आपका {} मिनट का टाइमर
 Yours	आपका
 admin	व्यवस्थापक
@@ -677,8 +606,6 @@ Volume, Wi-Fi and more in one click	वॉल्यूम, Wi-Fi और बह�
 Desktop PCs only	सिर्फ़ डेस्कटॉप PC
 Find an app	ऐप ढूँढें
 No app matches	कोई ऐप नहीं मिला
-Apps not kept	बाहर रखे गए ऐप
-Their copies stay out of the history	इन ऐप से कॉपी की गई सामग्री इतिहास में नहीं दिखेगी।
 None. Use the button on a clipboard item to skip its app.	कोई नहीं। किसी ऐप को बाहर रखने के लिए उससे कॉपी किए गए आइटम के बटन पर क्लिक करें।
 Ready to paste; each one is saved in your Screenshots folder too	पेस्ट के लिए तैयार; हर एक आपके Screenshots फ़ोल्डर में भी सहेजा जाता है
 Without it, right-click the island for Settings and Quit	इसके बिना, सेटिंग्स और बंद करने के लिए आइलैंड पर राइट-क्लिक करें

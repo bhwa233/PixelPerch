@@ -111,7 +111,7 @@ pub fn look_again() {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         }
-        let list = crate::search::shell::app_list();
+        let list = crate::shell_util::app_list();
         if let Ok(mut a) = APPS.lock() {
             *a = Some(list);
         }

@@ -11,7 +11,7 @@ use windows::Win32::System::SystemInformation::GetTickCount64;
 use super::listener::{Listener, has_package_identity};
 use super::store::{NotifItem, NotifStore, is_muted, muted_with};
 use super::swipe::{Lift, Swipe};
-use crate::clipboard::panel::relative_time;
+use crate::shell_util::relative_time;
 use crate::config::Rgba;
 use crate::events::AppEvent;
 use crate::i18n::tr;

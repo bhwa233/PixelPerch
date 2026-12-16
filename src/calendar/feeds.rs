@@ -15,7 +15,7 @@ use super::dates::Day;
 use super::ics::{self, Event};
 use super::remind;
 use super::words::DAY_MIN;
-use crate::clipboard::secret;
+use crate::secret;
 use crate::config::{Rgba, data_dir};
 use crate::events::{AppEvent, EventSender};
 use crate::net::{self, Net};

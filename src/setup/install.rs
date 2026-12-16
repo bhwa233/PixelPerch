@@ -216,7 +216,7 @@ fn write_number(name: &str, n: u32) -> windows::core::Result<()> {
 fn list(dir: &Path, size: usize) -> windows::core::Result<()> {
     let exe = dir.join(EXE);
     write("DisplayName", NAME)?;
-    write("DisplayVersion", env!("CARGO_PKG_VERSION"))?;
+    write("DisplayVersion", crate::update::VERSION)?;
     write("Publisher", env!("CARGO_PKG_AUTHORS"))?;
     write("DisplayIcon", &exe.to_string_lossy())?;
     write("InstallLocation", &dir.to_string_lossy())?;

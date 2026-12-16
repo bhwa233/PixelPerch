@@ -7,16 +7,13 @@ A note before events
 A thin strip at the end of the dock
 AI
 AI apps on this PC, a website, or any program
-About this PC
 Accent colour
 Accessibility
-Activation
 Add a reminder, e.g. Meeting 15:30
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add your own
 Airplane mode
-All
 All apps
 All day
 Allow it in Windows Settings › Privacy & security › Notifications
@@ -27,21 +24,17 @@ Anime
 App
 Appearance
 Apps listed in the Task Manager tab
-Apps not kept
 Apps on each screen
 Apps show up here once they play something.
-Apps, Windows settings and your files, by name
 Area
 Assistants
 Auto
 Auto-hide
 Automatic
-Background
 Battery opens
 Behaviour
 Black
 Bluetooth
-Bluetooth and devices
 Bluetooth devices
 Bluetooth devices disconnecting
 Bluetooth is off
@@ -53,7 +46,6 @@ Busy
 CPU
 Calendar
 Calm
-Camera
 Can't be read
 Cancel
 Caps Lock
@@ -68,15 +60,11 @@ Clear
 Clear all
 Clear all?
 Clear sky
-Clear unpinned?
 Clear?
 Click one to show or hide it in the AI tab
 Click to add
-Clicking an item also pastes it where you were typing
 Clipboard
-Clipboard history
 Clipboard history, screenshots and wallpapers
-Clipboard settings
 Clock
 Clock on the dock
 Clock while music plays
@@ -90,7 +78,6 @@ Closed width
 Closing…
 Cloudy
 Color filters
-Colors
 Colours of the island
 Connect
 Connected
@@ -101,11 +88,9 @@ Converted
 Copied, and kept in the Tools tab
 Copy
 Copy screenshots
-Copy text, links, pictures or files and they show up here
 Copy the ICS link, then press Paste link.
 Copy the link, then press Paste link.
 Copy “Secret address in iCal format”, then press Paste link.
-Couldn't be opened
 Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
@@ -117,15 +102,10 @@ DISK
 Daily
 Data & about
 Data folder
-Data usage
-Date and time
-Default apps
-Delete it?
 Delete settings and history too
 Desktop PCs only
 Disconnect
 Disconnected
-Display
 Down and up beside the icon, every second
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
@@ -140,13 +120,11 @@ Empty pill
 End
 End task
 Energy saver
-Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes
 Events from the calendars you use
 Every screen
 Extend
 Fetched from LRCLIB using only the song title and artist
 File shelf
-Files
 Find an app
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
 Fit
@@ -159,7 +137,6 @@ Folder with 1 item
 Folder with 10,000 items or more
 Folder with {} items
 Follow mouse
-Fonts
 For the weather in the Widgets tab
 Force end
 Forest
@@ -170,7 +147,6 @@ From the section you switch "Daily" on for in the Wallpapers tab
 Full over maximised windows
 Full width
 GPU
-Game Mode
 Games and videos get the whole screen
 Gap from edge
 Gap from top
@@ -187,8 +163,6 @@ Hanging
 Hanging joins the top edge like a laptop notch
 Heavy rain
 Hidden
-Hidden (password). Click to copy it again.
-Hidden on screen and encrypted for your Windows account
 Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
@@ -203,13 +177,11 @@ How thick the line is over maximised windows
 Icon size
 Icon zoom
 Icons grow under the pointer
-Images
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
 Install
 Install and restart
 Install update
-Installed apps
 Installing. Windows asks for your permission for notifications…
 Installing…
 Into Word it needs Office or LibreOffice
@@ -223,19 +195,15 @@ It is in the AI tab already.
 It is in {}
 It starts with Windows, for this account only.
 It stays on your PC. Off in Settings, Tabs.
-Items to keep
 Its level; a click opens the volume, the wheel over it turns it
 Its settings and history are gone too.
 Its settings are kept for the next time.
 Keep on the shelf
-Keep password copies
 Keep pill
 Keep room for the island
-Keep what you copy
 Kept in the Tools tab
 Keyboard language
 Language
-Language and region
 Last: {}
 Last: {} · {}
 Left
@@ -245,11 +213,8 @@ LibreOffice isn't there any more
 LibreOffice took too long
 Light
 Line on Show desktop
-Links
 Live captions
 Loading controls…
-Location
-Lock screen
 Look for updates
 Looking for apps on this PC…
 Looking outside…
@@ -282,9 +247,7 @@ More apps
 More display settings
 More files
 Mostly clear
-Mouse
 Move
-Multitasking
 Music
 Muted
 Muted apps
@@ -294,11 +257,9 @@ Nature
 Nearby sharing
 Needs Office or LibreOffice (free)
 Needs a password: opening Windows' Wi-Fi list
-Network and internet
 Network on the dock
 Network speed always shown
 Never
-New note
 New notifications drop down from the island
 New notifications from your apps show up here
 New wallpaper every day
@@ -311,8 +272,6 @@ No Wi-Fi adapter
 No app is playing sound
 No app matches
 No lyrics for this track
-No matches
-No more fit
 No networks found
 No output device
 No paired devices
@@ -337,7 +296,6 @@ Not there now
 Notch
 Notes
 Nothing came out of that file
-Nothing copied yet
 Nothing counted here yet
 Nothing on this day
 Nothing playing
@@ -382,14 +340,12 @@ Open network
 Open width
 Open {}
 Opens Windows' search
-Opens the Search tab from any app
 Or copy a website's link or a program's path, then press Paste link.
 Over maximised windows
 PC screen only
 Paired
 Partly cloudy
 Paste link
-Paste on click
 Pause notch
 Paused
 Permission wasn't given
@@ -397,7 +353,6 @@ Photos
 Pick an area or a window, from any app
 Pin to taskbar
 Pinned
-Pinned items are always kept
 PixelPerch Settings
 PixelPerch Setup
 PixelPerch is removed
@@ -412,11 +367,8 @@ Player to follow
 Pop up when Windows' banners are off
 Popup time
 Popups
-Power and battery
 Press Enter to save
 Preview files with Space
-Printers and scanners
-Privacy and security
 Project
 Project page
 Push the pointer against the edge to bring the dock back
@@ -429,9 +381,7 @@ RAM
 Rain
 Ready to paste; each one is saved in your Screenshots folder too
 Recent
-Recovery
 Reminder
-Remote Desktop
 Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
@@ -442,8 +392,6 @@ Right
 Rose
 Same as Windows
 Saved as {}
-Saved just now
-Saved {} ago
 Say Yes when Windows asks
 Screen
 Screen time
@@ -454,9 +402,7 @@ Screenshot key
 Screenshot taken
 Scroll over the dock to turn the volume
 Search
-Search key
 Search on the dock
-Search the web for “{}”
 Second screen only
 Secured
 Set up
@@ -478,7 +424,6 @@ Shown when you have more than one; a click switches
 Shows when it's muted or in use; a click opens its settings
 Shrink to a thin line so it never covers tabs
 Side
-Sign-in options
 Size
 Snow
 Solid when closed
@@ -493,14 +438,11 @@ Speakers
 Start
 Start button
 Start on the dock
-Start settings
 Start with Windows
-Startup apps
 Startup, updates and where the island shows
 Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
-Storage
 Sunset
 Support PixelPerch
 Synced lyrics
@@ -509,11 +451,9 @@ Task Manager
 Task Manager order
 Task Manager rows
 Taskbar
-Taskbar settings
 Tasks
 Temperature
 Text
-Text size
 That PDF can't be read
 That calendar is here already.
 That device can only be connected from Windows' Bluetooth settings
@@ -542,10 +482,8 @@ The update couldn't be put in place. Nothing has changed.
 The update is being fetched again
 The weather service didn't answer
 The window couldn't be opened.
-Their copies stay out of the history
 Theme
 Theme, shape and size of the island
-Themes
 Themes without an accent of their own use it, and follow when it changes
 Then go to another folder or app and drag them out again
 There is no room for the pictures
@@ -575,19 +513,16 @@ Todo
 Tomorrow
 Tools
 Top
-Touchpad
 Town or city
 Tray icons
 Troubleshoot
 Try again
-Try another word, or another tab
 Turn auto-hide off
 Turn auto-hide on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
 Type your town to see it here
-Typing
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
 Unknown title
@@ -602,12 +537,10 @@ Updated
 Updates
 Updates come from the Microsoft Store
 Use PixelPerch's taskbar
-VPN
 Version {}
 Violet
 Voice access
 Volume
-Volume mixer
 Volume per app
 Volume with the wheel
 Volume, Wi-Fi and more in one click
@@ -618,7 +551,6 @@ Weather
 Website
 What drops down from the island
 What the closed island shows
-What you copy, kept for later
 Whatever you start shows up here
 When a network connects or disconnects
 When nothing is playing
@@ -635,8 +567,6 @@ Wi-Fi or cable; a click shows how fast it is
 Wider while music plays, with the title and artist beside the cover
 Widgets
 Windows
-Windows Security
-Windows Update
 Windows accent colour
 Windows asks for your permission once
 Windows asks once; PixelPerch then restarts
@@ -660,7 +590,6 @@ Windows refused the change
 Windows refused the change ({})
 Windows' folder wasn't found
 Windows' picture support is missing
-Windows' search isn't running, so files are left out
 Wired
 With Auto-hide off: maximised windows fill the screen
 With Auto-hide on
@@ -668,12 +597,10 @@ With more than one screen
 Without it, right-click the island for Settings and Quit
 Without it, the strip lights up only under the pointer
 Working on it…
-Write something down…
 W{}
 Yesterday
 You're all caught up
 Your calendars
-Your info
 Your {} minute timer
 Yours
 admin

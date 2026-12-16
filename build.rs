@@ -1,6 +1,8 @@
 // Embeds res/app.rc (Windows manifest: per-monitor DPI v2, long paths; the
 // app icon).
 fn main() {
+    println!("cargo:rerun-if-changed=release-version.txt");
+    println!("cargo:rustc-env=PIXELPERCH_VERSION={}", include_str!("release-version.txt").trim());
     println!("cargo:rerun-if-changed=res/app.rc");
     println!("cargo:rerun-if-changed=res/app.manifest");
     println!("cargo:rerun-if-changed=res/pixelperch.ico");

@@ -90,6 +90,10 @@ const MK_LBUTTON: usize = 0x0001;
 thread_local! {
     /// The open window, so the tray brings it forward instead of opening a second.
     static OPEN: Cell<isize> = const { Cell::new(0) };
+    /// Guards against Win32 synchronous re-entrancy (`SetWindowPos`,
+    /// `ReleaseCapture`, `DestroyWindow`) creating an aliased `&mut Win`.
+    static BUSY: Cell<bool> = const { Cell::new(false) };
+    static PENDING_DESTROY: Cell<bool> = const { Cell::new(false) };
 }
 
 #[derive(Clone, Debug)]
@@ -290,6 +294,14 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
         OPEN.with(|o| o.set(0));
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
+    if msg == WM_CLOSE {
+        if BUSY.with(Cell::get) {
+            PENDING_DESTROY.with(|d| d.set(true));
+        } else {
+            let _ = unsafe { DestroyWindow(hwnd) };
+        }
+        return LRESULT(0);
+    }
     if msg == WM_GETMINMAXINFO {
         let scale = unsafe { GetDpiForWindow(hwnd) } as f32 / 96.0;
         let info = unsafe { &mut *(lparam.0 as *mut MINMAXINFO) };
@@ -297,10 +309,23 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
         info.ptMinTrackSize.y = (MIN_H * scale) as i32;
         return LRESULT(0);
     }
-    match state(hwnd) {
-        Some(w) => w.handle(msg, wparam, lparam).unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }),
-        None => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    if BUSY.with(Cell::get) {
+        return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
     }
+    let handled = match state(hwnd) {
+        Some(w) => {
+            BUSY.with(|b| b.set(true));
+            let res = w.handle(msg, wparam, lparam);
+            BUSY.with(|b| b.set(false));
+            res
+        }
+        None => None,
+    };
+    if PENDING_DESTROY.with(|d| d.replace(false)) {
+        let _ = unsafe { DestroyWindow(hwnd) };
+        return handled.unwrap_or_default();
+    }
+    handled.unwrap_or_else(|| unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) })
 }
 
 impl Win {
@@ -436,9 +461,6 @@ impl Win {
                 }
                 self.redraw();
             }
-            WM_CLOSE => unsafe {
-                let _ = DestroyWindow(self.hwnd);
-            },
             _ => return None,
         }
         Some(LRESULT(0))
@@ -621,7 +643,7 @@ impl Win {
             AppsHit::Add(new) => add(self, new),
             AppsHit::Paste => {
                 // Only on a press: the clipboard is read once and not kept.
-                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let text = crate::shell_util::clip::read_text(self.hwnd).unwrap_or_default();
                 match crate::ai::from_paste(&text) {
                     Some(new) => add(self, new),
                     None => self.view.apps_said = Some(k!("The clipboard has no link or program path.")),
@@ -637,7 +659,7 @@ impl Win {
             CalHit::Open(i) => shell_open(PROVIDERS[i.min(PROVIDERS.len() - 1)].page),
             CalHit::Paste => {
                 // Only on a press: the clipboard is read once and not kept.
-                let text = crate::clipboard::watch::read_text(self.hwnd).unwrap_or_default();
+                let text = crate::shell_util::clip::read_text(self.hwnd).unwrap_or_default();
                 feeds::add(&text);
                 unsafe {
                     SetTimer(Some(self.hwnd), TIMER_CHECK, CHECK_MS, None);
@@ -1169,7 +1191,7 @@ fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
     let (words, label, hit) = update_words(status);
     let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
-    let version = trf("Version {}", &[&env!("CARGO_PKG_VERSION")]);
+    let version = trf("Version {}", &[&crate::update::VERSION]);
     let line = match words {
         Some(w) => format!("{version} · {w}"),
         None => version,

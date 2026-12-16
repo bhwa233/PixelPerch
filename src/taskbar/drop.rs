@@ -25,7 +25,7 @@ use super::hide::Place;
 use super::pins::{self, PinTarget};
 use super::tasks::Group;
 use super::{Host, enter, winwatch};
-use crate::clipboard::watch::files_in;
+use crate::shell_util::clip::files_in;
 use crate::log;
 
 /// How long a drag rests on a running app before its window comes (ms).

@@ -16,15 +16,12 @@ pub enum PanelId {
     Ai,
     Calendar,
     Todo,
-    Notes,
     Widgets,
     Wallpapers,
-    Search,
     Tools,
     Shelf,
     TaskMgr,
     ScreenTime,
-    Clipboard,
     Notifications,
     Controls,
 }
@@ -36,15 +33,12 @@ impl PanelId {
             PanelId::Ai => "ai",
             PanelId::Calendar => "calendar",
             PanelId::Todo => "todo",
-            PanelId::Notes => "notes",
             PanelId::Widgets => "widgets",
             PanelId::Wallpapers => "wallpapers",
-            PanelId::Search => "search",
             PanelId::Tools => "tools",
             PanelId::Shelf => "shelf",
             PanelId::TaskMgr => "taskmgr",
             PanelId::ScreenTime => "screentime",
-            PanelId::Clipboard => "clipboard",
             PanelId::Notifications => "notifications",
             PanelId::Controls => "controls",
         }
@@ -56,15 +50,12 @@ impl PanelId {
             "ai" => Some(PanelId::Ai),
             "calendar" => Some(PanelId::Calendar),
             "todo" => Some(PanelId::Todo),
-            "notes" => Some(PanelId::Notes),
             "widgets" => Some(PanelId::Widgets),
             "wallpapers" => Some(PanelId::Wallpapers),
-            "search" => Some(PanelId::Search),
             "tools" => Some(PanelId::Tools),
             "shelf" => Some(PanelId::Shelf),
             "taskmgr" => Some(PanelId::TaskMgr),
             "screentime" => Some(PanelId::ScreenTime),
-            "clipboard" => Some(PanelId::Clipboard),
             "notifications" => Some(PanelId::Notifications),
             "controls" => Some(PanelId::Controls),
             _ => None,
@@ -78,15 +69,12 @@ impl PanelId {
             PanelId::Ai => k!("AI"),
             PanelId::Calendar => k!("Calendar"),
             PanelId::Todo => k!("Todo"),
-            PanelId::Notes => k!("Notes"),
             PanelId::Widgets => k!("Widgets"),
             PanelId::Wallpapers => k!("Wallpapers"),
-            PanelId::Search => k!("Search"),
             PanelId::Tools => k!("Tools"),
             PanelId::Shelf => k!("File shelf"),
             PanelId::TaskMgr => k!("Task Manager"),
             PanelId::ScreenTime => k!("Screen time"),
-            PanelId::Clipboard => k!("Clipboard"),
             PanelId::Notifications => k!("Notifications"),
             PanelId::Controls => k!("Quick Controls"),
         }
@@ -99,15 +87,12 @@ impl PanelId {
             PanelId::Ai => '\u{E99A}',
             PanelId::Calendar => '\u{E787}',
             PanelId::Todo => '\u{E73A}',
-            PanelId::Notes => '\u{E70B}',
             PanelId::Widgets => '\u{ECA5}',
             PanelId::Wallpapers => '\u{E91B}',
-            PanelId::Search => '\u{E721}',
             PanelId::Tools => '\u{E90F}',
             PanelId::Shelf => '\u{E7B8}',
             PanelId::TaskMgr => '\u{E9D9}',
             PanelId::ScreenTime => '\u{E823}',
-            PanelId::Clipboard => '\u{E77F}',
             PanelId::Notifications => '\u{EA8F}',
             PanelId::Controls => '\u{E713}',
         }
@@ -243,14 +228,14 @@ mod tests {
 
     #[test]
     fn panel_order_keeps_config_order_drops_unknown_and_dupes() {
-        let names = ["clipboard", "bogus", "music", "clipboard"].map(String::from);
-        assert_eq!(panel_order(&names), [PanelId::Clipboard, PanelId::Music]);
+        let names = ["tools", "bogus", "music", "tools"].map(String::from);
+        assert_eq!(panel_order(&names), [PanelId::Tools, PanelId::Music]);
     }
 
     #[test]
     fn reordering_leaves_tabs_not_shown_in_place() {
-        let names = ["music", "controls", "notes"].map(String::from);
-        assert_eq!(reordered(&names, &[PanelId::Notes, PanelId::Music]), ["notes", "controls", "music"]);
+        let names = ["music", "controls", "todo"].map(String::from);
+        assert_eq!(reordered(&names, &[PanelId::Todo, PanelId::Music]), ["todo", "controls", "music"]);
     }
 
     #[test]

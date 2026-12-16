@@ -358,7 +358,7 @@ fn ddc_skip_path() -> std::path::PathBuf {
 }
 
 fn read_ddc_failures() -> DdcFailures {
-    let counts = std::fs::read_to_string(ddc_skip_path()).ok().and_then(|text| parse_ddc_failures(&text, env!("CARGO_PKG_VERSION")));
+    let counts = std::fs::read_to_string(ddc_skip_path()).ok().and_then(|text| parse_ddc_failures(&text, crate::update::VERSION));
     DdcFailures { counts: counts.unwrap_or_default(), seen: HashSet::new() }
 }
 
@@ -368,7 +368,7 @@ fn write_ddc_failures(failures: &DdcFailures) -> std::io::Result<()> {
     let path = ddc_skip_path();
     let tmp = path.with_extension("tmp");
     let mut text = String::new();
-    let _ = writeln!(text, "{}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(text, "{}", crate::update::VERSION);
     for (device, count) in &failures.counts {
         let _ = writeln!(text, "{count}\t{device}");
     }

@@ -1,35 +1,37 @@
-//! Updates from the project's releases on GitHub: looked for every ten
-//! minutes, fetched, and put in place when the user says so. Nothing is run
-//! that isn't signed with the project's own key. The copy from the Microsoft
-//! Store does none of this: the Store updates it.
+//! Updates from `bhwa233/PixelPerch` releases on GitHub: looked for every ten
+//! minutes, fetched, verified against `SHA256SUMS.txt` over HTTPS, and applied
+//! when the user says so. The copy from the Microsoft Store does none of this.
 
 pub mod offer;
 
 use std::cell::RefCell;
+use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
+use std::process::Command;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::Duration;
 
-use crate::i18n::tr;
 use crate::config::data_dir;
-use crate::setup::install;
 use crate::events::{AppEvent, EventSender};
+use crate::i18n::tr;
 use crate::log;
 use crate::net::{self, Net};
+use crate::setup::install;
 use crate::store::STORE;
 use crate::window::tray::TrayCommand;
 use offer::{Found, Offer};
 
-pub const PAGE: &str = "https://github.com/Rover1218/PixelPerch";
-/// Where people can support the project with a coffee or a monthly amount.
-pub const SPONSOR: &str = "https://github.com/sponsors/Rover1218";
-/// Where the newest release keeps its files. Set while building to try
-/// updates without GitHub.
-const FEED: &str = match option_env!("PIXELPERCH_FEED") {
-    Some(f) => f,
-    None => "https://github.com/Rover1218/PixelPerch/releases/latest/download/",
-};
-const SETUP: &str = "PixelPerch-Setup.exe";
+pub const VERSION: &str = env!("PIXELPERCH_VERSION");
+pub const PAGE: &str = "https://github.com/bhwa233/PixelPerch";
+pub const SPONSOR: &str = "https://github.com/bhwa233/PixelPerch";
+/// Where the GitHub Releases feed is read from. Set while building to test
+/// updates against a local feed.
+const FEED_OVERRIDE: Option<&str> = option_env!("PIXELPERCH_FEED");
+const RELEASES_API: &str = "https://api.github.com/repos/bhwa233/PixelPerch/releases?per_page=30";
+const RELEASES_DOWNLOAD: &str = "https://github.com/bhwa233/PixelPerch/releases/download/";
+const PACKAGE: &str = "spark.zip";
+const MAX_SUMS_BYTES: u32 = 256 * 1024;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const EVERY: Duration = Duration::from_secs(10 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);
@@ -40,7 +42,7 @@ pub enum Status {
     Unknown,
     Looking,
     Latest,
-    /// Fetched; it can be put in place.
+    /// Fetched and verified; it can be put in place.
     Ready(Offer),
     Trouble,
 }
@@ -54,6 +56,10 @@ thread_local! {
 
 fn folder() -> PathBuf {
     data_dir().join("update")
+}
+
+fn temp_update_dir() -> PathBuf {
+    std::env::temp_dir().join("pixelperch-update")
 }
 
 /// UI thread: starts looking, or only when asked to (`by_itself` off).
@@ -133,51 +139,111 @@ fn run(tx: &EventSender, asked: &Receiver<()>, by_itself: bool) {
     }
 }
 
-/// The setup that lies there, if it is still the one of `offer`.
+/// The staged package that lies there, if it still matches `offer`.
 fn fetched(offer: &Offer) -> Option<Vec<u8>> {
-    std::fs::read(folder().join(SETUP)).ok().filter(|f| offer.matches(f))
+    std::fs::read(folder().join(PACKAGE)).ok().filter(|f| offer.matches(f))
 }
 
-/// Looks at the newest release, and fetches its setup if it is newer.
+/// Looks at the GitHub releases, verifies `SHA256SUMS.txt`, and fetches `spark.zip` if newer.
 fn look(ready: &Option<Offer>) -> Result<Status, String> {
     let net = Net::new().map_err(|e| e.to_string())?;
-    let json = net.json(&format!("{FEED}update.json")).map_err(|e| e.to_string())?.ok_or("no release to be found")?;
-    let offer = match offer::read(json, offer::current()) {
+    let api_url = FEED_OVERRIDE.unwrap_or(RELEASES_API);
+    let download_base = if FEED_OVERRIDE.is_some() { None } else { Some(RELEASES_DOWNLOAD) };
+    let json = net.json(api_url).map_err(|e| e.to_string())?.ok_or("no release to be found")?;
+    let mut offer = match offer::select(json, offer::current(), download_base) {
         Found::Latest => return Ok(Status::Latest),
-        Found::Refused => return Err("the release isn't signed by the project".into()),
+        Found::Refused => return Err("the release feed could not be read".into()),
         Found::Newer(o) => o,
     };
+    let sums_bytes = net
+        .bytes_up_to(&offer.checksums_url, MAX_SUMS_BYTES)
+        .map_err(|e| e.to_string())?
+        .ok_or("the release has no SHA256SUMS.txt")?;
+    let sums_text = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is not valid UTF-8".to_string())?;
+    offer.sha256 = offer::parse_sha256_sum(&sums_text, &offer.asset_name).ok_or("SHA256SUMS.txt has no matching entry")?;
     if ready.as_ref() == Some(&offer) && fetched(&offer).is_some() {
         return Ok(Status::Ready(offer));
     }
-    let file = net.bytes(&format!("{FEED}{SETUP}")).map_err(|e| e.to_string())?.ok_or("the release has no setup")?;
+    let file = net
+        .bytes_up_to(&offer.asset_url, offer::MAX_SIZE as u32)
+        .map_err(|e| e.to_string())?
+        .ok_or("the release package could not be downloaded")?;
     if !offer.matches(&file) {
-        return Err("the setup isn't the one the release speaks of".into());
+        return Err("the downloaded package failed SHA-256 verification".into());
     }
-    std::fs::create_dir_all(folder()).and_then(|_| std::fs::write(folder().join(SETUP), file)).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(folder())
+        .and_then(|_| std::fs::write(folder().join(PACKAGE), file))
+        .map_err(|e| e.to_string())?;
     Ok(Status::Ready(offer))
 }
 
-/// Starts the fetched setup; it waits for this program to end, takes its
-/// place and starts it again.
+const APPLY_UPDATE_SCRIPT: &str = r#"param(
+    [Parameter(Mandatory)][int]$ParentPid,
+    [Parameter(Mandatory)][string]$ZipPath,
+    [Parameter(Mandatory)][string]$TargetDir,
+    [Parameter(Mandatory)][string]$ExePath
+)
+$ErrorActionPreference = 'Stop'
+try { Wait-Process -Id $ParentPid -Timeout 30 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Milliseconds 300
+$extract = Join-Path (Split-Path $ZipPath) ('extract-' + [guid]::NewGuid().ToString('N'))
+try {
+    Expand-Archive -LiteralPath $ZipPath -DestinationPath $extract -Force
+    $entries = @(Get-ChildItem -LiteralPath $extract -Force)
+    $source = $extract
+    if ($entries.Count -eq 1 -and $entries[0].PSIsContainer -and (Test-Path (Join-Path $entries[0].FullName 'pixelperch.exe'))) {
+        $source = $entries[0].FullName
+    }
+    foreach ($item in Get-ChildItem -LiteralPath $source -Force) {
+        if ($item.Name -ieq 'data') { continue }
+        Copy-Item -LiteralPath $item.FullName -Destination $TargetDir -Recurse -Force
+    }
+} finally {
+    Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $ZipPath -Force -ErrorAction SilentlyContinue
+}
+Start-Process -FilePath $ExePath
+"#;
+
+/// Launches the background PowerShell updater script that waits for PixelPerch
+/// (and its Job-Object-owned `spark-ui.exe`) to exit, extracts `spark.zip` over
+/// the installation folder while preserving `data\`, and restarts PixelPerch.
 pub fn install() -> Result<(), String> {
     let Status::Ready(offer) = status() else { return Err(tr("There is no update").into()) };
-    // Once more: it has been lying there.
+    // Verify again right before applying.
     let Some(file) = fetched(&offer) else {
         check_now();
         return Err(tr("The update is being fetched again").into());
     };
-    // Outside our folder, which it works on.
-    let setup = std::env::temp_dir().join(SETUP);
-    std::fs::write(&setup, file).map_err(|e| e.to_string())?;
+    let stage = temp_update_dir();
+    std::fs::create_dir_all(&stage).map_err(|e| e.to_string())?;
+    let zip = stage.join(PACKAGE);
+    let script = stage.join("apply-update.ps1");
+    std::fs::write(&zip, file).map_err(|e| e.to_string())?;
+    std::fs::write(&script, APPLY_UPDATE_SCRIPT).map_err(|e| e.to_string())?;
+
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("no folder")?;
     let from = folder().join("from.txt");
-    let _ = std::fs::write(&from, env!("CARGO_PKG_VERSION"));
-    install::start_setup(&setup, crate::setup::UPDATE, dir).inspect_err(|_| {
-        // Nothing was tried, so the next start has nothing to report.
-        let _ = std::fs::remove_file(&from);
-    })
+    let _ = std::fs::write(&from, VERSION);
+
+    let pid = std::process::id().to_string();
+    Command::new("powershell.exe")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
+        .arg(&script)
+        .args(["-ParentPid", &pid, "-ZipPath"])
+        .arg(&zip)
+        .arg("-TargetDir")
+        .arg(dir)
+        .arg("-ExePath")
+        .arg(&exe)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&from);
+        })
 }
 
 #[derive(Debug, PartialEq)]
@@ -189,7 +255,7 @@ pub enum Finished {
 }
 
 fn how_it_went(from: &str) -> Finished {
-    if from.trim() == env!("CARGO_PKG_VERSION") { Finished::Not } else { Finished::New }
+    if from.trim() == VERSION { Finished::Not } else { Finished::New }
 }
 
 /// At the start: tidies up after an update; None: there was none.
@@ -203,10 +269,12 @@ pub fn finish() -> Option<Finished> {
     let dir = folder();
     let from = std::fs::read_to_string(dir.join("from.txt")).ok()?;
     net::spawn("update-tidy", move || {
-        // The setup that started us is about to end.
+        // The updater script that started us is about to end.
+        let stage = temp_update_dir();
         for _ in 0..20 {
-            let setup = std::env::temp_dir().join(SETUP);
-            if (!setup.exists() || std::fs::remove_file(&setup).is_ok()) && std::fs::remove_dir_all(&dir).is_ok() {
+            let stage_gone = !stage.exists() || std::fs::remove_dir_all(&stage).is_ok();
+            let dir_gone = !dir.exists() || std::fs::remove_dir_all(&dir).is_ok();
+            if stage_gone && dir_gone {
                 return;
             }
             std::thread::sleep(Duration::from_millis(500));
@@ -221,9 +289,7 @@ mod tests {
     use super::*;
 
     fn offer() -> Offer {
-        let json = serde_json::from_str(offer::SIGNED).unwrap();
-        let Found::Newer(o) = offer::read(json, [0, 0, 0]) else { panic!() };
-        o
+        offer::sample_offer(b"spark-package-bytes")
     }
 
     #[test]
@@ -237,8 +303,8 @@ mod tests {
 
     #[test]
     fn the_same_version_again_means_it_didnt_work() {
-        assert_eq!(how_it_went(concat!(env!("CARGO_PKG_VERSION"), "\r\n")), Finished::Not);
-        assert_eq!(how_it_went("0.0.1"), Finished::New);
+        assert_eq!(how_it_went(concat!(env!("PIXELPERCH_VERSION"), "\r\n")), Finished::Not);
+        assert_eq!(how_it_went("2026.1.1.1"), Finished::New);
     }
 
     #[test]

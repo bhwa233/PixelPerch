@@ -13,13 +13,10 @@
 A note before events	日程前提醒
 A thin strip at the end of the dock	程序坞末端的细条
 AI	AI
-About this PC	系统信息
 Accent colour	主题色
 Accessibility	辅助功能
-Activation	激活
 Add a time, like 6pm or tomorrow	请加上时间，例如 6pm 或 tomorrow
 Airplane mode	飞行模式
-All	全部
 All apps	所有应用
 All day	全天
 Allow it in Windows Settings › Privacy & security › Notifications	请在 Windows 设置 › 隐私和安全性 › 通知中允许
@@ -31,16 +28,13 @@ App	应用
 Appearance	外观
 Apps listed in the Task Manager tab	任务管理器标签页中显示的应用数
 Apps on each screen	每个屏幕上的应用
-Apps, Windows settings and your files, by name	按名称查找应用、Windows 设置和文件
 Area	区域
 Auto	自动
 Auto-hide	自动隐藏
-Background	背景
 Battery opens	单击电池时打开
 Behaviour	行为
 Black	黑色
 Bluetooth	蓝牙
-Bluetooth and devices	蓝牙和其他设备
 Bluetooth devices	蓝牙设备
 Bluetooth is off	蓝牙已关闭
 Bottom	底部
@@ -52,7 +46,6 @@ Busy	忙碌
 CPU	CPU
 Calendar	日历
 Calm	舒缓
-Camera	摄像头
 Can't be read	无法读取
 Cancel	取消
 Caps Lock	大写锁定
@@ -66,13 +59,9 @@ City	城市
 Clear	清除
 Clear all	全部清除
 Clear all?	全部清除？
-Clear unpinned?	清除未固定项？
 Clear?	清除？
-Clicking an item also pastes it where you were typing	单击项目时，也会将其粘贴到你正在输入的位置
 Clipboard	剪贴板
-Clipboard history	剪贴板历史记录
 Clipboard history, screenshots and wallpapers	剪贴板历史记录、屏幕截图和壁纸
-Clipboard settings	剪贴板设置
 Clock	时钟
 Clock on the dock	程序坞上的时钟
 Close	关闭
@@ -85,7 +74,6 @@ Closed width	收起时宽度
 Closing…	正在关闭…
 Cloudy	阴
 Color filters	颜色滤镜
-Colors	颜色
 Colours of the island	灵动岛的颜色
 Connect	连接
 Connected	已连接
@@ -96,11 +84,9 @@ Converted	已转换
 Copied, and kept in the Tools tab	已复制，并保存在“工具”标签页中
 Copy	复制
 Copy screenshots	复制屏幕截图
-Copy text, links, pictures or files and they show up here	复制文本、链接、图片或文件后，它们会显示在这里
 Copy the ICS link, then press Paste link.	复制 ICS 链接，然后按“粘贴链接”。
 Copy the link, then press Paste link.	复制链接，然后按“粘贴链接”。
 Copy “Secret address in iCal format”, then press Paste link.	复制“iCal 格式的私密地址”，然后按“粘贴链接”。
-Couldn't be opened	无法打开
 Couldn't keep a copy of your own wallpaper, so nothing was changed	无法保留你自己的壁纸副本，因此未做任何更改
 Couldn't save the picture	无法保存图片
 Couldn't save the picture: {}	无法保存图片：{}
@@ -112,13 +98,8 @@ DISK	磁盘
 Daily	每日
 Data & about	数据和关于
 Data folder	数据文件夹
-Data usage	数据使用量
-Date and time	日期和时间
-Default apps	默认应用
-Delete it?	删除？
 Delete settings and history too	同时删除设置和历史记录
 Disconnect	断开连接
-Display	屏幕
 Drag all	全部拖动
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	拖动选择区域，或单击窗口  ·  Enter 截取全部  ·  Esc
 Drive {}	驱动器 {}
@@ -131,13 +112,11 @@ Dynamic Island and dock	灵动岛和程序坞
 Empty pill	空胶囊
 End	结束
 Energy saver	节能模式
-Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter 打开  ·  Ctrl+Enter 显示所在文件夹  ·  Esc 关闭
 Events from the calendars you use	来自你所用日历的日程
 Every screen	所有屏幕
 Extend	扩展
 Fetched from LRCLIB using only the song title and artist	仅凭歌曲名和歌手从 LRCLIB 获取
 File shelf	文件架
-Files	文件
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	找到“日历订阅 URL”（或项目的“项目日历源”）。
 Floating	悬浮
 Floating shape only	仅限悬浮形状
@@ -147,7 +126,6 @@ Folder with 1 item	文件夹（1 个项目）
 Folder with 10,000 items or more	文件夹（10,000 个或更多项目）
 Folder with {} items	文件夹（{} 个项目）
 Follow mouse	跟随鼠标
-Fonts	字体
 For the weather in the Widgets tab	用于“小组件”标签页中的天气
 Force end	强制结束
 Forest	森林
@@ -155,7 +133,6 @@ Found 1 event in {} ✓	在 {} 中找到 1 个日程 ✓
 Found {} events in {} ✓	在 {1} 中找到 {0} 个日程 ✓
 From the section you switch "Daily" on for in the Wallpapers tab	来自你在“壁纸”标签页中开启了“每日”的分类
 GPU	GPU
-Game Mode	游戏模式
 Games and videos get the whole screen	让游戏和视频占满整个屏幕
 Gap from edge	与边缘的间距
 Gap from top	与顶部的间距
@@ -171,8 +148,6 @@ Hang from the edge like the notch, or float above it	像刘海一样贴住边缘
 Hanging	贴边
 Hanging joins the top edge like a laptop notch	贴边时会像笔记本电脑的刘海一样连接顶部边缘
 Heavy rain	大雨
-Hidden (password). Click to copy it again.	已隐藏（密码）。单击可再次复制。
-Hidden on screen and encrypted for your Windows account	在屏幕上隐藏，并针对你的 Windows 帐户加密
 Hide in fullscreen	全屏时隐藏
 Hide the dock	隐藏程序坞
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	开启后会隐藏 Windows 任务栏。右键单击程序坞可选择“显示 Windows 任务栏”。
@@ -187,13 +162,11 @@ How thick the line is over maximised windows	窗口最大化时细线的粗细
 Icon size	图标大小
 Icon zoom	图标放大
 Icons grow under the pointer	指针下方的图标会放大
-Images	图片
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	在文件资源管理器和桌面中；方向键切换，空格键或 Esc 关闭
 In {} days	{} 天后
 Install	安装
 Install and restart	安装并重启
 Install update	安装更新
-Installed apps	已安装的应用
 Installing. Windows asks for your permission for notifications…	正在安装。Windows 会请求通知权限…
 Installing…	正在安装…
 Into Word it needs Office or LibreOffice	转换为 Word 需要 Office 或 LibreOffice
@@ -206,16 +179,12 @@ It couldn't be started: {}	无法启动：{}
 It is in {}	位于 {}
 It starts with Windows, for this account only.	仅对此帐户随 Windows 启动。
 It stays on your PC. Off in Settings, Tabs.	数据仅保存在本机。可在“设置 › 标签页”中关闭统计。
-Items to keep	保留项目数
 Its settings and history are gone too.	其设置和历史记录也已删除。
 Its settings are kept for the next time.	其设置已保留，供下次使用。
 Keep on the shelf	放到文件架
-Keep password copies	保留复制的密码
 Keep pill	保留胶囊
-Keep what you copy	保留复制的内容
 Kept in the Tools tab	已保存在“工具”标签页中
 Language	语言
-Language and region	语言和区域
 Last: {}	上次：{}
 Last: {} · {}	上次：{} · {}
 Left	左侧
@@ -223,11 +192,8 @@ LibreOffice couldn't convert that file	LibreOffice 无法转换该文件
 LibreOffice isn't there any more	LibreOffice 已不存在
 LibreOffice took too long	LibreOffice 耗时过长
 Light	浅色
-Links	链接
 Live captions	实时辅助字幕
 Loading controls…	正在加载控件…
-Location	位置
-Lock screen	锁屏界面
 Look for updates	自动检查更新
 Looking outside…	正在获取天气…
 Looking…	正在查找…
@@ -257,9 +223,7 @@ More apps	更多应用
 More display settings	更多显示设置
 More files	更多文件
 Mostly clear	大部晴朗
-Mouse	鼠标
 Move	移动
-Multitasking	多任务处理
 Music	音乐
 Muted	已静音
 Muted apps	已静音的应用
@@ -269,8 +233,6 @@ Nature	自然
 Nearby sharing	就近共享
 Needs Office or LibreOffice (free)	需要 Office 或 LibreOffice（免费）
 Needs a password: opening Windows' Wi-Fi list	需要密码：正在打开 Windows 的 WLAN 列表
-Network and internet	网络和 Internet
-New note	新建笔记
 New notifications drop down from the island	新通知会从灵动岛下拉显示
 New notifications from your apps show up here	应用的新通知会显示在这里
 New wallpaper every day	每天换新壁纸
@@ -280,8 +242,6 @@ Night light	夜间模式
 Night light can't be changed on this Windows build	此 Windows 版本无法更改夜间模式
 No Wi-Fi adapter	没有 WLAN 适配器
 No lyrics for this track	此曲目没有歌词
-No matches	无匹配项
-No more fit	已满
 No networks found	未找到网络
 No output device	没有输出设备
 No paired devices	没有已配对的设备
@@ -304,7 +264,6 @@ Not there now	已不在原处
 Notch	刘海
 Notes	笔记
 Nothing came out of that file	转换后未生成文件
-Nothing copied yet	尚未复制任何内容
 Nothing counted here yet	尚未记录屏幕使用时间
 Nothing on this day	这一天没有日程
 Nothing playing	未在播放
@@ -345,20 +304,17 @@ Open height	展开时高度
 Open width	展开时宽度
 Open {}	打开 {}
 Opens Windows' search	打开 Windows 搜索
-Opens the Search tab from any app	在任何应用中打开“搜索”标签页
 Over maximised windows	窗口最大化时
 PC screen only	仅电脑屏幕
 Paired	已配对
 Partly cloudy	多云
 Paste link	粘贴链接
-Paste on click	单击即粘贴
 Pause notch	暂停刘海
 Paused	已暂停
 Permission wasn't given	未获得许可
 Photos	照片
 Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
-Pinned items are always kept	已固定的项目始终保留
 PixelPerch Settings	PixelPerch 设置
 PixelPerch Setup	PixelPerch 安装程序
 PixelPerch is removed	PixelPerch 已卸载
@@ -371,11 +327,8 @@ PixelPerch's controls on the island, or Windows' quick settings	灵动岛上的 
 PixelPerch's own dock	PixelPerch 自己的程序坞
 Popup time	弹窗时长
 Popups	弹窗
-Power and battery	电源和电池
 Press Enter to save	按 Enter 保存
 Preview files with Space	按空格键预览文件
-Printers and scanners	打印机和扫描仪
-Privacy and security	隐私和安全性
 Project	投影
 Project page	项目主页
 Push the pointer against the edge to bring the dock back	将指针推向边缘即可唤回程序坞
@@ -385,9 +338,7 @@ Quit	退出
 RAM	RAM
 Rain	雨
 Recent	最近
-Recovery	恢复
 Reminder	提醒
-Remote Desktop	远程桌面
 Remove	卸载
 Remove PixelPerch	卸载 PixelPerch
 Remove PixelPerch from this PC?	要从此电脑卸载 PixelPerch 吗？
@@ -398,8 +349,6 @@ Right	右侧
 Rose	玫瑰
 Same as Windows	与 Windows 相同
 Saved as {}	已另存为 {}
-Saved just now	刚刚已保存
-Saved {} ago	{}前已保存
 Say Yes when Windows asks	Windows 询问时，请选择“是”
 Screen	屏幕
 Screen time	屏幕使用时间
@@ -408,9 +357,7 @@ Screenshot	屏幕截图
 Screenshot key	截图快捷键
 Screenshot taken	已截图
 Search	搜索
-Search key	搜索快捷键
 Search on the dock	程序坞上的搜索
-Search the web for “{}”	在网上搜索“{}”
 Second screen only	仅第二屏幕
 Secured	安全
 Set up	设置
@@ -431,7 +378,6 @@ Showers	阵雨
 Shows when it's muted or in use; a click opens its settings	麦克风静音或使用中时显示，单击可打开麦克风设置
 Shrink to a thin line so it never covers tabs	缩成细线，避免遮挡标签页
 Side	位置
-Sign-in options	登录选项
 Size	大小
 Snow	雪
 Solid when closed	收起时不透明
@@ -442,14 +388,11 @@ Space	太空
 Space between an island dock and the screen edge	灵动岛样式程序坞与屏幕边缘的间距
 Speakers	扬声器
 Start	开始
-Start settings	“开始”设置
 Start with Windows	随 Windows 启动
-Startup apps	启动应用
 Startup, updates and where the island shows	启动、更新和灵动岛显示位置
 Sticky keys	粘滞键
 Sticky keys aren't available	粘滞键不可用
 Stopped; the rest wasn't converted	已停止；其余文件未转换
-Storage	存储
 Sunset	日落
 Synced lyrics	同步歌词
 Tabs	标签页
@@ -457,11 +400,9 @@ Task Manager	任务管理器
 Task Manager order	任务管理器排序
 Task Manager rows	任务管理器行数
 Taskbar	任务栏
-Taskbar settings	任务栏设置
 Tasks	任务
 Temperature	温度
 Text	文本
-Text size	文本大小
 That PDF can't be read	无法读取该 PDF
 That calendar is here already.	该日历已添加。
 That device can only be connected from Windows' Bluetooth settings	该设备只能从 Windows 蓝牙设置中连接
@@ -487,7 +428,6 @@ The weather service didn't answer	天气服务无响应
 The window couldn't be opened.	无法打开窗口。
 Theme	主题
 Theme, shape and size of the island	灵动岛的主题、形状和大小
-Themes	主题
 Themes without an accent of their own use it, and follow when it changes	没有自己强调色的主题会使用它，并在它变化时跟随
 Then go to another folder or app and drag them out again	然后切换到其他文件夹或应用，再将其拖出
 There is no room for the pictures	没有空间存放图片
@@ -515,17 +455,14 @@ Today's	今日
 Tomorrow	明天
 Tools	工具
 Top	顶部
-Touchpad	触摸板
 Town or city	城镇或城市
 Troubleshoot	疑难解答
 Try again	重试
-Try another word, or another tab	换个词，或换个标签页试试
 Turn auto-hide off	关闭自动隐藏
 Turn auto-hide on	开启自动隐藏
 Turn on location for desktop apps to see networks	开启桌面应用的位置访问权限以查看网络
 Turn on the color filter shortcut in Settings once	请先在设置中开启一次颜色滤镜快捷键
 Type your town to see it here	输入你所在的城镇即可在此显示
-Typing	输入
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	在“发布日历”下，选择一个日历和“可以查看所有详细信息”，然后点击“发布”。
 Under the record: the apps' icons, without their names	唱片下方：应用的图标，不显示名称
 Unknown title	未知标题
@@ -540,19 +477,16 @@ Updated	已更新
 Updates	更新
 Updates come from the Microsoft Store	更新来自 Microsoft Store
 Use PixelPerch's taskbar	使用 PixelPerch 的任务栏
-VPN	VPN
 Version {}	版本 {}
 Violet	紫罗兰
 Voice access	语音访问
 Volume	音量
-Volume mixer	音量合成器
 Wait for this one first	请先等待当前任务完成
 Wallpaper	壁纸
 Wallpapers	壁纸
 Weather	天气
 What drops down from the island	从灵动岛下拉显示的内容
 What the closed island shows	灵动岛收起时显示的内容
-What you copy, kept for later	保留你复制的内容，供以后使用
 Whatever you start shows up here	你启动的任何程序都会显示在这里
 When nothing is playing	未播放时
 Where PixelPerch goes	PixelPerch 的安装位置
@@ -564,8 +498,6 @@ Wi-Fi	WLAN
 Wi-Fi is off	WLAN 已关闭
 Widgets	小组件
 Windows	Windows
-Windows Security	Windows 安全中心
-Windows Update	Windows 更新
 Windows accent colour	Windows 强调色
 Windows asks for your permission once	Windows 会请求一次你的许可
 Windows asks once; PixelPerch then restarts	Windows 会询问一次，随后 PixelPerch 将重启
@@ -587,16 +519,13 @@ Windows refused the change	Windows 拒绝了此更改
 Windows refused the change ({})	Windows 拒绝了此更改（{}）
 Windows' folder wasn't found	未找到 Windows 文件夹
 Windows' picture support is missing	缺少 Windows 图片支持组件
-Windows' search isn't running, so files are left out	Windows 搜索未运行，因此不包括文件
 With Auto-hide on	开启自动隐藏时
 With more than one screen	有多个屏幕时
 Working on it…	正在处理…
-Write something down…	写点什么…
 W{}	第 {} 周
 Yesterday	昨天
 You're all caught up	已全部查看
 Your calendars	你的日历
-Your info	帐户信息
 Your {} minute timer	你的 {} 分钟计时器
 Yours	你的
 admin	管理员
@@ -677,8 +606,6 @@ Volume, Wi-Fi and more in one click	一键调整音量、Wi-Fi 等
 Desktop PCs only	仅台式电脑
 Find an app	查找应用
 No app matches	没有匹配的应用
-Apps not kept	已排除的应用
-Their copies stay out of the history	从这些应用复制的内容不会保存在历史记录中。
 None. Use the button on a clipboard item to skip its app.	暂无。点击剪贴板条目旁的按钮，即可排除复制该内容的来源应用。
 Ready to paste; each one is saved in your Screenshots folder too	可直接粘贴；每张也会保存在“屏幕截图”文件夹中
 Without it, right-click the island for Settings and Quit	关闭后，右键单击岛以打开设置和退出

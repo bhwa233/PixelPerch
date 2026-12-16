@@ -1,0 +1,10 @@
+{
+  "id": "service-fixture",
+  "name": "Service fixture",
+  "version": "1.0.0",
+  "host": ">=0.1.0",
+  "entry": "service_plugin.exe",
+  "runtime": "stdio",
+  "extensions": { "panels": ["Service panel"] },
+  "permissions": ["hotkey.register"]
+}

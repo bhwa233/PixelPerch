@@ -201,10 +201,16 @@ fn centre(hwnd: HWND, dpi: u32) {
     }
 }
 
+thread_local! {
+    /// Guards against synchronous Win32 re-entrancy (`SetWindowPos` -> `WM_SIZE`)
+    /// creating a second live `&mut Win`.
+    static BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 fn state(hwnd: HWND) -> Option<&'static mut Win> {
     let p = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) } as *mut Win;
     // SAFETY: set from Box::into_raw in `create`, cleared in WM_NCDESTROY; only
-    // this window's procedure (one UI thread) touches it.
+    // this window's procedure (one UI thread) touches it, guarded by `BUSY`.
     unsafe { p.as_mut() }
 }
 
@@ -226,15 +232,26 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             let _ = unsafe { DestroyWindow(hwnd) };
             LRESULT(0)
         }
+        _ if BUSY.with(std::cell::Cell::get) => usual(),
         // Shows a dialog: nothing of the window may be held meanwhile.
         WM_LBUTTONDOWN if state(hwnd).and_then(|w| w.hit_at(lparam)) == Some(Hit::Folder) => {
             let picked = pick_folder(hwnd);
             if let (Some(w), Ok(dir)) = (state(hwnd), picked) {
+                BUSY.with(|b| b.set(true));
                 w.set_folder(install::folder_in(&dir));
+                BUSY.with(|b| b.set(false));
             }
             LRESULT(0)
         }
-        _ => state(hwnd).and_then(|w| w.handle(msg, wparam, lparam)).unwrap_or_else(usual),
+        _ => {
+            let handled = state(hwnd).and_then(|w| {
+                BUSY.with(|b| b.set(true));
+                let res = w.handle(msg, wparam, lparam);
+                BUSY.with(|b| b.set(false));
+                res
+            });
+            handled.unwrap_or_else(usual)
+        }
     }
 }
 
@@ -435,7 +452,7 @@ fn draw_head(p: &mut Painter) {
     let title = TextStyle { size: 22.0, weight: 700, color: WHITE, ..TextStyle::default() };
     p.text("PixelPerch", RectF { x: PAD + 60.0, y: 26.0, w: 240.0, h: 30.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0x96), ..TextStyle::default() };
-    p.text(&trf("Version {}", &[&env!("CARGO_PKG_VERSION")]), RectF { x: PAD + 60.0, y: 55.0, w: 240.0, h: 18.0 }, &sub);
+    p.text(&trf("Version {}", &[&crate::update::VERSION]), RectF { x: PAD + 60.0, y: 55.0, w: 240.0, h: 18.0 }, &sub);
 }
 
 fn draw_text(p: &mut Painter, r: RectF, title: &str, text: &str) {

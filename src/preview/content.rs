@@ -10,7 +10,7 @@ use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE
 use crate::calendar::dates::Day;
 use crate::log;
 use crate::render::picture;
-use crate::search::split_path;
+use crate::shell_util::split_path;
 use crate::taskbar::icons::{icon_pixels, thumbnail_pixels};
 use crate::i18n::{tr, trf};
 

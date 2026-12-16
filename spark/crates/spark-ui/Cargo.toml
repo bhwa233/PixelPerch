@@ -1,0 +1,67 @@
+[package]
+name = "spark233"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-only"
+
+[[bin]]
+name = "spark-ui"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+cc = "1"
+
+[dependencies]
+gpui-kit = { version = "=0.12.0", default-features = false, features = ["gpui-pre", "component", "assets"] }
+async-channel = "2.5"
+async-io = "2.6"
+async-lock = "3.5"
+async-process = "2.5"
+base64 = "0.22"
+chrono = "0.4"
+flate2 = "1.1"
+futures-lite = "2.6"
+icu_normalizer = { version = "2.4", default-features = false, features = ["compiled_data"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
+libloading = "0.8"
+raw-window-handle = "0.6"
+regex = "1"
+ring = "0.17"
+roxmltree = "0.21.2"
+rusqlite = { version = "0.43", features = ["backup", "bundled"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11.3"
+tempfile = "3.27"
+url = "2.5"
+uuid = { version = "1", features = ["v4"] }
+windows = { version = "0.62.2", features = ["Data_Text", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_WinRT", "Win32_UI_Accessibility", "Win32_UI_Shell"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Networking_WinHttp",
+    "Win32_Security",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_DataExchange",
+    "Win32_System_Environment",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_RestartManager",
+    "Win32_System_Shutdown",
+    "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }

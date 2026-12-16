@@ -1,0 +1,7 @@
+# Override PixelPerch root +crt-static: GPUI/spark-ui and ScreenCapture use
+# the default dynamic CRT on x86_64-pc-windows-msvc.
+[target.x86_64-pc-windows-msvc]
+rustflags = []
+
+[alias]
+lint = "clippy --workspace --all-targets --all-features --locked -- -D warnings"

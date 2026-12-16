@@ -6,7 +6,7 @@ use std::path::Path;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::clipboard::secret::protect;
+use crate::secret::protect;
 use crate::log;
 use crate::store::STORE;
 

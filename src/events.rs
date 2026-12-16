@@ -81,8 +81,6 @@ pub enum AppEvent {
     DailyWallpaper,
     /// A task manager sample (only while the task manager panel is open).
     TaskSample(crate::taskmgr::sampler::SystemSample),
-    /// The Windows clipboard changed (read it on the UI thread).
-    ClipboardChanged,
     /// Every notification Windows currently holds.
     Notifications(Vec<crate::notifications::store::NotifItem>),
     /// Whether Windows allowed reading notifications.
@@ -95,8 +93,6 @@ pub enum AppEvent {
     Run(crate::window::tray::TrayCommand),
     /// The dock's battery was clicked: open the notch's Quick Controls.
     OpenControls,
-    /// Found by the Search tab's background threads.
-    Search(crate::search::News),
     /// A file was loaded for the preview.
     Preview(crate::preview::News),
     /// For the Tools tab.

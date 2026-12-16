@@ -10,7 +10,7 @@ use windows::core::BOOL;
 
 use super::edit::{Text, from_utf16, to_utf16};
 use super::field::Keyboard;
-use crate::clipboard::watch::{self, Payload};
+use crate::shell_util::clip::{self as watch, Payload};
 use crate::config::Rgba;
 use crate::layout::RectF;
 use crate::log;

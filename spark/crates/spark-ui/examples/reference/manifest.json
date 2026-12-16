@@ -1,0 +1,20 @@
+{
+  "id": "reference",
+  "name": "Reference Echo",
+  "version": "1.0.0",
+  "host": ">=0.1.0",
+  "entry": "reference_plugin.exe",
+  "runtime": "stdio",
+  "extensions": {
+    "launcher": ["echo"],
+    "superPanel": true,
+    "superPanelKinds": ["text", "files", "image"],
+    "panels": ["Echo panel"],
+    "trayPanels": ["Echo panel"],
+    "tabPanels": {"echo panel": "Echo panel"},
+    "settings": "Echo settings",
+    "cards": ["Echo card"]
+  },
+  "permissions": ["clipboard.write", "desktop.card", "selection.read", "selection.write", "hotkey.register", "attachments.read"],
+  "hotkeys": [{"key": "Ctrl+Alt+Shift+F11", "panel": "Echo panel"}]
+}

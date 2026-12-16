@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, Error, Result};
 
 use super::News;
-use crate::clipboard::watch::dib_from_bgra;
+use crate::shell_util::clip::dib_from_bgra;
 use crate::events::{AppEvent, EventSender};
 use crate::layout::RectI;
 use crate::net;
