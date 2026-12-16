@@ -9,7 +9,8 @@ fn main() {
     println!("cargo:rerun-if-changed=native/GlassScene.h");
     cc::Build::new()
         .cpp(true)
-        .std("c++17")
+        .std("c++20")
+        .define("_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS", None)
         .flag("/EHsc")
         .flag("/utf-8")
         .file("native/Effect.cpp")
