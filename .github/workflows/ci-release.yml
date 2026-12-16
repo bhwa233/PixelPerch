@@ -1,0 +1,140 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  windows:
+    name: Build, test & package (Windows x64)
+    runs-on: windows-latest
+    env:
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust 1.100.1
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Setup MSVC x64 developer environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Cache Cargo (PixelPerch)
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: pixelperch
+          workspaces: "."
+
+      - name: Cache Cargo (spark)
+        uses: Swatinem/rust-cache@v2
+        with:
+          prefix-key: spark
+          workspaces: "spark"
+
+      - name: Resolve version for tag build
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath release-version.txt -Raw).Trim()
+          if ('${{ github.ref }}'.StartsWith('refs/tags/v')) {
+            $tagVersion = '${{ github.ref_name }}'.TrimStart('v', 'V')
+            if ($tagVersion -notmatch '^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$') {
+              throw "Release tag '${{ github.ref_name }}' must match vYYYY.MM.DD.N (e.g. v2026.12.16.1)"
+            }
+            if ($tagVersion -ne $version) {
+              Write-Host "Syncing release-version.txt from tag: $version -> $tagVersion"
+              [IO.File]::WriteAllText("$PWD\release-version.txt", "$tagVersion`n")
+              [IO.File]::WriteAllText("$PWD\spark\crates\spark-ui\release-version.txt", "$tagVersion`n")
+              $version = $tagVersion
+            }
+          }
+          "RELEASE_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Building version: $version"
+
+      - name: Test PixelPerch
+        shell: pwsh
+        run: cargo test --locked --quiet
+
+      - name: Build PixelPerch (release)
+        shell: pwsh
+        run: cargo build --release --locked
+
+      - name: Test spark workspace
+        shell: pwsh
+        working-directory: spark
+        run: cargo test --workspace --locked --quiet
+
+      - name: Build spark workspace (release)
+        shell: pwsh
+        working-directory: spark
+        run: cargo build --release --workspace --locked
+
+      - name: Build Pane.Native.dll
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\spark\NativeCapture | Out-Null
+          & .\scripts\build-pane-native.ps1 -OutDir dist\spark
+
+      - name: Package spark.zip and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $stage = Join-Path $PWD 'dist\spark'
+          Copy-Item target\release\pixelperch.exe (Join-Path $stage 'pixelperch.exe') -Force
+          Copy-Item spark\target\release\spark-ui.exe (Join-Path $stage 'spark-ui.exe') -Force
+          Copy-Item spark\target\release\ScreenCapture.exe (Join-Path $stage 'NativeCapture\ScreenCapture.exe') -Force
+
+          $zip = Join-Path $PWD 'dist\spark.zip'
+          if (Test-Path $zip) { Remove-Item -Force $zip }
+          Compress-Archive -Path $stage -DestinationPath $zip -Force
+
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          [IO.File]::WriteAllText((Join-Path $PWD 'dist\SHA256SUMS.txt'), "$hash  spark.zip`n")
+          Write-Host "Packaged spark.zip ($((Get-Item $zip).Length) bytes), sha256=$hash"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spark-${{ env.RELEASE_VERSION }}
+          path: |
+            dist/spark.zip
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $title = "PixelPerch ${{ env.RELEASE_VERSION }}"
+          $exists = $false
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch {}
+          if ($exists) {
+            gh release upload $tag dist/spark.zip dist/SHA256SUMS.txt --clobber
+          } else {
+            gh release create $tag dist/spark.zip dist/SHA256SUMS.txt `
+              --title $title `
+              --generate-notes `
+              --latest
+          }

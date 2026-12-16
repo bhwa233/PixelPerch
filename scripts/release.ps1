@@ -110,8 +110,12 @@ try {
                 Copy-Item -LiteralPath $src -Destination (Join-Path $stage $name) -Recurse -Force
             }
         }
+    } elseif (Get-Command cl.exe -ErrorAction SilentlyContinue) {
+        Step 'Build (Pane.Native.dll)' {
+            & (Join-Path $PSScriptRoot 'build-pane-native.ps1') -OutDir $stage
+        }
     } else {
-        Write-Warning 'Native payloads (Pane.Native.dll / NativeOcr / DictionaryData) not found; pass -PayloadDir to bundle them.'
+        Write-Warning 'Pane.Native.dll not found and cl.exe not in PATH; pass -PayloadDir or run from x64 Developer shell.'
     }
 
     if (Test-Path $zip) { Remove-Item -Force $zip }
