@@ -209,8 +209,8 @@ gives it to the exe in its folder.
 - The setup runs in the downloads folder and asks for an administrator, so it
   loads DLLs only from System32 (`build.rs`, `setup::run`). Keep that.
 
-**Updates** (`src/update/`). 20 seconds after the start and then every ten
-minutes, the app reads `update.json` from the newest GitHub release. It holds
+**Updates** (`src/update/`). 20 seconds after the start and then every six
+hours, the app reads `update.json` from the newest GitHub release. It holds
 the version, size, SHA-256 and an ECDSA P-256 signature over all three, checked
 with `res\update-key.txt`. A newer version is fetched, checked, and offered; it
 is installed only on a click.
@@ -223,19 +223,16 @@ is installed only on a click.
 
 ## Making a release
 
-1. Everything committed, tests green, on the branch that is pushed.
-2. The update key is in `..\PixelPerch-Keys\update-key.txt`, next to the
-   repository, never inside it. **Never print, commit or upload it.** If it is
-   lost, installed copies can't be updated any more. Don't run `make-keys.ps1`
-   on a PC without it: that would make a different key.
-3. `scripts\release.ps1 -Version X.Y.Z -Notes "..." -Publish` (with `-Gh <path>`
-   if the GitHub CLI isn't on `PATH`). It sets the version in `Cargo.toml`,
-   tests, builds, signs, commits, tags, pushes, and creates the release with
-   both files. Without `-Publish` it only fills `dist\`.
-4. If it stops after the tag was pushed, create the release by hand with the
-   files in `dist\`:
-   `gh release create vX.Y.Z dist\PixelPerch-Setup.exe dist\update.json --latest`.
-5. A release must always have both files, under exactly these names.
+Set both release-version.txt files to YYYY.MM.DD.N and commit with green tests.
+Push main and the matching v tag. ci-release.yml builds the Windows bundle and
+runs scripts/package.ps1 with Inno Setup 6.7.4. Its isolated upgrade test
+blocks creation of NativeCapture to check rollback before testing success.
+Only tag builds sign update.json with PIXELPERCH_UPDATE_KEY and publish it
+with PixelPerch-Setup.exe and SHA256SUMS.txt. Keep the private key outside
+the repo. The local signing fallback uses a Windows DPAPI-protected backup.
+Never rotate the public key without a migration for installed clients.
+ZIP users install once manually into their existing folder. Setup keeps data
+on uninstall and uses the current user's Programs folder by default.
 
 ## The Microsoft Store's copy
 

@@ -273,7 +273,7 @@ Office couldn't be started	Impossible de démarrer Office
 Office couldn't convert that file	Office n'a pas pu convertir ce fichier
 Office took too long	Office a mis trop de temps
 On	Activé
-On GitHub, every 10 minutes; they are installed when you say so	Sur GitHub, toutes les 10 minutes ; installées quand vous le décidez
+On GitHub, every 6 hours; they are installed when you say so	Sur GitHub, toutes les 6 heures ; installées quand vous le décidez
 On the island, 10 minutes before each one starts	Sur l'îlot, 10 minutes avant chaque début
 On the left, under “Settings for my calendars”, pick a calendar.	À gauche, sous « Paramètres de mes agendas », choisissez un agenda.
 One moment	Un instant

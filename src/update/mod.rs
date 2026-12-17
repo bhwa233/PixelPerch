@@ -1,11 +1,9 @@
-//! Updates from `bhwa233/PixelPerch` releases on GitHub: looked for every ten
-//! minutes, fetched, verified against `SHA256SUMS.txt` over HTTPS, and applied
-//! when the user says so. The copy from the Microsoft Store does none of this.
+//! Download a signed installer offer. Only an explicit click starts setup.
 
 pub mod offer;
 
 use std::cell::RefCell;
-use std::os::windows::process::CommandExt;
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
@@ -27,12 +25,9 @@ pub const SPONSOR: &str = "https://github.com/bhwa233/PixelPerch";
 /// Where the GitHub Releases feed is read from. Set while building to test
 /// updates against a local feed.
 const FEED_OVERRIDE: Option<&str> = option_env!("PIXELPERCH_FEED");
-const RELEASES_API: &str = "https://api.github.com/repos/bhwa233/PixelPerch/releases?per_page=30";
-const RELEASES_DOWNLOAD: &str = "https://github.com/bhwa233/PixelPerch/releases/download/";
-const PACKAGE: &str = "spark.zip";
-const MAX_SUMS_BYTES: u32 = 256 * 1024;
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const EVERY: Duration = Duration::from_secs(10 * 60);
+const MANIFEST: &str = "https://github.com/bhwa233/PixelPerch/releases/latest/download/update.json";
+const PACKAGE: &str = "PixelPerch-Setup.exe";
+const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);
 
@@ -56,10 +51,6 @@ thread_local! {
 
 fn folder() -> PathBuf {
     data_dir().join("update")
-}
-
-fn temp_update_dir() -> PathBuf {
-    std::env::temp_dir().join("pixelperch-update")
 }
 
 /// UI thread: starts looking, or only when asked to (`by_itself` off).
@@ -144,106 +135,53 @@ fn fetched(offer: &Offer) -> Option<Vec<u8>> {
     std::fs::read(folder().join(PACKAGE)).ok().filter(|f| offer.matches(f))
 }
 
-/// Looks at the GitHub releases, verifies `SHA256SUMS.txt`, and fetches `spark.zip` if newer.
 fn look(ready: &Option<Offer>) -> Result<Status, String> {
     let net = Net::new().map_err(|e| e.to_string())?;
-    let api_url = FEED_OVERRIDE.unwrap_or(RELEASES_API);
-    let download_base = if FEED_OVERRIDE.is_some() { None } else { Some(RELEASES_DOWNLOAD) };
-    let json = net.json(api_url).map_err(|e| e.to_string())?.ok_or("no release to be found")?;
-    let mut offer = match offer::select(json, offer::current(), download_base) {
+    let manifest = net.bytes_up_to(FEED_OVERRIDE.unwrap_or(MANIFEST), 16384)
+        .map_err(|e| e.to_string())?.ok_or("missing manifest")?;
+    let json = serde_json::from_slice(&manifest).map_err(|e| e.to_string())?;
+    let offer = match offer::read(json, offer::current()) {
         Found::Latest => return Ok(Status::Latest),
-        Found::Refused => return Err("the release feed could not be read".into()),
+        Found::Refused => return Err("invalid update signature".into()),
         Found::Newer(o) => o,
     };
-    let sums_bytes = net
-        .bytes_up_to(&offer.checksums_url, MAX_SUMS_BYTES)
-        .map_err(|e| e.to_string())?
-        .ok_or("the release has no SHA256SUMS.txt")?;
-    let sums_text = String::from_utf8(sums_bytes).map_err(|_| "SHA256SUMS.txt is not valid UTF-8".to_string())?;
-    offer.sha256 = offer::parse_sha256_sum(&sums_text, &offer.asset_name).ok_or("SHA256SUMS.txt has no matching entry")?;
-    if ready.as_ref() == Some(&offer) && fetched(&offer).is_some() {
-        return Ok(Status::Ready(offer));
+    if ready.as_ref().is_some_and(|old| offer::version_of(&old.version) > offer::version_of(&offer.version)) {
+        return Ok(Status::Ready(ready.clone().unwrap()));
     }
-    let file = net
-        .bytes_up_to(&offer.asset_url, offer::MAX_SIZE as u32)
-        .map_err(|e| e.to_string())?
-        .ok_or("the release package could not be downloaded")?;
-    if !offer.matches(&file) {
-        return Err("the downloaded package failed SHA-256 verification".into());
+    if fetched(&offer).is_none() {
+        let url = format!("{PAGE}/releases/download/v{}/{PACKAGE}", offer.version);
+        let file = net.bytes_up_to(&url, offer::MAX_SIZE as u32)
+            .map_err(|e| e.to_string())?.ok_or("missing installer")?;
+        if !offer.matches(&file) { return Err("installer hash mismatch".into()); }
+        std::fs::create_dir_all(folder()).and_then(|_| std::fs::write(folder().join(PACKAGE), file))
+            .map_err(|e| e.to_string())?;
     }
-    std::fs::create_dir_all(folder())
-        .and_then(|_| std::fs::write(folder().join(PACKAGE), file))
-        .map_err(|e| e.to_string())?;
     Ok(Status::Ready(offer))
 }
 
-const APPLY_UPDATE_SCRIPT: &str = r#"param(
-    [Parameter(Mandatory)][int]$ParentPid,
-    [Parameter(Mandatory)][string]$ZipPath,
-    [Parameter(Mandatory)][string]$TargetDir,
-    [Parameter(Mandatory)][string]$ExePath
-)
-$ErrorActionPreference = 'Stop'
-try { Wait-Process -Id $ParentPid -Timeout 30 -ErrorAction SilentlyContinue } catch {}
-Start-Sleep -Milliseconds 300
-$extract = Join-Path (Split-Path $ZipPath) ('extract-' + [guid]::NewGuid().ToString('N'))
-try {
-    Expand-Archive -LiteralPath $ZipPath -DestinationPath $extract -Force
-    $entries = @(Get-ChildItem -LiteralPath $extract -Force)
-    $source = $extract
-    if ($entries.Count -eq 1 -and $entries[0].PSIsContainer -and (Test-Path (Join-Path $entries[0].FullName 'pixelperch.exe'))) {
-        $source = $entries[0].FullName
-    }
-    foreach ($item in Get-ChildItem -LiteralPath $source -Force) {
-        if ($item.Name -ieq 'data') { continue }
-        Copy-Item -LiteralPath $item.FullName -Destination $TargetDir -Recurse -Force
-    }
-} finally {
-    Remove-Item -LiteralPath $extract -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $ZipPath -Force -ErrorAction SilentlyContinue
-}
-Start-Process -FilePath $ExePath
-"#;
-
-/// Launches the background PowerShell updater script that waits for PixelPerch
-/// (and its Job-Object-owned `spark-ui.exe`) to exit, extracts `spark.zip` over
-/// the installation folder while preserving `data\`, and restarts PixelPerch.
 pub fn install() -> Result<(), String> {
+    use std::io::Read;
     let Status::Ready(offer) = status() else { return Err(tr("There is no update").into()) };
-    // Verify again right before applying.
-    let Some(file) = fetched(&offer) else {
-        check_now();
-        return Err(tr("The update is being fetched again").into());
-    };
-    let stage = temp_update_dir();
-    std::fs::create_dir_all(&stage).map_err(|e| e.to_string())?;
-    let zip = stage.join(PACKAGE);
-    let script = stage.join("apply-update.ps1");
-    std::fs::write(&zip, file).map_err(|e| e.to_string())?;
-    std::fs::write(&script, APPLY_UPDATE_SCRIPT).map_err(|e| e.to_string())?;
-
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("no folder")?;
+    let path = folder().join(PACKAGE);
+    // Deny writes and replacement between verification and CreateProcess.
+    let mut file = std::fs::OpenOptions::new().read(true).share_mode(1).open(&path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    (&mut file).take(offer::MAX_SIZE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if !offer.matches(&bytes) {
+        check_now();
+        return Err(tr("The update is being fetched again").into());
+    }
     let from = folder().join("from.txt");
-    let _ = std::fs::write(&from, VERSION);
-
-    let pid = std::process::id().to_string();
-    Command::new("powershell.exe")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File"])
-        .arg(&script)
-        .args(["-ParentPid", &pid, "-ZipPath"])
-        .arg(&zip)
-        .arg("-TargetDir")
-        .arg(dir)
-        .arg("-ExePath")
-        .arg(&exe)
-        .creation_flags(CREATE_NO_WINDOW)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-        .inspect_err(|_| {
-            let _ = std::fs::remove_file(&from);
-        })
+    std::fs::write(&from, VERSION).map_err(|e| e.to_string())?;
+    let mut target = std::ffi::OsString::from("/DIR=");
+    target.push(dir);
+    Command::new(&path)
+        .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATE=1", "/SP-"])
+        .arg(target)
+        .spawn().map(|_| ()).map_err(|e| e.to_string())
+        .inspect_err(|_| { let _ = std::fs::remove_file(&from); })
 }
 
 #[derive(Debug, PartialEq)]
@@ -269,14 +207,9 @@ pub fn finish() -> Option<Finished> {
     let dir = folder();
     let from = std::fs::read_to_string(dir.join("from.txt")).ok()?;
     net::spawn("update-tidy", move || {
-        // The updater script that started us is about to end.
-        let stage = temp_update_dir();
-        for _ in 0..20 {
-            let stage_gone = !stage.exists() || std::fs::remove_dir_all(&stage).is_ok();
-            let dir_gone = !dir.exists() || std::fs::remove_dir_all(&dir).is_ok();
-            if stage_gone && dir_gone {
-                return;
-            }
+        let _ = std::fs::remove_file(dir.join("from.txt"));
+        for _ in 0..40 {
+            if std::fs::remove_file(dir.join(PACKAGE)).is_ok() || !dir.join(PACKAGE).exists() { return; }
             std::thread::sleep(Duration::from_millis(500));
         }
         log::debug("update: its folder is still in use");

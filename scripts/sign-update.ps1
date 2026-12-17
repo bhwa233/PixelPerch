@@ -10,7 +10,12 @@ $ErrorActionPreference = 'Stop'
 if (-not $Keys) { $Keys = Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'PixelPerch-Keys' }
 $size = (Get-Item $File).Length
 $hash = (Get-FileHash $File -Algorithm SHA256).Hash.ToLower()
-$blob = [Convert]::FromBase64String([IO.File]::ReadAllText((Join-Path $Keys 'update-key.txt')))
+if ($env:PIXELPERCH_UPDATE_KEY) {
+    $blob = [Convert]::FromBase64String($env:PIXELPERCH_UPDATE_KEY)
+    Remove-Item Env:PIXELPERCH_UPDATE_KEY
+} else {
+    $blob = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes((Join-Path $Keys 'installer-20261217.dpapi')), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+}
 $key = [Security.Cryptography.CngKey]::Import($blob, [Security.Cryptography.CngKeyBlobFormat]::EccPrivateBlob)
 # With another key, every installed copy would refuse the update.
 $public = ($key.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)[8..71] | ForEach-Object { $_.ToString('x2') }) -join ''

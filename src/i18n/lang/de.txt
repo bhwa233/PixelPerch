@@ -273,7 +273,7 @@ Office couldn't be started	Office konnte nicht gestartet werden
 Office couldn't convert that file	Office konnte die Datei nicht konvertieren
 Office took too long	Office hat zu lange gebraucht
 On	Ein
-On GitHub, every 10 minutes; they are installed when you say so	Auf GitHub, alle 10 Minuten; installiert wird erst auf Ihren Wunsch
+On GitHub, every 6 hours; they are installed when you say so	Auf GitHub, alle 6 Stunden; installiert wird erst auf Ihren Wunsch
 On the island, 10 minutes before each one starts	In der Insel, 10 Minuten vor Beginn
 On the left, under “Settings for my calendars”, pick a calendar.	Wählen Sie links unter „Einstellungen für meine Kalender“ einen Kalender aus.
 One moment	Einen Moment

@@ -273,7 +273,7 @@ Office couldn't be started	Office を起動できませんでした
 Office couldn't convert that file	Office でそのファイルを変換できませんでした
 Office took too long	Office の処理に時間がかかりすぎました
 On	オン
-On GitHub, every 10 minutes; they are installed when you say so	GitHub で 10 分ごとに確認。インストールは指示したときだけ
+On GitHub, every 6 hours; they are installed when you say so	GitHub で 6 時間ごとに確認。インストールは指示したときだけ
 On the island, 10 minutes before each one starts	各予定の 10 分前にアイランドに表示
 On the left, under “Settings for my calendars”, pick a calendar.	左側の「マイカレンダーの設定」でカレンダーを選びます。
 One moment	お待ちください

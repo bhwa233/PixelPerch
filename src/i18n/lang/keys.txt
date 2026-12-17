@@ -324,7 +324,7 @@ Office couldn't be started
 Office couldn't convert that file
 Office took too long
 On
-On GitHub, every 10 minutes; they are installed when you say so
+On GitHub, every 6 hours; they are installed when you say so
 On the closed island, between the cover and the bars
 On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.

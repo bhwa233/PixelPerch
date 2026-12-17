@@ -1,6 +1,6 @@
 # Makes a release of the unified PixelPerch + spark-ui + ScreenCapture bundle:
 # bumps release-version.txt (YYYY.MM.DD.N), runs tests, builds release binaries,
-# packages dist\spark.zip + dist\SHA256SUMS.txt, and optionally publishes to GitHub.
+# packages dist\PixelPerch-Setup.exe and its signed manifest, and optionally publishes to GitHub.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 2026.12.16.1 -Notes "What is new" -Publish
@@ -90,9 +90,6 @@ try {
 
     $dist = Join-Path $root 'dist'
     $stage = Join-Path $dist 'spark'
-    $zip = Join-Path $dist 'spark.zip'
-    $sums = Join-Path $dist 'SHA256SUMS.txt'
-
     New-Item -ItemType Directory -Force $dist | Out-Null
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force (Join-Path $stage 'NativeCapture') | Out-Null
@@ -118,13 +115,8 @@ try {
         Write-Warning 'Pane.Native.dll not found and cl.exe not in PATH; pass -PayloadDir or run from x64 Developer shell.'
     }
 
-    if (Test-Path $zip) { Remove-Item -Force $zip }
-    Compress-Archive -Path $stage -DestinationPath $zip -Force
-    $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-    [IO.File]::WriteAllText($sums, "$hash  spark.zip`n")
-    Remove-Item -Recurse -Force $stage
-    Write-Host "Ready: $zip ($hash)"
-
+    & "$PSScriptRoot/package.ps1" -Version $Version
+    & "$PSScriptRoot/sign-update.ps1" -Version $Version -File "$dist/PixelPerch-Setup.exe" -Out "$dist/update.json"
     if (-not $Publish) { return }
     if (git status --porcelain) {
         Step 'Commit' {
@@ -137,7 +129,5 @@ try {
     }
     Step 'Tag' { git tag "v$Version" }
     Step 'Push' { git push origin HEAD "v$Version" }
-    $text = Join-Path $dist 'notes.md'
-    [IO.File]::WriteAllText($text, $(if ($Notes) { $Notes } else { "PixelPerch $Version" }))
-    Step 'Release' { & $Gh release create "v$Version" $zip $sums --title "PixelPerch $Version" --notes-file $text --latest }
+    Write-Host "The tag workflow publishes the signed installer."
 } finally { Pop-Location }

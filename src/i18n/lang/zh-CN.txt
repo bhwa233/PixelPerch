@@ -273,7 +273,7 @@ Office couldn't be started	无法启动 Office
 Office couldn't convert that file	Office 无法转换该文件
 Office took too long	Office 耗时过长
 On	开
-On GitHub, every 10 minutes; they are installed when you say so	每 10 分钟在 GitHub 上检查一次；经你同意后才安装
+On GitHub, every 6 hours; they are installed when you say so	每 6 小时在 GitHub 上检查一次；经你同意后才安装
 On the island, 10 minutes before each one starts	在每个日程开始前 10 分钟显示在灵动岛上
 On the left, under “Settings for my calendars”, pick a calendar.	在左侧“我的日历的设置”下，选择一个日历。
 One moment	请稍候

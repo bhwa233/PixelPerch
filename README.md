@@ -12,7 +12,7 @@
 
 <a href="https://apps.microsoft.com/detail/9P2959VB9726"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="220" alt="Get it from Microsoft"></a>
 
-### [⬇ Download PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+### [⬇ Download PixelPerch-Setup.exe](https://github.com/bhwa233/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
 
 > **PixelPerch 1.3.0 is the most stable version so far**, and the smallest in a
 > while: about 3 MB. If you have an older one, please update.
@@ -66,41 +66,19 @@ it up to date.
 ### With the setup file (free)
 
 1. Download
-   [PixelPerch-Setup.exe](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
+   [PixelPerch-Setup.exe](https://github.com/bhwa233/PixelPerch/releases/latest/download/PixelPerch-Setup.exe)
    and open it.
 2. Windows may say "Windows protected your PC", because the file isn't signed
    with a paid certificate. Click **More info**, then **Run anyway**.
 3. Choose a folder if you want another one, and click **Install**.
-4. Windows asks for permission once. Say **Yes** if you want notifications in
-   the island. With **No**, everything else still works, and you can allow it
-   later in the Notifications tab.
-
-That's all. PixelPerch starts right away, and again each time you sign in. You
-can switch that off in Settings.
-
-<img src="docs/pictures/setup.png" width="520" alt="The setup window">
-
-<details>
-<summary><b>What is that one permission for?</b></summary>
-
-Windows lets an app read notifications only if the app belongs to a *package*,
-and takes a package only if it trusts the certificate that signed it.
-PixelPerch carries a tiny package with its own certificate. Adding the
-certificate to this PC's "Trusted People" needs an administrator's Yes. The key
-behind the certificate signed this one package and was then destroyed, so
-nothing else can be signed with it. Uninstalling takes both away again.
-
-</details>
+4. When upgrading from the ZIP release, select the existing folder containing
+   pixelperch.exe. This first installation is manual. Future updates download
+   in the background and run only when you click Install and restart.
+   Uninstalling keeps your settings and history.
 
 On PCs with **Smart App Control** switched on, Windows may block the setup
 altogether, as it does with most small unsigned apps.
 
-### Portable, without installing
-
-Download
-[PixelPerch-portable-x64.zip](https://github.com/Rover1218/PixelPerch/releases/latest/download/PixelPerch-portable-x64.zip),
-unzip it anywhere and open `pixelperch.exe` inside. It is the same app: its
-settings stay in a `data` folder beside it, and updates replace it where it is.
 
 ## The island
 
@@ -266,7 +244,7 @@ Microsoft checks each one first.
 **From the Microsoft Store:** the Store updates it.
 
 **With the setup file:** PixelPerch looks for a new version here on GitHub
-every ten minutes. When there is one, an **Update** button shows in the island.
+every six hours. When there is one, an **Update** button shows in the island.
 One click puts it in place, and your settings stay. Nothing is installed without that click, and only
 updates signed with this project's own key are accepted.
 
@@ -275,8 +253,8 @@ General**.
 
 ## Uninstall
 
-**Windows Settings, Apps, Installed apps, PixelPerch, Uninstall.** You can keep
-your settings and history, or delete them too. The copy from the Store always
+**Windows Settings, Apps, Installed apps, PixelPerch, Uninstall.** The installer keeps
+your settings and history. The copy from the Store always
 takes them with it, screenshots too, so copy the ones you want to keep first.
 
 ## What goes online
@@ -286,7 +264,7 @@ files is sent.
 
 | Service | When | What it gets |
 |---|---|---|
-| GitHub | only with the setup file's copy: every ten minutes, with "Look for updates" on | a request for the newest version |
+| GitHub | only with the setup file's copy: every six hours, with "Look for updates" on | a request for the newest version |
 | Open-Meteo | in the Widgets tab, once you typed a place | that place |
 | Wallhaven, Picsum, Bing | in the Wallpapers tab, and once a day with "Daily" on | the section you look at |
 | LRCLIB | while music plays, with "Synced lyrics" on (off at first) | the song's title and artist |
@@ -349,8 +327,7 @@ cargo test
 cargo build --release
 ```
 
-`target\release\pixelperch.exe` is the app. Renamed to `PixelPerch-Setup.exe`
-it is the setup. How the code is put together and how releases are made is in
+`target\release\pixelperch.exe` is the app. The release workflow builds the installer with Inno Setup. How the code is put together and how releases are made is in
 [CLAUDE.md](CLAUDE.md), for people as well as for coding agents.
 
 ## Contributing
