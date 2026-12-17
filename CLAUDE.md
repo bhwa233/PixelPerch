@@ -68,6 +68,29 @@ keys are reported, and edits take effect at once (`config/watch.rs`). The
 Settings window only changes single keys in the text (`settings/edit.rs`), so
 comments and order stay.
 
+**Unified Settings.** `settings/window.rs` draws one continuous document. The
+sidebar is an anchor directory, not a page switcher. Search filters rows in
+place, including translated labels, options, aliases and current shortcuts;
+clearing it restores the previous scroll position. Layout and hit testing use
+the same filtered row identities. Native EDIT children handle search and value
+editing, including IME and selection. The sidebar scrolls independently.
+
+Spark owns screenshot capture, history and shortcut registration. Tools sends
+`StartCapture` and `OpenScreenshots`. Legacy `[screenshots]` is ignored.
+Pixel sampling in `render/test_pixels.rs` is compiled only for compositor tests.
+
+In managed mode every Spark Settings entry opens PixelPerch's window, including
+the Cloud Sync anchor. `settings/protocol.rs` is shared with Spark's
+`app/ipc.rs`; bounded duplex Named Pipe requests run off the native UI thread.
+`settings_view/unified.rs` adapts Spark settings to native controls and keeps a
+hidden controller for its existing pairing, conflict and backup workflows.
+Keep persistence in its owning process; never write Spark JSON from PixelPerch.
+Unavailable companions leave the native settings usable with a Refresh action.
+The Keyboard shortcuts category owns global and app bindings, disable/reset,
+and a reference of fixed contextual keys. Recording suspends Spark bindings
+with a renewable, expiring lease; cancelling, deactivating or closing restores
+them. New bindings are checked for internal and external conflicts before save.
+
 | Folder | What is in it |
 |---|---|
 | `app.rs`, `layout.rs`, `presence.rs`, `monitors.rs` | the island: sizes, when it hides, goes slim or opens, which screen |

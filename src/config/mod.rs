@@ -784,20 +784,6 @@ impl Default for SearchCfg {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(default, deny_unknown_fields)]
-pub struct ScreenshotsCfg {
-    /// Takes one from any app.
-    pub key: Hotkey,
-    /// Each one goes on the clipboard too, ready to paste.
-    pub copy: bool,
-}
-
-impl Default for ScreenshotsCfg {
-    fn default() -> Self {
-        Self { key: Hotkey::parse("ctrl+printscreen").unwrap_or_default(), copy: true }
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -821,7 +807,9 @@ pub struct Config {
     pub wallpapers: WallpapersCfg,
     pub search: SearchCfg,
     pub preview: PreviewCfg,
-    pub screenshots: ScreenshotsCfg,
+    /// Accept old files without registering or applying retired screenshot options.
+    #[serde(default, rename = "screenshots")]
+    legacy_screenshots: Option<serde::de::IgnoredAny>,
     pub ai: AiCfg,
 }
 
@@ -845,7 +833,7 @@ impl Default for Config {
             wallpapers: WallpapersCfg::default(),
             search: SearchCfg::default(),
             preview: PreviewCfg::default(),
-            screenshots: ScreenshotsCfg::default(),
+            legacy_screenshots: None,
             ai: AiCfg::default(),
         };
         c.add_builtin_themes();

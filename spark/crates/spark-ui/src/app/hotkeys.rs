@@ -33,6 +33,7 @@ fn bind_launcher_hotkey(
     if spec.double_tap_key().is_some() {
         return Ok(());
     }
+    if spec.is_disabled() { return Ok(()); }
     let (hotkey, presses) = platform::Hotkey::register_spec(spec).map_err(|error| {
         crate::i18n::tr_format!(
             "无法注册快捷键 {}：{error}",
@@ -84,6 +85,7 @@ fn bind_clipboard_hotkey(
     if spec.double_tap_key().is_some() {
         return Ok(());
     }
+    if spec.is_disabled() { return Ok(()); }
     let (hotkey, presses) = platform::Hotkey::register_spec(spec).map_err(|error| {
         crate::i18n::tr_format!(
             "无法注册快捷键 {}：{error}",
@@ -110,6 +112,7 @@ fn bind_notes_hotkey(
         let _ = window.update(cx, |_, window, cx| WindowHost::hide(window, cx, false));
         return Ok(());
     }
+    if spec.is_disabled() { return Ok(()); }
     let (hotkey, presses) = platform::Hotkey::register_spec(spec).map_err(|error| {
         crate::i18n::tr_format!(
             "无法注册快捷键 {}：{error}",
@@ -152,6 +155,7 @@ fn bind_screenshots_hotkey(
         }
         return Ok(());
     }
+    if spec.is_disabled() { return Ok(()); }
     let (hotkey, presses) = platform::Hotkey::register_spec(spec).map_err(|error| {
         crate::i18n::tr_format!(
             "无法注册快捷键 {}：{error}",
@@ -176,6 +180,7 @@ fn bind_screenshot_history_hotkey(
     if !enabled {
         return Ok(());
     }
+    if spec.is_disabled() { return Ok(()); }
     let (hotkey, presses) = platform::Hotkey::register_spec(spec).map_err(|error| {
         crate::i18n::tr_format!(
             "无法注册截图历史快捷键（{}）：{error}",
@@ -200,7 +205,7 @@ fn bind_aux_hotkeys(hotkeys: &crate::settings::HotkeysConfig, cx: &mut App) -> R
     // Drop old hotkeys before registering new ones so overlapping rebinds succeed.
     cx.global_mut::<AuxHotkeys>().desktop_cards = None;
 
-    if !probe {
+    if !probe && !hotkeys.desktop_cards.is_disabled() {
         let (hk, presses) =
             platform::Hotkey::register_spec(hotkeys.desktop_cards).map_err(|error| {
                 format!(
@@ -243,6 +248,7 @@ pub(crate) fn reload_app_hotkeys(cx: &mut App) {
     let mut active = Vec::new();
     let mut errors = Vec::new();
     for binding in bindings {
+        if binding.spec.is_disabled() { continue; }
         let target = shortcuts
             .get(&binding.app_id)
             .map(|p| p.to_string_lossy().into_owned())

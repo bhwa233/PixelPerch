@@ -20,7 +20,6 @@ Airplane mode	飞行模式
 All apps	所有应用
 All day	全天
 Allow it in Windows Settings › Privacy & security › Notifications	请在 Windows 设置 › 隐私和安全性 › 通知中允许
-Alt+Space	Alt+Space
 Always	始终
 Animation speed	动画速度
 Anime	动漫
@@ -28,7 +27,6 @@ App	应用
 Appearance	外观
 Apps listed in the Task Manager tab	任务管理器标签页中显示的应用数
 Apps on each screen	每个屏幕上的应用
-Area	区域
 Auto	自动
 Auto-hide	自动隐藏
 Battery opens	单击电池时打开
@@ -81,9 +79,7 @@ Connected, secured	已连接，安全
 Convert	转换
 Convert files	转换文件
 Converted	已转换
-Copied, and kept in the Tools tab	已复制，并保存在“工具”标签页中
 Copy	复制
-Copy screenshots	复制屏幕截图
 Copy the ICS link, then press Paste link.	复制 ICS 链接，然后按“粘贴链接”。
 Copy the link, then press Paste link.	复制链接，然后按“粘贴链接”。
 Copy “Secret address in iCal format”, then press Paste link.	复制“iCal 格式的私密地址”，然后按“粘贴链接”。
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	无法保留�
 Couldn't save the picture	无法保存图片
 Couldn't save the picture: {}	无法保存图片：{}
 Counts an app's new notifications on its icon	在应用图标上显示新通知数
-Ctrl+Print Screen	Ctrl+Print Screen
-Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Space	Ctrl+Space
 DISK	磁盘
 Daily	每日
 Data & about	数据和关于
@@ -101,7 +94,6 @@ Data folder	数据文件夹
 Delete settings and history too	同时删除设置和历史记录
 Disconnect	断开连接
 Drag all	全部拖动
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	拖动选择区域，或单击窗口  ·  Enter 截取全部  ·  Esc
 Drive {}	驱动器 {}
 Drives	驱动器
 Drizzle	毛毛雨
@@ -183,7 +175,6 @@ Its settings and history are gone too.	其设置和历史记录也已删除。
 Its settings are kept for the next time.	其设置已保留，供下次使用。
 Keep on the shelf	放到文件架
 Keep pill	保留胶囊
-Kept in the Tools tab	已保存在“工具”标签页中
 Language	语言
 Last: {}	上次：{}
 Last: {} · {}	上次：{} · {}
@@ -246,7 +237,6 @@ No networks found	未找到网络
 No output device	没有输出设备
 No paired devices	没有已配对的设备
 No place by that name	找不到该地点
-No screenshot	截图失败
 No sound device	没有声音设备
 No wireless displays found	未找到无线显示器
 None. Use the bell-off button on a notification to mute its app.	无。在通知上使用静音铃铛按钮，即可将其应用静音。
@@ -313,7 +303,6 @@ Pause notch	暂停刘海
 Paused	已暂停
 Permission wasn't given	未获得许可
 Photos	照片
-Pick an area or a window, from any app	在任何应用中选择区域或窗口
 Pin to taskbar	固定到任务栏
 PixelPerch Settings	PixelPerch 设置
 PixelPerch Setup	PixelPerch 安装程序
@@ -354,8 +343,6 @@ Screen	屏幕
 Screen time	屏幕使用时间
 Screens	多个屏幕
 Screenshot	屏幕截图
-Screenshot key	截图快捷键
-Screenshot taken	已截图
 Search	搜索
 Search on the dock	程序坞上的搜索
 Second screen only	仅第二屏幕
@@ -417,7 +404,6 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	该�
 That picture couldn't be written	无法写入该图片
 That time is over	该时间已过
 The dock sits in the middle of this edge	程序坞位于此边缘的中间
-The last ones show here	最近的截图会显示在这里
 The link didn't answer: check the internet connection, or copy it again.	链接无响应：请检查网络连接，或重新复制。
 The notch already shows the time when nothing is playing	未播放时，刘海已会显示时间
 The picture service didn't answer	图片服务无响应
@@ -492,7 +478,6 @@ When nothing is playing	未播放时
 Where PixelPerch goes	PixelPerch 的安装位置
 Where things are kept, and the version	数据存放位置和版本
 Which monitor shows the island	在哪个显示器上显示灵动岛
-Which tabs the open island has, and their keys	灵动岛展开后的标签页及其快捷键
 While something plays	播放时
 Wi-Fi	WLAN
 Wi-Fi is off	WLAN 已关闭
@@ -506,7 +491,6 @@ Windows can't read that picture	Windows 无法读取该图片
 Windows couldn't join {}	Windows 无法连接到 {}
 Windows couldn't list Wi-Fi networks	Windows 无法列出 WLAN 网络
 Windows couldn't switch the display mode	Windows 无法切换显示模式
-Windows didn't allow it just now	Windows 刚刚未允许此操作
 Windows didn't change the mobile hotspot	Windows 未更改移动热点
 Windows didn't take the certificate	Windows 未接受该证书
 Windows didn't take the picture	Windows 未接受该图片
@@ -547,7 +531,6 @@ under 1 min	不到 1 分钟
 {} h {} min	{} 小时 {} 分钟
 {} is out of range	{} 不在范围内
 {} is ready	{} 已就绪
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} 已被其他应用占用。请在“设置 › 标签页”中选择其他快捷键。
 {} min	{} 分钟
 {} more, scroll here	还有 {} 项，在此滚动
 {} on the shelf	文件架上有 {} 项
@@ -607,7 +590,6 @@ Desktop PCs only	仅台式电脑
 Find an app	查找应用
 No app matches	没有匹配的应用
 None. Use the button on a clipboard item to skip its app.	暂无。点击剪贴板条目旁的按钮，即可排除复制该内容的来源应用。
-Ready to paste; each one is saved in your Screenshots folder too	可直接粘贴；每张也会保存在“屏幕截图”文件夹中
 Without it, right-click the island for Settings and Quit	关闭后，右键单击岛以打开设置和退出
 AI apps on this PC, a website, or any program	此电脑上的 AI 应用、网站或任何程序
 Add a task, e.g. Pay rent friday	添加待办，例如：交房租 18:00
@@ -645,3 +627,33 @@ Frequent	常用
 Pinned	已固定
 Tray icons	托盘图标
 Hidden	隐藏
+Add a task or reminder	添加任务或提醒
+All shortcuts, their scope and bindings	全部快捷键及其生效范围和绑定
+Changes apply immediately	更改即时生效
+Clear search	清空搜索
+Cloud sync	云同步
+Companion features	扩展功能
+Companion settings unavailable. Start or update the companion, then refresh.	浮动面板设置暂不可用，请启动或更新组件后刷新。
+Dictionary	词典与取词
+Dock apps	任务栏应用
+Edit	编辑
+Explorer and desktop · Space toggles preview; Esc closes it	资源管理器和桌面 · 空格切换预览，Esc 关闭
+Finish editing the weather location	完成天气位置编辑
+Fixed shortcut	固定快捷键
+Global · when the dock is enabled; Shift opens a new window	全局 · 任务栏启用时生效，按住 Shift 打开新窗口
+Keyboard shortcuts	快捷键
+Launcher	启动器
+No matching settings	未找到相关设置
+Press a shortcut, then save. Esc cancels.	请按下快捷键后保存，Esc 取消。
+Refresh	刷新
+Restore default	恢复默认
+Save	保存
+Search settings	搜索设置
+Select all text	全选文本
+Settings · focus search; Esc clears the filter	设置界面 · 聚焦搜索，Esc 清空筛选
+Tasks and Calendar · while editing the input	任务和日历 · 编辑输入框时生效
+Text inputs · fixed editing shortcut	文本输入框 · 固定编辑快捷键
+Unavailable	不可用
+Which tabs the open island has	选择灵动岛中显示的功能面板
+Widgets · Enter saves; Esc cancels	小组件 · Enter 保存，Esc 取消
+Screenshot history	截图历史

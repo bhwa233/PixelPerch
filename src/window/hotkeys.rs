@@ -1,29 +1,12 @@
-//! Keys that work in every app: "alt+space" in the settings, registered
-//! with Windows for the island's window.
+//! Shortcut formatting for Spark recording and legacy config parsing.
 
 use std::fmt;
 
 use serde::{Deserialize, Deserializer};
-use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN, RegisterHotKey, UnregisterHotKey, VK_F1, VK_INSERT, VK_OEM_3, VK_SNAPSHOT,
+    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, VK_F1, VK_INSERT, VK_OEM_3, VK_SNAPSHOT,
     VK_SPACE,
 };
-
-/// What a key does; its number with Windows.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Job {
-    Search = 1,
-    Screenshot = 2,
-}
-
-pub const JOBS: [Job; 2] = [Job::Search, Job::Screenshot];
-
-impl Job {
-    pub fn from_id(id: usize) -> Option<Job> {
-        JOBS.into_iter().find(|j| *j as usize == id)
-    }
-}
 
 /// A key with at least one of Ctrl, Alt, Shift and Win; or none at all.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -32,11 +15,24 @@ pub struct Hotkey(Option<(u32, u16)>);
 const MODS: [(&str, HOT_KEY_MODIFIERS); 4] = [("ctrl", MOD_CONTROL), ("alt", MOD_ALT), ("shift", MOD_SHIFT), ("win", MOD_WIN)];
 
 fn key_code(name: &str) -> Option<u16> {
+    if let Some(hex) = name.strip_prefix("vk_0x") {
+        return u16::from_str_radix(hex, 16).ok().filter(|k| (8..=254).contains(k));
+    }
     match name {
         "space" => return Some(VK_SPACE.0),
-        "printscreen" => return Some(VK_SNAPSHOT.0),
+        "printscreen" | "print screen" => return Some(VK_SNAPSHOT.0),
         "insert" => return Some(VK_INSERT.0),
         "`" => return Some(VK_OEM_3.0),
+        "tab" => return Some(9),
+        "enter" => return Some(13),
+        "backspace" => return Some(8),
+        "delete" => return Some(46),
+        "home" => return Some(36),
+        "end" => return Some(35),
+        "left" => return Some(37),
+        "up" => return Some(38),
+        "right" => return Some(39),
+        "down" => return Some(40),
         _ => {}
     }
     if let Some(n) = name.strip_prefix('f').and_then(|n| n.parse::<u16>().ok()) {
@@ -53,11 +49,17 @@ fn key_name(vk: u16) -> String {
         k if k == VK_INSERT.0 => "Insert".into(),
         k if k == VK_OEM_3.0 => "`".into(),
         k if (VK_F1.0..VK_F1.0 + 24).contains(&k) => format!("F{}", k - VK_F1.0 + 1),
-        k => char::from(k as u8).to_string(),
+        k if (48..=57).contains(&k) || (65..=90).contains(&k) => char::from(k as u8).to_string(),
+        k => format!("VK_{k:#X}"),
     }
 }
 
 impl Hotkey {
+    pub fn pressed(mods: u32, vk: u16) -> Option<Self> {
+        if mods == 0 || matches!(vk, 0x10..=0x12 | 0x5b | 0x5c | 0xa0..=0xa5) { return None; }
+        Some(Self(Some((mods & 15, vk))))
+    }
+
     /// `"ctrl+shift+x"`, or `"off"`. A letter alone (or with Shift only)
     /// would be lost for typing, so it is refused.
     pub fn parse(s: &str) -> Option<Hotkey> {
@@ -100,66 +102,10 @@ impl<'de> Deserialize<'de> for Hotkey {
     }
 }
 
-/// The keys registered now, one per job.
-#[derive(Default)]
-pub struct Hotkeys([Hotkey; JOBS.len()]);
-
-impl Hotkeys {
-    /// Registers `key` for `job` in place of its old one; false when
-    /// another program has it.
-    pub fn set(&mut self, hwnd: HWND, job: Job, key: Hotkey) -> bool {
-        let slot = &mut self.0[job as usize - 1];
-        if *slot == key {
-            return true;
-        }
-        unsafe {
-            if slot.0.is_some() {
-                let _ = UnregisterHotKey(Some(hwnd), job as i32);
-            }
-            let ours = match key.0 {
-                Some((mods, vk)) => RegisterHotKey(Some(hwnd), job as i32, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, u32::from(vk)).is_ok(),
-                None => true,
-            };
-            // Refused: the next call tries again.
-            *slot = if ours { key } else { Hotkey::default() };
-            ours
-        }
-    }
-}
-
-/// Keys another program had, and how often they were asked for.
-#[derive(Default)]
-pub struct Refused(Vec<(Hotkey, u32)>);
-
-impl Refused {
-    /// The keys refused this time. Gives those to tell the user about: the
-    /// second time only, as a copy of ours may just be closing.
-    pub fn note(&mut self, now: &[Hotkey]) -> Vec<Hotkey> {
-        let times = |k: &Hotkey| self.0.iter().find(|(o, _)| o == k).map_or(1, |(_, n)| n + 1);
-        self.0 = now.iter().map(|k| (*k, times(k))).collect();
-        self.0.iter().filter(|(_, n)| *n == 2).map(|(k, _)| *k).collect()
-    }
-
-    /// When to ask again (ms).
-    pub fn wait(&self) -> Option<u32> {
-        let least = self.0.iter().map(|(_, n)| *n).min()?;
-        Some(if least == 1 { 3_000 } else { 30_000 })
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_refused_key_is_asked_for_again_and_told_once() {
-        let key = Hotkey::parse("alt+space").unwrap();
-        let mut r = Refused::default();
-        assert!(r.note(&[key]).is_empty() && r.wait() == Some(3_000));
-        assert_eq!(r.note(&[key]), [key]);
-        assert!(r.note(&[key]).is_empty() && r.wait() == Some(30_000));
-        assert!(r.note(&[]).is_empty() && r.wait().is_none());
-    }
 
     #[test]
     fn keys_are_read_as_people_write_them() {
@@ -177,11 +123,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn jobs_come_back_from_their_numbers() {
-        for j in JOBS {
-            assert_eq!(Job::from_id(j as usize), Some(j));
-        }
-        assert_eq!(Job::from_id(0), None);
-    }
 }

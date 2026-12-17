@@ -417,6 +417,7 @@ fn dispatch_ipc(command: ipc::IpcCommand, cx: &mut App) {
                 cx.refresh_windows();
             }
         }
+        C::Settings { request, reply } => settings_view::unified::handle(request, reply, cx),
         C::Quit => {
             request_quit(cx);
         }

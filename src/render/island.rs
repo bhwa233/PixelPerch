@@ -614,9 +614,9 @@ mod tests {
 
     /// The box around everything red in the window.
     fn red(at: RectI) -> Option<(i32, i32, i32, i32)> {
-        let shot = crate::tools::capture::grab(at).unwrap();
+        let shot = crate::render::test_pixels::grab(at).unwrap();
         let mut b: Option<(i32, i32, i32, i32)> = None;
-        for (k, p) in shot.px.chunks_exact(4).enumerate() {
+        for (k, p) in shot.chunks_exact(4).enumerate() {
             if p[2] > 200 && p[1] < 60 && p[0] < 60 {
                 let (x, y) = (k as i32 % W, k as i32 / W);
                 b = Some(b.map_or((x, y, x + 1, y + 1), |b| (b.0.min(x), b.1.min(y), b.2.max(x + 1), b.3.max(y + 1))));
@@ -798,10 +798,10 @@ mod tests {
         let at = RectI { left: r.left - 40, top: r.top, right: r.right + 40, bottom: r.top + 70 };
         // The island against the wallpaper: brighter than black.
         let edges = || {
-            let shot = crate::tools::capture::grab(at).unwrap();
+            let shot = crate::render::test_pixels::grab(at).unwrap();
             let w = at.width() as usize;
             let mut cols = (0..w).filter(|x| (0..70usize).any(|y| {
-                let p = &shot.px[(y * w + x) * 4..][..4];
+                let p = &shot[(y * w + x) * 4..][..4];
                 p[0].max(p[1]).max(p[2]) > 14
             }));
             let left = cols.next();

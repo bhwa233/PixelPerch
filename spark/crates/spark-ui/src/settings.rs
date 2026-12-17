@@ -75,6 +75,8 @@ impl HotkeySpec {
         "Right Alt",
     ];
 
+    pub fn is_disabled(self) -> bool { self.modifiers == 0 && self.vk == 0 }
+
     pub fn new(modifiers: u32, vk: u32) -> Self {
         Self { modifiers, vk }
     }
@@ -92,6 +94,7 @@ impl HotkeySpec {
     }
 
     pub fn format(self) -> String {
+        if self.is_disabled() { return "Off".into(); }
         if let Some(key) = self.double_tap_key() {
             return format!("{} ×2", Self::DOUBLE_TAP_NAMES[(key - 0xA0) as usize]);
         }
@@ -128,6 +131,7 @@ impl HotkeySpec {
     }
 
     pub fn parse(text: &str) -> Option<Self> {
+        if text.trim().eq_ignore_ascii_case("off") { return Some(Self::new(0, 0)); }
         let mut modifiers = 0u32;
         let mut vk = None;
         for part in text.split('+').map(str::trim) {
@@ -138,6 +142,7 @@ impl HotkeySpec {
                 "win" | "meta" | "super" => modifiers |= MOD_WIN,
                 _ if vk.is_some() => return None,
                 "space" => vk = Some(u32::from(VK_SPACE)),
+                "print screen" | "printscreen" => vk = Some(0x2c),
                 other if other.len() == 1 => {
                     let ch = other.as_bytes()[0].to_ascii_uppercase();
                     if ch.is_ascii_alphanumeric() {
@@ -194,6 +199,7 @@ impl HotkeysConfig {
         ]
         .into_iter()
         .chain(self.words)
+        .filter(|spec| !spec.is_disabled())
     }
 
     pub fn validate(
@@ -480,6 +486,19 @@ pub(crate) static SETTINGS_WRITE: std::sync::Mutex<()> = std::sync::Mutex::new((
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disabled_shortcuts_are_preserved_but_do_not_conflict() {
+        let off = HotkeySpec::parse("Off").unwrap();
+        assert!(off.is_disabled());
+        assert_eq!(off.format(), "Off");
+        let config = HotkeysConfig { launcher: off, clipboard: off, ..HotkeysConfig::default() };
+        assert_eq!(config.bindings().count(), 4);
+        assert!(config.validate([off]).is_ok());
+        let parsed: HotkeysConfig = serde_json::from_value(serde_json::to_value(&config).unwrap()).unwrap();
+        assert_eq!(config, parsed);
+        assert_eq!(HotkeySpec::parse("Ctrl+Print Screen"), Some(HotkeySpec::new(MOD_CONTROL, 0x2c)));
+    }
 
     #[test]
     fn obsolete_glass_settings_are_ignored_on_disk_and_sync() {

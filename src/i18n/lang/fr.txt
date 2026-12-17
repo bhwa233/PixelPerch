@@ -20,7 +20,6 @@ Airplane mode	Mode Avion
 All apps	Toutes les applications
 All day	Toute la journée
 Allow it in Windows Settings › Privacy & security › Notifications	Autorisez-le dans Paramètres Windows › Confidentialité et sécurité › Notifications
-Alt+Space	Alt+Espace
 Always	Toujours
 Animation speed	Vitesse d'animation
 Anime	Anime
@@ -28,7 +27,6 @@ App	Application
 Appearance	Apparence
 Apps listed in the Task Manager tab	Applications de l'onglet Gestionnaire des tâches
 Apps on each screen	Applications sur chaque écran
-Area	Zone
 Auto	Auto
 Auto-hide	Masquage auto
 Battery opens	La batterie ouvre
@@ -81,9 +79,7 @@ Connected, secured	Connecté, sécurisé
 Convert	Convertir
 Convert files	Convertir des fichiers
 Converted	Converti
-Copied, and kept in the Tools tab	Copié et conservé dans l'onglet Outils
 Copy	Copier
-Copy screenshots	Copier les captures
 Copy the ICS link, then press Paste link.	Copiez le lien ICS, puis appuyez sur Coller le lien.
 Copy the link, then press Paste link.	Copiez le lien, puis appuyez sur Coller le lien.
 Copy “Secret address in iCal format”, then press Paste link.	Copiez « Adresse secrète au format iCal », puis appuyez sur Coller le lien.
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	Impossible de
 Couldn't save the picture	Impossible d'enregistrer l'image
 Couldn't save the picture: {}	Impossible d'enregistrer l'image : {}
 Counts an app's new notifications on its icon	Affiche le nombre de nouvelles notifications sur l'icône de l'application
-Ctrl+Print Screen	Ctrl+Impr. écran
-Ctrl+Shift+S	Ctrl+Maj+S
-Ctrl+Space	Ctrl+Espace
 DISK	DISQUE
 Daily	Quotidien
 Data & about	Données et infos
@@ -101,7 +94,6 @@ Data folder	Dossier de données
 Delete settings and history too	Supprimer aussi les paramètres et l'historique
 Disconnect	Se déconnecter
 Drag all	Tout glisser
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Faites glisser sur une zone ou cliquez sur une fenêtre  ·  Entrée prend tout  ·  Échap
 Drive {}	Lecteur {}
 Drives	Lecteurs
 Drizzle	Bruine
@@ -183,7 +175,6 @@ Its settings and history are gone too.	Ses paramètres et son historique ont aus
 Its settings are kept for the next time.	Ses paramètres sont conservés pour la prochaine fois.
 Keep on the shelf	Garder sur l'étagère
 Keep pill	Garder la pilule
-Kept in the Tools tab	Conservé dans l'onglet Outils
 Language	Langue
 Last: {}	Dernier : {}
 Last: {} · {}	Dernier : {} · {}
@@ -246,7 +237,6 @@ No networks found	Aucun réseau trouvé
 No output device	Aucun périphérique de sortie
 No paired devices	Aucun appareil associé
 No place by that name	Aucun lieu de ce nom
-No screenshot	Échec de la capture
 No sound device	Aucun périphérique audio
 No wireless displays found	Aucun écran sans fil trouvé
 None. Use the bell-off button on a notification to mute its app.	Aucune. Utilisez le bouton cloche barrée d'une notification pour mettre son application en sourdine.
@@ -313,7 +303,6 @@ Pause notch	Suspendre l'encoche
 Paused	En pause
 Permission wasn't given	Autorisation refusée
 Photos	Photos
-Pick an area or a window, from any app	Choisissez une zone ou une fenêtre, depuis n'importe quelle application
 Pin to taskbar	Épingler à la barre des tâches
 PixelPerch Settings	Paramètres de PixelPerch
 PixelPerch Setup	Installation de PixelPerch
@@ -354,8 +343,6 @@ Screen	Écran
 Screen time	Temps d'écran
 Screens	Écrans
 Screenshot	Capture d'écran
-Screenshot key	Touche de capture
-Screenshot taken	Capture effectuée
 Search	Recherche
 Search on the dock	Recherche sur le dock
 Second screen only	Deuxième écran uniquement
@@ -417,7 +404,6 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Ce l
 That picture couldn't be written	Impossible d'écrire cette image
 That time is over	Cette heure est passée
 The dock sits in the middle of this edge	Le dock se place au milieu de ce bord
-The last ones show here	Vos captures récentes s’affichent ici
 The link didn't answer: check the internet connection, or copy it again.	Le lien ne répond pas : vérifiez la connexion Internet ou copiez-le à nouveau.
 The notch already shows the time when nothing is playing	L'encoche affiche déjà l'heure quand rien n'est en lecture
 The picture service didn't answer	Le service d'images ne répond pas
@@ -492,7 +478,6 @@ When nothing is playing	Quand rien n'est en lecture
 Where PixelPerch goes	Dossier d'installation de PixelPerch
 Where things are kept, and the version	Emplacement des données et version
 Which monitor shows the island	Écran qui affiche l'îlot
-Which tabs the open island has, and their keys	Onglets de l'îlot ouvert et leurs raccourcis
 While something plays	Pendant la lecture
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi désactivé
@@ -506,7 +491,6 @@ Windows can't read that picture	Windows ne peut pas lire cette image
 Windows couldn't join {}	Windows n'a pas pu se connecter à {}
 Windows couldn't list Wi-Fi networks	Windows n'a pas pu lister les réseaux Wi-Fi
 Windows couldn't switch the display mode	Windows n'a pas pu changer le mode d'affichage
-Windows didn't allow it just now	Windows ne l'a pas autorisé pour l'instant
 Windows didn't change the mobile hotspot	Windows n'a pas modifié le point d'accès mobile
 Windows didn't take the certificate	Windows n'a pas accepté le certificat
 Windows didn't take the picture	Windows n'a pas accepté l'image
@@ -547,7 +531,6 @@ under 1 min	moins d'1 min
 {} h {} min	{} h {} min
 {} is out of range	{} est hors de portée
 {} is ready	{} est prêt
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} est utilisé par une autre application. Choisissez d'autres touches dans Paramètres, Onglets.
 {} min	{} min
 {} more, scroll here	{} de plus, faites défiler ici
 {} on the shelf	{} sur l'étagère
@@ -607,7 +590,6 @@ Desktop PCs only	PC de bureau uniquement
 Find an app	Trouver une app
 No app matches	Aucune app ne correspond
 None. Use the button on a clipboard item to skip its app.	Aucune. Pour exclure une application, utilisez le bouton de l’un de ses éléments dans le presse-papiers.
-Ready to paste; each one is saved in your Screenshots folder too	Prêtes à coller ; chacune est aussi enregistrée dans votre dossier Captures d'écran
 Without it, right-click the island for Settings and Quit	Sans elle, clic droit sur l'île pour Paramètres et Quitter
 AI apps on this PC, a website, or any program	Apps d'IA sur ce PC, un site web ou n'importe quel programme
 Add a task, e.g. Pay rent friday	Ajouter une tâche, ex. Payer le loyer 18:00
@@ -645,3 +627,33 @@ Frequent	Fréquents
 Pinned	Épinglés
 Tray icons	Icônes de notification
 Hidden	Masqué
+Add a task or reminder	Ajouter une tâche ou un rappel
+All shortcuts, their scope and bindings	Tous les raccourcis, leur portée et leurs touches
+Changes apply immediately	Les modifications sont immédiates
+Clear search	Effacer la recherche
+Cloud sync	Synchronisation cloud
+Companion features	Fonctions complémentaires
+Companion settings unavailable. Start or update the companion, then refresh.	Paramètres complémentaires indisponibles. Démarrez ou mettez à jour le composant, puis actualisez.
+Dictionary	Dictionnaire et extraction de texte
+Dock apps	Applications du dock
+Edit	Modifier
+Explorer and desktop · Space toggles preview; Esc closes it	Explorateur et bureau · Espace bascule l’aperçu, Échap le ferme
+Finish editing the weather location	Terminer la saisie du lieu météo
+Fixed shortcut	Raccourci fixe
+Global · when the dock is enabled; Shift opens a new window	Global · dock activé ; Maj ouvre une nouvelle fenêtre
+Keyboard shortcuts	Raccourcis clavier
+Launcher	Lanceur
+No matching settings	Aucun paramètre correspondant
+Press a shortcut, then save. Esc cancels.	Appuyez sur le raccourci, puis enregistrez. Échap annule.
+Refresh	Actualiser
+Restore default	Rétablir la valeur par défaut
+Save	Enregistrer
+Search settings	Rechercher dans les paramètres
+Select all text	Sélectionner tout le texte
+Settings · focus search; Esc clears the filter	Paramètres · activer la recherche ; Échap efface le filtre
+Tasks and Calendar · while editing the input	Tâches et Calendrier · pendant la saisie
+Text inputs · fixed editing shortcut	Champs de texte · raccourci d’édition fixe
+Unavailable	Indisponible
+Which tabs the open island has	Onglets affichés dans l’île ouverte
+Widgets · Enter saves; Esc cancels	Widgets · Entrée enregistre, Échap annule
+Screenshot history	Historique des captures

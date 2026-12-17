@@ -20,7 +20,6 @@ Airplane mode	Режим «в самолете»
 All apps	Все приложения
 All day	Весь день
 Allow it in Windows Settings › Privacy & security › Notifications	Разрешите в разделе Параметры Windows › Конфиденциальность и защита › Уведомления
-Alt+Space	Alt+Пробел
 Always	Всегда
 Animation speed	Скорость анимации
 Anime	Аниме
@@ -28,7 +27,6 @@ App	Приложение
 Appearance	Внешний вид
 Apps listed in the Task Manager tab	Приложения на вкладке «Диспетчер задач»
 Apps on each screen	Приложения на каждом экране
-Area	Область
 Auto	Авто
 Auto-hide	Автоскрытие
 Battery opens	Щелчок по батарее открывает
@@ -81,9 +79,7 @@ Connected, secured	Подключено, защищено
 Convert	Преобразовать
 Convert files	Преобразовать файлы
 Converted	Преобразовано
-Copied, and kept in the Tools tab	Скопировано и сохранено на вкладке «Инструменты»
 Copy	Копировать
-Copy screenshots	Копировать снимки экрана
 Copy the ICS link, then press Paste link.	Скопируйте ссылку ICS и нажмите «Вставить ссылку».
 Copy the link, then press Paste link.	Скопируйте ссылку и нажмите «Вставить ссылку».
 Copy “Secret address in iCal format”, then press Paste link.	Скопируйте «Закрытый адрес в формате iCal» и нажмите «Вставить ссылку».
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	Не удал
 Couldn't save the picture	Не удалось сохранить изображение
 Couldn't save the picture: {}	Не удалось сохранить изображение: {}
 Counts an app's new notifications on its icon	Показывает число новых уведомлений на значке приложения
-Ctrl+Print Screen	Ctrl+Print Screen
-Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Space	Ctrl+Пробел
 DISK	ДИСК
 Daily	Ежедневно
 Data & about	Данные и сведения
@@ -101,7 +94,6 @@ Data folder	Папка данных
 Delete settings and history too	Также удалить параметры и журнал
 Disconnect	Отключиться
 Drag all	Перетащить все
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Выделите область или щелкните окно  ·  Enter — весь экран  ·  Esc
 Drive {}	Диск {}
 Drives	Диски
 Drizzle	Морось
@@ -183,7 +175,6 @@ Its settings and history are gone too.	Его параметры и журнал
 Its settings are kept for the next time.	Его параметры сохранены на будущее.
 Keep on the shelf	Оставить на полке
 Keep pill	Оставить капсулу
-Kept in the Tools tab	Сохранено на вкладке «Инструменты»
 Language	Язык
 Last: {}	Последнее: {}
 Last: {} · {}	Последнее: {} · {}
@@ -246,7 +237,6 @@ No networks found	Сети не найдены
 No output device	Нет устройства вывода
 No paired devices	Нет сопряженных устройств
 No place by that name	Место с таким названием не найдено
-No screenshot	Не удалось сделать снимок
 No sound device	Нет звукового устройства
 No wireless displays found	Беспроводные дисплеи не найдены
 None. Use the bell-off button on a notification to mute its app.	Нет. Чтобы заглушить приложение, нажмите кнопку с перечеркнутым колокольчиком в его уведомлении.
@@ -313,7 +303,6 @@ Pause notch	Приостановить вырез
 Paused	Пауза
 Permission wasn't given	Разрешение не получено
 Photos	Фотографии
-Pick an area or a window, from any app	Выберите область или окно в любом приложении
 Pin to taskbar	Закрепить на панели задач
 PixelPerch Settings	Параметры PixelPerch
 PixelPerch Setup	Установка PixelPerch
@@ -354,8 +343,6 @@ Screen	Экран
 Screen time	Экранное время
 Screens	Экраны
 Screenshot	Снимок экрана
-Screenshot key	Клавиши снимка экрана
-Screenshot taken	Снимок экрана сделан
 Search	Поиск
 Search on the dock	Поиск в доке
 Second screen only	Только второй экран
@@ -417,7 +404,6 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Эт
 That picture couldn't be written	Не удалось записать изображение
 That time is over	Это время уже прошло
 The dock sits in the middle of this edge	Док располагается посередине этого края
-The last ones show here	Здесь появятся последние снимки экрана
 The link didn't answer: check the internet connection, or copy it again.	Ссылка не отвечает: проверьте подключение к Интернету или скопируйте ее снова.
 The notch already shows the time when nothing is playing	Вырез и так показывает время, когда ничего не играет
 The picture service didn't answer	Сервис изображений не ответил
@@ -492,7 +478,6 @@ When nothing is playing	Когда ничего не играет
 Where PixelPerch goes	Куда установить PixelPerch
 Where things are kept, and the version	Где хранятся данные, и версия
 Which monitor shows the island	На каком мониторе показывать остров
-Which tabs the open island has, and their keys	Какие вкладки есть у открытого острова и их клавиши
 While something plays	Во время воспроизведения
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi выключен
@@ -506,7 +491,6 @@ Windows can't read that picture	Windows не удается прочитать �
 Windows couldn't join {}	Windows не удалось подключиться к {}
 Windows couldn't list Wi-Fi networks	Windows не удалось получить список сетей Wi-Fi
 Windows couldn't switch the display mode	Windows не удалось переключить режим отображения
-Windows didn't allow it just now	Windows сейчас не разрешила это
 Windows didn't change the mobile hotspot	Windows не изменила мобильный хот-спот
 Windows didn't take the certificate	Windows не приняла сертификат
 Windows didn't take the picture	Windows не приняла изображение
@@ -547,7 +531,6 @@ under 1 min	менее 1 мин
 {} h {} min	{} ч {} мин
 {} is out of range	{} вне зоны доступа
 {} is ready	Версия {} готова
-{} is taken by another app. Pick other keys in Settings, Tabs.	Сочетание {} занято другим приложением. Выберите другие клавиши в Параметрах, раздел «Вкладки».
 {} min	{} мин
 {} more, scroll here	Еще {}, прокрутите
 {} on the shelf	На полке: {}
@@ -607,7 +590,6 @@ Desktop PCs only	Только настольные ПК
 Find an app	Найти приложение
 No app matches	Нет подходящих приложений
 None. Use the button on a clipboard item to skip its app.	Нет. Чтобы исключить приложение, нажмите кнопку у скопированного из него элемента буфера обмена.
-Ready to paste; each one is saved in your Screenshots folder too	Готовы для вставки; каждый также сохраняется в папке «Снимки экрана»
 Without it, right-click the island for Settings and Quit	Без него щёлкните остров правой кнопкой для настроек и выхода
 AI apps on this PC, a website, or any program	ИИ-приложения на этом ПК, сайт или любая программа
 Add a task, e.g. Pay rent friday	Добавьте задачу, например: Оплатить аренду 18:00
@@ -645,3 +627,33 @@ Frequent	Частые
 Pinned	Закреплённые
 Tray icons	Значки в трее
 Hidden	Скрыт
+Add a task or reminder	Добавить задачу или напоминание
+All shortcuts, their scope and bindings	Все сочетания клавиш, область действия и назначения
+Changes apply immediately	Изменения применяются сразу
+Clear search	Очистить поиск
+Cloud sync	Облачная синхронизация
+Companion features	Дополнительные функции
+Companion settings unavailable. Start or update the companion, then refresh.	Дополнительные настройки недоступны. Запустите или обновите компонент и обновите список.
+Dictionary	Словарь и извлечение текста
+Dock apps	Приложения дока
+Edit	Изменить
+Explorer and desktop · Space toggles preview; Esc closes it	Проводник и рабочий стол · пробел переключает просмотр, Esc закрывает
+Finish editing the weather location	Завершить изменение места для погоды
+Fixed shortcut	Фиксированное сочетание
+Global · when the dock is enabled; Shift opens a new window	Глобально · при включённом доке; Shift открывает новое окно
+Keyboard shortcuts	Сочетания клавиш
+Launcher	Панель запуска
+No matching settings	Подходящих настроек нет
+Press a shortcut, then save. Esc cancels.	Нажмите сочетание и сохраните. Esc отменяет.
+Refresh	Обновить
+Restore default	Восстановить по умолчанию
+Save	Сохранить
+Search settings	Поиск настроек
+Select all text	Выделить весь текст
+Settings · focus search; Esc clears the filter	Настройки · фокус на поиске, Esc очищает фильтр
+Tasks and Calendar · while editing the input	Задачи и календарь · при редактировании ввода
+Text inputs · fixed editing shortcut	Поля ввода · фиксированное сочетание редактирования
+Unavailable	Недоступно
+Which tabs the open island has	Вкладки открытого острова
+Widgets · Enter saves; Esc cancels	Виджеты · Enter сохраняет, Esc отменяет
+Screenshot history	История снимков

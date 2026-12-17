@@ -10,14 +10,15 @@ AI apps on this PC, a website, or any program
 Accent colour
 Accessibility
 Add a reminder, e.g. Meeting 15:30
+Add a task or reminder
 Add a task, e.g. Pay rent friday
 Add a time, like 6pm or tomorrow
 Add your own
 Airplane mode
 All apps
 All day
+All shortcuts, their scope and bindings
 Allow it in Windows Settings › Privacy & security › Notifications
-Alt+Space
 Always
 Animation speed
 Anime
@@ -26,7 +27,6 @@ Appearance
 Apps listed in the Task Manager tab
 Apps on each screen
 Apps show up here once they play something.
-Area
 Assistants
 Auto
 Auto-hide
@@ -51,6 +51,7 @@ Cancel
 Caps Lock
 Cast
 Change
+Changes apply immediately
 Changing…
 Check for updates
 Checking the link…
@@ -59,6 +60,7 @@ City
 Clear
 Clear all
 Clear all?
+Clear search
 Clear sky
 Clear?
 Click one to show or hide it in the AI tab
@@ -76,18 +78,19 @@ Closed corners
 Closed height
 Closed width
 Closing…
+Cloud sync
 Cloudy
 Color filters
 Colours of the island
+Companion features
+Companion settings unavailable. Start or update the companion, then refresh.
 Connect
 Connected
 Connected, secured
 Convert
 Convert files
 Converted
-Copied, and kept in the Tools tab
 Copy
-Copy screenshots
 Copy the ICS link, then press Paste link.
 Copy the link, then press Paste link.
 Copy “Secret address in iCal format”, then press Paste link.
@@ -95,20 +98,18 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
-Ctrl+Print Screen
-Ctrl+Shift+S
-Ctrl+Space
 DISK
 Daily
 Data & about
 Data folder
 Delete settings and history too
 Desktop PCs only
+Dictionary
 Disconnect
 Disconnected
+Dock apps
 Down and up beside the icon, every second
 Drag all
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
 Drive {}
 Drives
 Drizzle
@@ -116,19 +117,23 @@ Drop files here
 Drop pictures, videos or documents here
 Duplicate
 Dynamic Island and dock
+Edit
 Empty pill
 End
 End task
 Energy saver
 Events from the calendars you use
 Every screen
+Explorer and desktop · Space toggles preview; Esc closes it
 Extend
 Fetched from LRCLIB using only the song title and artist
 File shelf
 Find an app
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).
+Finish editing the weather location
 Fit
 Fitted to its apps, or along the whole edge like Windows' taskbar
+Fixed shortcut
 Floating
 Floating shape only
 Fog
@@ -156,6 +161,7 @@ Getting today's pictures…
 Ghibli
 GitHub couldn't be asked
 Glass
+Global · when the dock is enabled; Shift opens a new window
 Google Calendar, Outlook or Todoist, by their secret link
 Graphite
 Hang from the edge like the notch, or float above it
@@ -201,11 +207,12 @@ Its settings are kept for the next time.
 Keep on the shelf
 Keep pill
 Keep room for the island
-Kept in the Tools tab
 Keyboard language
+Keyboard shortcuts
 Language
 Last: {}
 Last: {} · {}
+Launcher
 Left
 Length
 LibreOffice couldn't convert that file
@@ -272,11 +279,11 @@ No Wi-Fi adapter
 No app is playing sound
 No app matches
 No lyrics for this track
+No matching settings
 No networks found
 No output device
 No paired devices
 No place by that name
-No screenshot
 No sound device
 No wireless displays found
 None. Use the bell-off button on a notification to mute its app.
@@ -350,7 +357,6 @@ Pause notch
 Paused
 Permission wasn't given
 Photos
-Pick an area or a window, from any app
 Pin to taskbar
 Pinned
 PixelPerch Settings
@@ -368,6 +374,7 @@ Pop up when Windows' banners are off
 Popup time
 Popups
 Press Enter to save
+Press a shortcut, then save. Esc cancels.
 Preview files with Space
 Project
 Project page
@@ -379,8 +386,8 @@ Quick settings button
 Quit
 RAM
 Rain
-Ready to paste; each one is saved in your Screenshots folder too
 Recent
+Refresh
 Reminder
 Remove
 Remove PixelPerch
@@ -388,9 +395,11 @@ Remove PixelPerch from this PC?
 Removing. Windows may ask for your permission…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
+Restore default
 Right
 Rose
 Same as Windows
+Save
 Saved as {}
 Say Yes when Windows asks
 Screen
@@ -398,18 +407,20 @@ Screen time
 Screen {}
 Screens
 Screenshot
-Screenshot key
-Screenshot taken
+Screenshot history
 Scroll over the dock to turn the volume
 Search
 Search on the dock
+Search settings
 Second screen only
 Secured
+Select all text
 Set up
 Setting up
 Settings
 Settings and clipboard history live here
 Settings error
+Settings · focus search; Esc clears the filter
 Shape
 Show Windows taskbar
 Show Windows' taskbar
@@ -452,8 +463,10 @@ Task Manager order
 Task Manager rows
 Taskbar
 Tasks
+Tasks and Calendar · while editing the input
 Temperature
 Text
+Text inputs · fixed editing shortcut
 That PDF can't be read
 That calendar is here already.
 That device can only be connected from Windows' Bluetooth settings
@@ -472,7 +485,6 @@ The Windows logo in your accent colour, or in Windows' blue
 The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
-The last ones show here
 The link didn't answer: check the internet connection, or copy it again.
 The notch already shows the time when nothing is playing
 The one playing
@@ -523,6 +535,7 @@ Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once
 Type your town to see it here
+Unavailable
 Under the record: the apps' icons, without their names
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.
 Unknown title
@@ -559,13 +572,14 @@ Where PixelPerch goes
 Where things are kept, and the version
 Which assistants the AI tab shows
 Which monitor shows the island
-Which tabs the open island has, and their keys
+Which tabs the open island has
 While something plays
 Wi-Fi
 Wi-Fi is off
 Wi-Fi or cable; a click shows how fast it is
 Wider while music plays, with the title and artist beside the cover
 Widgets
+Widgets · Enter saves; Esc cancels
 Windows
 Windows accent colour
 Windows asks for your permission once
@@ -576,7 +590,6 @@ Windows can't read that picture
 Windows couldn't join {}
 Windows couldn't list Wi-Fi networks
 Windows couldn't switch the display mode
-Windows didn't allow it just now
 Windows didn't change the mobile hotspot
 Windows didn't take the certificate
 Windows didn't take the picture
@@ -623,7 +636,6 @@ under 1 min
 {} h {} min
 {} is out of range
 {} is ready
-{} is taken by another app. Pick other keys in Settings, Tabs.
 {} min
 {} more, scroll here
 {} on the shelf

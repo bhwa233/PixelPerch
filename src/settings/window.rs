@@ -1,17 +1,22 @@
 //! The Settings window: a normal app window with Windows 11 acrylic glass,
-//! a sidebar of pages with coloured icons, and rows of switches, choices
+//! one searchable document, a category directory, and rows of switches, choices
 //! and sliders grouped into glass cards. Every change is
 //! written straight into config.toml, which the island already watches, so
 //! it applies live.
 
 use std::cell::Cell;
+use std::sync::mpsc::Receiver;
+use super::protocol::{Request, Response, Kind};
+use super::model::{apply_remote, matching_rows};
+use crate::window::hotkeys::Hotkey;
+use serde_json::{Value, json};
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
 use windows::Foundation::Numerics::Vector2;
 use windows::UI::Composition::Desktop::DesktopWindowTarget;
 use windows::UI::Composition::{CompositionDrawingSurface, CompositionStretch, SpriteVisual};
-use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWMSBT_MAINWINDOW, DWMWA_CAPTION_COLOR, DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_TEXT_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DwmExtendFrameIntoClientArea,
@@ -19,10 +24,12 @@ use windows::Win32::Graphics::Dwm::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::WinRT::Composition::ICompositorDesktopInterop;
-use windows::Win32::UI::Controls::MARGINS;
+use windows::Win32::UI::Controls::{MARGINS, EM_SETCUEBANNER};
+use windows::Win32::Graphics::Gdi::{HDC, ScreenToClient, HFONT, HGDIOBJ, CreateFontW, DeleteObject, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, GetStockObject, DEFAULT_GUI_FONT, DC_BRUSH, SetBkColor, SetTextColor, SetDCBrushColor};
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
-use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
-use windows::Win32::UI::Shell::ShellExecuteW;
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, GetKeyState, SetFocus, VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN};
+use windows::Win32::UI::Shell::{ShellExecuteW, SetWindowSubclass, DefSubclassProc};
+use windows::Win32::UI::WindowsAndMessaging::{WS_CHILD, WS_TABSTOP, WS_EX_CLIENTEDGE, WINDOW_STYLE, HMENU, ES_AUTOHSCROLL, EN_CHANGE, WM_COMMAND, WM_CTLCOLOREDIT, WM_SETFONT, WM_KEYDOWN, WM_SYSKEYDOWN, WM_SYSCHAR, WM_CHAR, WM_APP, GetWindowTextW, SendMessageW, PostMessageW, GetParent, GetForegroundWindow, SW_HIDE, SW_SHOWNA};
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
@@ -59,7 +66,15 @@ const PAD: f32 = 32.0;
 const TITLE_Y: f32 = 26.0;
 const SUBTITLE_Y: f32 = 64.0;
 /// Where the page's cards start to show (they scroll under the title).
-const TOP: f32 = 104.0;
+const TOP: f32 = 86.0;
+const SECTION_HEAD: f32 = 84.0;
+const SECTION_GAP: f32 = 30.0;
+const FOOT: f32 = 32.0;
+const TIMER_REMOTE: usize = 4;
+const WM_INPUT_KEY: u32 = WM_APP + 0x71;
+const WM_FILTER: u32 = WM_APP + 0x72;
+const SEARCH_ID: usize = 101;
+const EDIT_ID: usize = 102;
 /// Pages get no wider than this, however wide the window.
 const CONTENT_MAX_W: f32 = 1400.0;
 /// Between two cards.
@@ -102,7 +117,15 @@ enum Hit {
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
     Language(&'static str),
-    Slider(usize, RectF),
+    Slider(usize, usize, RectF),
+    Remote(String, Value),
+    Edit(usize, usize),
+    ClearSearch,
+    SaveEdit,
+    CancelEdit,
+    EditOption(Value),
+    Scrollbar(RectF),
+    Retry,
     Panel(&'static str, bool),
     Theme(String),
     Unmute(String),
@@ -141,6 +164,14 @@ struct Win {
     /// Windows will say when the mouse leaves.
     tracking: bool,
     scale: f32,
+    search: HWND,
+    input: HWND,
+    remote: Option<Receiver<std::result::Result<Response, String>>>,
+    thumb_drag: Option<(f32, f32)>,
+    requests: std::collections::VecDeque<Request>,
+    remote_id: String,
+    remote_recording: bool,
+    input_font: HFONT,
 }
 
 /// What the window shows, and everything needed to draw it.
@@ -149,8 +180,15 @@ struct View {
     page: usize,
     cfg: Config,
     scroll: f32,
+    query: String,
+    before_search: f32,
+    nav_scroll: f32,
+    editor: Option<Editor>,
+    status: Option<String>,
+    remote_busy: bool,
+    pending_section: Option<String>,
     /// Slider being dragged: (row index, track, value shown).
-    drag: Option<(usize, RectF, f32)>,
+    drag: Option<(usize, usize, RectF, f32)>,
     /// Whose steps "Your calendars" shows.
     provider: usize,
     /// What the last Paste link found wrong.
@@ -161,6 +199,70 @@ struct View {
     size: (f32, f32),
     /// The switch flipped last: its table, key, the side it went to, and when.
     flip: Option<(&'static str, &'static str, bool, Instant)>,
+}
+
+struct Editor {
+    page: usize,
+    row: usize,
+    title: String,
+    value: String,
+    hotkey: bool,
+    options: Vec<(String, Value)>,
+    error: Option<String>,
+    option_scroll: usize,
+    saving: bool,
+    save_id: String,
+    ready: bool,
+}
+
+struct SectionLayout {
+    page: usize,
+    y: f32,
+    height: f32,
+    preview: bool,
+    rows: Vec<(usize, f32, f32, bool, bool)>,
+}
+
+/// Native edit controls provide IME, selection, clipboard and accessibility.
+unsafe extern "system" fn input_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM, id: usize, _: usize) -> LRESULT {
+    let ctrl = unsafe { GetKeyState(0x11) } < 0;
+    if msg == WM_KEYDOWN && ctrl && wp.0 == b'A' as usize {
+        unsafe { SendMessageW(hwnd, 0x00b1, Some(WPARAM(0)), Some(LPARAM(-1))); }
+        return LRESULT(0);
+    }
+    if msg == WM_KEYDOWN && (wp.0 == 0x1b || (id == EDIT_ID && wp.0 == 0x0d) || (ctrl && wp.0 == b'F' as usize)) {
+        if let Ok(parent) = unsafe { GetParent(hwnd) } {
+            let _ = unsafe { PostMessageW(Some(parent), WM_INPUT_KEY, wp, LPARAM(id as isize)) };
+        }
+        return LRESULT(0);
+    }
+    // Notifications can arrive inside SetWindowPos/SetWindowText. Queue them.
+    if msg == WM_CHAR && (wp.0 == 0x1b || wp.0 == 0x0d) { return LRESULT(0); }
+    unsafe { DefSubclassProc(hwnd, msg, wp, lp) }
+}
+
+fn input_text(hwnd: HWND) -> String {
+    let mut text = vec![0u16; 8193];
+    let len = unsafe { GetWindowTextW(hwnd, &mut text) };
+    String::from_utf16_lossy(&text[..len.max(0) as usize])
+}
+
+fn new_input(parent: HWND, id: usize) -> Result<HWND> {
+    unsafe {
+        let hwnd = CreateWindowExW(WS_EX_CLIENTEDGE, w!("EDIT"), w!(""), WS_CHILD | WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 1, 1, Some(parent), Some(HMENU(id as *mut _)), None, None)?;
+        SendMessageW(hwnd, WM_SETFONT, Some(WPARAM(GetStockObject(DEFAULT_GUI_FONT).0 as usize)), Some(LPARAM(0)));
+        SendMessageW(hwnd, 0x00c5, Some(WPARAM(8192)), Some(LPARAM(0))); // EM_SETLIMITTEXT
+        SetWindowSubclass(hwnd, Some(input_proc), id, 0).ok()?;
+        Ok(hwnd)
+    }
+}
+
+pub fn open_section(dev: &RenderDevice, title: &str) {
+    open(dev);
+    if let Some(win) = state(HWND(OPEN.get() as *mut _)) {
+        win.view.pending_section = Some(title.into());
+        win.redraw();
+    }
 }
 
 /// Opens the Settings window, or brings it forward if it is already open.
@@ -176,7 +278,7 @@ pub fn open(dev: &RenderDevice) {
         }
         return;
     }
-    if let Err(e) = create(dev) {
+    if let Err(e) = create(dev, true) {
         log::debug(&format!("settings window failed: {e}"));
     }
 }
@@ -197,7 +299,7 @@ pub fn reread() {
     }
 }
 
-fn create(dev: &RenderDevice) -> Result<()> {
+fn create(dev: &RenderDevice, visible: bool) -> Result<()> {
     unsafe {
         let instance = GetModuleHandleW(None)?;
         let wc = WNDCLASSEXW {
@@ -235,8 +337,10 @@ fn create(dev: &RenderDevice) -> Result<()> {
         let win = Win::new(hwnd, dev.clone(), scale)?;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(Box::new(win)) as isize);
         OPEN.with(|o| o.set(hwnd.0 as isize));
-        let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
-        raise(hwnd);
+        if visible {
+            let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
+            raise(hwnd);
+        }
         if let Some(w) = state(hwnd) {
             w.layout();
         }
@@ -289,7 +393,9 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
     if msg == WM_NCDESTROY {
         let p = unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0) } as *mut Win;
         if !p.is_null() {
-            drop(unsafe { Box::from_raw(p) });
+            let mut win = unsafe { Box::from_raw(p) };
+            win.close_editor();
+            drop(win);
         }
         OPEN.with(|o| o.set(0));
         return unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) };
@@ -346,19 +452,61 @@ impl Win {
             content,
             surface,
             text: TextCache::default(),
-            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
+            view: View { pages: pages(), page: 0, cfg: read_config(), scroll: 0.0, query: String::new(), before_search: 0.0, nav_scroll: 0.0, editor: None, status: None, remote_busy: false, pending_section: None, drag: None, provider: 0, apps_said: None, ptr: Pointer::default(), size: (0.0, 0.0), flip: None },
             hits: Vec::new(),
             finger: None,
             tracking: false,
             scale,
+            search: new_input(hwnd, SEARCH_ID)?,
+            input: new_input(hwnd, EDIT_ID)?,
+            remote: None,
+            thumb_drag: None,
+            requests: std::collections::VecDeque::new(),
+            remote_id: String::new(),
+            remote_recording: false,
+            input_font: unsafe { CreateFontW(-(14.0 * scale).round() as i32, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI")) },
         })
     }
 
     fn handle(&mut self, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
         match msg {
             WM_SIZE => self.layout(),
+            WM_COMMAND if (wparam.0 >> 16) as u32 == EN_CHANGE => {
+                if lparam.0 == self.search.0 as isize {
+                    unsafe { let _ = PostMessageW(Some(self.hwnd), WM_FILTER, WPARAM(0), LPARAM(0)); }
+                }
+            }
+            WM_CTLCOLOREDIT => {
+                let dc = HDC(wparam.0 as *mut _);
+                unsafe { SetBkColor(dc, windows::Win32::Foundation::COLORREF(0x282828)); SetTextColor(dc, windows::Win32::Foundation::COLORREF(0xffffff)); SetDCBrushColor(dc, windows::Win32::Foundation::COLORREF(0x282828)); }
+                return Some(LRESULT(unsafe { GetStockObject(DC_BRUSH) }.0 as isize));
+            }
+            WM_FILTER => {
+                let query = input_text(self.search);
+                self.view.set_query(query);
+                self.redraw();
+            }
+            WM_INPUT_KEY => {
+                if wparam.0 == 0x1b {
+                    if self.view.editor.is_some() { self.close_editor(); }
+                    else { self.clear_search(); }
+                } else if wparam.0 == 0x0d { self.save_editor(); }
+                else { self.close_editor(); unsafe { let _ = SetFocus(Some(self.search)); } }
+                self.redraw();
+            }
+            WM_KEYDOWN | WM_SYSKEYDOWN => {
+                self.on_key(wparam.0 as u16);
+            }
+            WM_CHAR | WM_SYSCHAR if self.view.editor.as_ref().is_some_and(|e| e.hotkey) => {}
+            WM_TIMER if wparam.0 == TIMER_REMOTE => {
+                self.poll_remote();
+            }
             WM_DPICHANGED => {
                 self.scale = (wparam.0 & 0xFFFF) as f32 / 96.0;
+                let old = self.input_font;
+                self.input_font = unsafe { CreateFontW(-(14.0 * self.scale).round() as i32, 0, 0, 0, 400, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI")) };
+                self.place_inputs();
+                unsafe { let _ = DeleteObject(HGDIOBJ(old.0)); }
                 let r = unsafe { &*(lparam.0 as *const RECT) };
                 unsafe {
                     let _ = SetWindowPos(self.hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
@@ -368,6 +516,8 @@ impl Win {
             WM_ACTIVATE => {
                 // Pick up edits made in the file or the island meanwhile.
                 self.view.cfg = read_config();
+                if wparam.0 & 0xffff == 0 { self.close_editor(); }
+                else if self.remote.is_none() { self.fetch_remote(Request { id: "$language".into(), value: json!(self.view.cfg.general.language), ..Request::default() }); }
                 self.redraw();
                 return None;
             }
@@ -416,9 +566,22 @@ impl Win {
             // Taken away (Alt+Tab, a dialog): no button-up follows.
             WM_CAPTURECHANGED => {
                 self.finger = None;
+                self.thumb_drag = None;
                 if self.view.drag.is_some() {
                     self.on_drag_end();
                 }
+            }
+            WM_MOUSEMOVE if self.thumb_drag.is_some() => {
+                let y = self.dip(lparam).1;
+                if let Some((start_y, start_scroll)) = self.thumb_drag {
+                    let (_, total) = self.view.sections();
+                    self.view.scroll = start_scroll + (y - start_y) * total / self.view.viewport_h();
+                    self.redraw();
+                }
+            }
+            WM_LBUTTONUP if self.thumb_drag.is_some() => {
+                self.thumb_drag = None;
+                unsafe { let _ = ReleaseCapture(); }
             }
             WM_MOUSEMOVE if self.view.drag.is_some() => self.on_drag(self.dip(lparam).0),
             WM_LBUTTONUP if self.view.drag.is_some() => self.on_drag_end(),
@@ -432,7 +595,18 @@ impl Win {
             WM_MOUSELEAVE => self.on_leave(),
             WM_MOUSEWHEEL => {
                 let delta = ((wparam.0 >> 16) & 0xFFFF) as i16 as f32;
-                self.view.scroll -= delta / 120.0 * WHEEL_STEP;
+                let mut point = POINT { x: (lparam.0 & 0xffff) as i16 as i32, y: ((lparam.0 >> 16) & 0xffff) as i16 as i32 };
+                unsafe { let _ = ScreenToClient(self.hwnd, &mut point); }
+                if let Some(editor) = &mut self.view.editor {
+                    if !editor.options.is_empty() {
+                        if delta < 0.0 { editor.option_scroll = (editor.option_scroll + 1).min(editor.options.len().saturating_sub(1)); }
+                        else { editor.option_scroll = editor.option_scroll.saturating_sub(1); }
+                    }
+                } else {
+                    if (point.x as f32 / self.scale) < SIDEBAR_W {
+                        self.view.nav_scroll -= delta / 120.0 * WHEEL_STEP;
+                    } else { self.view.scroll -= delta / 120.0 * WHEEL_STEP; }
+                }
                 self.redraw();
             }
             WM_TIMER if wparam.0 == TIMER_APPS => {
@@ -517,6 +691,7 @@ impl Win {
             }
             self.view.size = (pw / self.scale, ph / self.scale);
         }
+        self.place_inputs();
         self.redraw();
     }
 
@@ -563,10 +738,10 @@ impl Win {
         let Some(hit) = self.hit_at((x, y)) else {
             return;
         };
+        if self.view.editor.is_none() { unsafe { let _ = SetFocus(Some(self.hwnd)); } }
         match hit {
             Hit::Nav(i) => {
-                self.view.page = i;
-                self.view.scroll = 0.0;
+                self.view.jump(i);
                 self.view.apps_said = None;
                 if self.view.pages[i].rows.iter().any(|r| matches!(r.control, Control::AiAdd)) {
                     // What was installed since is found too.
@@ -592,7 +767,11 @@ impl Win {
                 self.write_all("", &[("panels", &toml_array(&list)), ("panels_version", &config::PANELS_VERSION.to_string())]);
             }
             Hit::Theme(name) => self.write("", "theme", &toml_string(&name)),
-            Hit::Language(code) => self.write("general", "language", &toml_string(code)),
+            Hit::Language(code) => {
+                self.write("general", "language", &toml_string(code));
+                self.fetch_remote(Request { id: "$language".into(), value: json!(code), ..Request::default() });
+                self.place_inputs();
+            },
             Hit::Unmute(app) => {
                 let list: Vec<String> = self.view.cfg.notifications.muted_apps.iter().filter(|a| **a != app).cloned().collect();
                 self.write("notifications", "muted_apps", &toml_array(&list));
@@ -607,16 +786,179 @@ impl Win {
             Hit::Support => shell_open(crate::update::SPONSOR),
             Hit::CheckUpdate => crate::update::check_now(),
             Hit::InstallUpdate => crate::update::ask_install(),
-            Hit::Slider(i, track) => {
+            Hit::Slider(page, i, track) => {
                 unsafe {
                     SetCapture(self.hwnd);
                 }
-                self.view.drag = Some((i, track, 0.0));
+                self.view.drag = Some((page, i, track, 0.0));
                 self.on_drag(x);
                 return;
             }
+            Hit::Edit(page, row) => self.open_editor(page, row),
+            Hit::Remote(id, value) => self.fetch_remote(Request { id, value, ..Request::default() }),
+            Hit::Retry => self.fetch_remote(Request::default()),
+            Hit::ClearSearch => self.clear_search(),
+            Hit::CancelEdit => self.close_editor(),
+            Hit::SaveEdit => self.save_editor(),
+            Hit::EditOption(value) => {
+                if let Some(editor) = self.view.editor.take() {
+                    if let Control::Remote(setting) = &self.view.pages[editor.page].rows[editor.row].control {
+                        self.fetch_remote(Request { id: setting.id.clone(), value, ..Request::default() });
+                    }
+                }
+                self.close_editor();
+            }
+            Hit::Scrollbar(track) => {
+                self.thumb_drag = Some((y, self.view.scroll));
+                unsafe { SetCapture(self.hwnd); }
+                let _ = track;
+            }
             Hit::Cal(h) => self.on_calendar(h),
             Hit::Apps(h) => self.on_apps(h),
+        }
+        self.redraw();
+    }
+
+    fn fetch_remote(&mut self, mut request: Request) {
+        request.chinese = crate::i18n::tr("Settings") == "设置";
+        if self.remote.is_some() { self.requests.push_back(request); return; }
+        self.remote_recording = request.id == "$recording" && request.value.as_bool() == Some(true);
+        self.remote_id = request.id.clone();
+        self.remote = Some(super::remote::request(request));
+        unsafe { SetTimer(Some(self.hwnd), TIMER_REMOTE, 100, None); }
+    }
+
+    fn poll_remote(&mut self) {
+        if let Some(receiver) = &self.remote {
+            match receiver.try_recv() {
+                Ok(result) => {
+                    self.remote = None;
+                    match result {
+                        Ok(response) => {
+                            if !response.rows.is_empty() { apply_remote(&mut self.view.pages, &response); }
+                            if self.view.editor.as_ref().is_some_and(|e| e.saving && e.save_id == self.remote_id) {
+                                if let Some(error) = &response.error {
+                                    if let Some(editor) = &mut self.view.editor { editor.error = Some(error.clone()); editor.saving = false; }
+                                } else { self.close_editor(); }
+                            }
+                            if self.remote_id == "$recording" && response.error.is_none() {
+                                if let Some(editor) = &mut self.view.editor { editor.ready = self.remote_recording; }
+                            }
+                            self.view.remote_busy = response.busy;
+                            self.view.status = response.status;
+                        }
+                        Err(_) => {
+                            self.view.remote_busy = false;
+                            let message = tr("Companion settings unavailable. Start or update the companion, then refresh.").to_owned();
+                            if let Some(editor) = &mut self.view.editor { editor.saving = false; editor.error = Some(message.clone()); if editor.hotkey { editor.ready = true; } }
+                            self.view.status = Some(message);
+                        }
+                    }
+                    if let Some(request) = self.requests.pop_front() { self.fetch_remote(request); }
+                    else if self.view.editor.as_ref().is_some_and(|e| e.hotkey) { unsafe { SetTimer(Some(self.hwnd), TIMER_REMOTE, 10000, None); } }
+                    else if !self.view.remote_busy { unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_REMOTE); } }
+                    self.redraw();
+                }
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    self.remote = None;
+                    self.view.remote_busy = false;
+                    self.view.status = Some(tr("Companion settings unavailable. Start or update the companion, then refresh.").into());
+                    unsafe { let _ = KillTimer(Some(self.hwnd), TIMER_REMOTE); }
+                    self.redraw();
+                }
+                _ => {}
+            }
+        } else if self.view.remote_busy {
+            self.fetch_remote(Request::default());
+        } else if self.view.editor.as_ref().is_some_and(|e| e.hotkey) {
+            self.fetch_remote(Request { id: "$recording".into(), value: json!(true), ..Request::default() });
+        }
+    }
+
+    fn clear_search(&mut self) {
+        unsafe { let _ = SetWindowTextW(self.search, w!("")); }
+        self.view.set_query(String::new());
+    }
+
+    fn place_inputs(&self) {
+        let scale = self.scale;
+        let x = SIDEBAR_W + PAD + 7.0;
+        let width = (self.view.content_w() - 102.0).max(40.0);
+        unsafe {
+            for input in [self.search, self.input] {
+                SendMessageW(input, WM_SETFONT, Some(WPARAM(self.input_font.0 as usize)), Some(LPARAM(1)));
+            }
+            let _ = SetWindowPos(self.search, None, (x * scale) as i32, (25.0 * scale) as i32, (width * scale) as i32, (26.0 * scale) as i32, SWP_NOZORDER | SWP_NOACTIVATE);
+            let _ = ShowWindow(self.search, if self.view.editor.is_none() { SW_SHOWNA } else { SW_HIDE });
+            SendMessageW(self.search, EM_SETCUEBANNER, Some(WPARAM(1)), Some(LPARAM(HSTRING::from(tr("Search settings")).as_ptr() as isize)));
+            if let Some(editor) = &self.view.editor {
+                let rect = self.view.editor_rect();
+                let _ = SetWindowPos(self.input, None, ((rect.x + 24.0) * scale) as i32, ((rect.y + 76.0) * scale) as i32, ((rect.w - 48.0) * scale) as i32, (32.0 * scale) as i32, SWP_NOZORDER | SWP_NOACTIVATE);
+                let _ = ShowWindow(self.input, if !editor.hotkey && editor.options.is_empty() { SW_SHOWNA } else { SW_HIDE });
+            } else { let _ = ShowWindow(self.input, SW_HIDE); }
+        }
+    }
+
+    fn open_editor(&mut self, page: usize, row: usize) {
+        let item = &self.view.pages[page].rows[row];
+        let (value, hotkey, options) = match &item.control {
+            Control::Remote(r) => (r.text(), r.kind == Kind::Hotkey, if r.kind == Kind::Choice { r.options.clone() } else { Vec::new() }),
+            _ => return,
+        };
+        self.view.editor = Some(Editor { page, row, title: tr(item.label.as_ref()).into(), value: value.clone(), hotkey, options, error: None, option_scroll: 0, saving: false, save_id: String::new(), ready: !hotkey });
+        unsafe { let _ = SetWindowTextW(self.input, &HSTRING::from(value)); }
+        self.place_inputs();
+        unsafe { let _ = SetFocus(Some(if hotkey { self.hwnd } else { self.input })); }
+        if hotkey { self.fetch_remote(Request { id: "$recording".into(), value: json!(true), ..Request::default() }); }
+    }
+
+    fn close_editor(&mut self) {
+        let recording = self.view.editor.take().is_some_and(|e| e.hotkey);
+        self.place_inputs();
+        if unsafe { GetForegroundWindow() } == self.hwnd { unsafe { let _ = SetFocus(Some(self.hwnd)); } }
+        if recording { self.fetch_remote(Request { id: "$recording".into(), value: json!(false), ..Request::default() }); }
+    }
+
+    fn save_editor(&mut self) {
+        let Some(editor) = &self.view.editor else { return };
+        if editor.saving || !editor.ready { return; }
+        let (page, row, hotkey) = (editor.page, editor.row, editor.hotkey);
+        let value = if hotkey { editor.value.clone() } else { input_text(self.input) };
+        match &self.view.pages[page].rows[row].control {
+            Control::Remote(r) => {
+                let id = r.id.clone();
+                if let Some(editor) = &mut self.view.editor { editor.saving = true; editor.save_id = id.clone(); }
+                self.fetch_remote(Request { id, value: json!(value), ..Request::default() });
+                return;
+            }
+            _ => {}
+        }
+        self.close_editor();
+    }
+
+    fn on_key(&mut self, key: u16) {
+        let held = |vk: u16| unsafe { GetKeyState(vk as i32) } < 0;
+        if key == 0x1b { if self.view.editor.is_some() { self.close_editor(); } else { self.clear_search(); } self.redraw(); return; }
+        if self.view.editor.as_ref().is_some_and(|e| e.hotkey) {
+            if !self.view.editor.as_ref().unwrap().ready { return; }
+            if key == 13 { self.save_editor(); }
+            else {
+                let mods = (held(VK_MENU.0) as u32) | ((held(VK_CONTROL.0) as u32) << 1) | ((held(VK_SHIFT.0) as u32) << 2) | (((held(VK_LWIN.0) || held(VK_RWIN.0)) as u32) << 3);
+                if let Some(binding) = Hotkey::pressed(mods, key) {
+                    if let Some(editor) = &mut self.view.editor { editor.value = binding.to_string(); editor.error = None; }
+                }
+            }
+        } else if self.view.editor.is_none() {
+            if held(VK_CONTROL.0) && key == b'F' as u16 { unsafe { let _ = SetFocus(Some(self.search)); } }
+            else {
+                match key {
+                    0x21 => self.view.scroll -= self.view.viewport_h(),
+                    0x22 => self.view.scroll += self.view.viewport_h(),
+                    0x24 => self.view.scroll = 0.0,
+                    0x23 => self.view.scroll = f32::MAX,
+                    _ => {}
+                }
+            }
         }
         self.redraw();
     }
@@ -670,10 +1012,10 @@ impl Win {
     }
 
     fn on_drag(&mut self, x: f32) {
-        let Some((i, track, _)) = self.view.drag else { return };
-        let Some((_, _, min, max, step)) = self.view.slider_of(i) else { return };
+        let Some((page, i, track, _)) = self.view.drag else { return };
+        let Some((_, _, min, max, step)) = self.view.slider_of(page, i) else { return };
         let v = slider_value((x - track.x) / track.w, min, max, step);
-        self.view.drag = Some((i, track, v));
+        self.view.drag = Some((page, i, track, v));
         self.redraw();
     }
 
@@ -685,8 +1027,8 @@ impl Win {
         }
         // A finger leaves nothing under it to light up.
         self.view.ptr = if touch::from_finger() { Pointer::default() } else { Pointer { down: false, ..self.view.ptr } };
-        let Some((i, _, v)) = drag else { return };
-        if let Some((t, k, _, _, step)) = self.view.slider_of(i) {
+        let Some((page, i, _, v)) = drag else { return };
+        if let Some((t, k, _, _, step)) = self.view.slider_of(page, i) {
             self.write(t, k, &slider_toml(v, step));
         }
         self.redraw();
@@ -712,9 +1054,19 @@ impl Win {
                     self.retitle();
                 }
                 self.view.cfg = c;
+                self.view.status = None;
             }
-            Err(e) => log::debug(&format!("settings: {e}")),
+            Err(e) => {
+                log::debug(&format!("settings: {e}"));
+                self.view.status = Some(tr("It couldn't be saved").into());
+            }
         }
+    }
+}
+
+impl Drop for Win {
+    fn drop(&mut self) {
+        unsafe { let _ = DeleteObject(HGDIOBJ(self.input_font.0)); }
     }
 }
 
@@ -727,98 +1079,147 @@ impl View {
         }
         self.draw_sidebar(p, h, hits);
         self.draw_page(p, RectF { x: SIDEBAR_W, y: 0.0, w: w - SIDEBAR_W, h }, hits);
+        if self.editor.is_some() { self.draw_editor(p, hits); }
     }
 
     fn draw_sidebar(&self, p: &mut Painter, h: f32, hits: &mut Vec<(RectF, Hit)>) {
         draw_brand(p);
-        for (i, page) in self.pages.iter().enumerate() {
-            let r = RectF { x: NAV_X, y: NAV_TOP + i as f32 * NAV_STEP, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
-            self.draw_nav(p, r, page, i == self.page);
-            hits.push((r, Hit::Nav(i)));
+        let (sections, _) = self.sections();
+        let clip = RectF { x: 0.0, y: NAV_TOP, w: SIDEBAR_W, h: (h - NAV_TOP - 12.0).max(0.0) };
+        p.push_clip(clip);
+        for (n, section) in sections.iter().enumerate() {
+            let page = &self.pages[section.page];
+            let r = RectF { x: NAV_X, y: NAV_TOP + n as f32 * NAV_STEP - self.nav_scroll, w: SIDEBAR_W - 2.0 * NAV_X, h: NAV_H };
+            if r.y + r.h <= clip.y || r.y >= clip.y + clip.h { continue; }
+            let name = if self.query.trim().is_empty() { tr(page.title).to_owned() } else { format!("{} ({})", tr(page.title), section.rows.len()) };
+            nav_item(p, r, self.ptr.look(r), self.page == section.page, page.colour, page.glyph, &name);
+            let visible = clipped(r, clip);
+            hits.push((visible, Hit::Nav(section.page)));
         }
-        if let Some(r) = support_spot(h, self.pages.len()) {
-            self.draw_support(p, r);
-            hits.push((r, Hit::Support));
+        p.pop_clip();
+    }
+
+    fn row_height(&self, r: &Row) -> f32 { row_height(r, self.content_w(), &self.cfg) }
+    fn content_w(&self) -> f32 { (self.size.0 - SIDEBAR_W - 2.0 * PAD).clamp(1.0, CONTENT_MAX_W) }
+    fn viewport_h(&self) -> f32 { (self.size.1 - TOP - FOOT).max(1.0) }
+
+    fn set_query(&mut self, query: String) {
+        if query == self.query { return; }
+        let was_empty = self.query.trim().is_empty();
+        let empty = query.trim().is_empty();
+        if was_empty && !empty { self.before_search = self.scroll; }
+        self.query = query;
+        self.scroll = if empty { self.before_search } else { 0.0 };
+        self.nav_scroll = 0.0;
+    }
+
+    /// A single layout drives scrolling, navigation and hit regions after filtering.
+    fn sections(&self) -> (Vec<SectionLayout>, f32) {
+        let mut out = Vec::new();
+        let mut y = 0.0;
+        for (page_index, page) in self.pages.iter().enumerate() {
+            let indices = matching_rows(page, &self.query, &self.cfg);
+            if indices.is_empty() { continue; }
+            let start = y;
+            y += SECTION_HEAD;
+            let preview = indices.iter().any(|&i| matches!(page.rows[i].control, Control::Themes));
+            if preview { y += PREVIEW_H + CARD_GAP; }
+            let groups = cards(&page.rows);
+            let mut rows = Vec::new();
+            for group in groups {
+                let shown: Vec<usize> = indices.iter().copied().filter(|i| group.contains(i)).collect();
+                if shown.is_empty() { continue; }
+                if !rows.is_empty() { y += CARD_GAP; }
+                for (n, &index) in shown.iter().enumerate() {
+                    let height = self.row_height(&page.rows[index]);
+                    rows.push((index, y - start, height, n == 0, n + 1 == shown.len()));
+                    y += height;
+                }
+            }
+            out.push(SectionLayout { page: page_index, y: start, height: y - start, preview, rows });
+            y += SECTION_GAP;
+        }
+        (out, y + BOTTOM_ROOM)
+    }
+
+    fn jump(&mut self, page: usize) {
+        if let Some(section) = self.sections().0.iter().find(|s| s.page == page) {
+            self.scroll = section.y;
+            self.page = page;
         }
     }
 
-    /// The sidebar's Support link: a heart and its words, lit on hover.
-    fn draw_support(&self, p: &mut Painter, r: RectF) {
-        nav_item(p, r, self.ptr.look(r), false, SUPPORT_PINK, '\u{EB52}', tr("Support PixelPerch"));
-    }
-
-    /// One page in the sidebar: its icon in its colour and its name, on a
-    /// lighter layer with the accent's bar beside it when chosen.
-    fn draw_nav(&self, p: &mut Painter, r: RectF, page: &Page, on: bool) {
-        nav_item(p, r, self.ptr.look(r), on, page.colour, page.glyph, tr(page.title));
-    }
-
-    fn row_height(&self, r: &Row) -> f32 {
-        row_height(r, self.content_w(), &self.cfg)
-    }
-
-    /// How wide the page's cards are.
-    fn content_w(&self) -> f32 {
-        (self.size.0 - SIDEBAR_W - 2.0 * PAD).min(CONTENT_MAX_W)
-    }
-
-    /// The preview's height and the gap under it, on the page that has one
-    /// (the one with the themes).
-    fn preview_room(page: &Page) -> f32 {
-        if page.rows.iter().any(|r| matches!(r.control, Control::Themes)) { PREVIEW_H + CARD_GAP } else { 0.0 }
-    }
-
-    /// How tall each row of the page is.
-    fn row_heights(&self) -> Vec<f32> {
-        self.pages[self.page].rows.iter().map(|r| self.row_height(r)).collect()
-    }
-
-    /// Keeps the page's scroll within its content.
     fn clamp_scroll(&mut self) {
-        let page = &self.pages[self.page];
-        let (_, rows) = stack(&self.row_heights(), &cards(&page.rows));
-        let total = Self::preview_room(page) + rows;
-        let view_h = self.size.1 - TOP;
-        self.scroll = self.scroll.clamp(0.0, (total - view_h + BOTTOM_ROOM).max(0.0));
+        let (sections, total) = self.sections();
+        if let Some(title) = self.pending_section.clone() {
+            if let Some(section) = sections.iter().find(|s| self.pages[s.page].title == title) {
+                self.scroll = section.y;
+                self.pending_section = None;
+            }
+        }
+        self.scroll = self.scroll.clamp(0.0, (total - self.viewport_h()).max(0.0));
+        let previous_page = self.page;
+        if let Some(section) = sections.iter().rev().find(|s| s.y <= self.scroll + 2.0).or(sections.first()) {
+            self.page = section.page;
+        }
+        if previous_page != self.page {
+            if let Some(index) = sections.iter().position(|s| s.page == self.page) {
+                let y = index as f32 * NAV_STEP;
+                let height = self.size.1 - NAV_TOP - 12.0;
+                self.nav_scroll = self.nav_scroll.max(y + NAV_H - height).min(y).max(0.0);
+            }
+        }
+        self.nav_scroll = self.nav_scroll.clamp(0.0, (sections.len() as f32 * NAV_STEP - (self.size.1 - NAV_TOP - 12.0)).max(0.0));
     }
 
     fn draw_page(&self, p: &mut Painter, area: RectF, hits: &mut Vec<(RectF, Hit)>) {
-        let page = &self.pages[self.page];
         let (x, w) = (area.x + PAD, self.content_w());
-        draw_head(p, page, x, w);
-        let view = RectF { x: area.x, y: TOP, w: area.w, h: area.h - TOP };
-        if self.scroll > 0.0 {
-            // A fine line where the cards slide under the title.
-            widgets::hairline(p, area.x, TOP - 1.0, area.w);
-        }
+        let search = RectF { x, y: 20.0, w: w - 88.0, h: 36.0 };
+        widgets::card(p, search);
+        p.text(if self.query.is_empty() { tr("Search settings") } else { &self.query }, RectF { x: x + 12.0, w: search.w - 24.0, ..search }, &TextStyle { size: 14.0, color: faint(0xB0), ..TextStyle::default() });
+        let clear = widgets::button(p, &self.ptr, x + w - 78.0, 23.0, tr("Clear"));
+        hits.push((clear, Hit::ClearSearch));
+        let view = RectF { x: area.x, y: TOP, w: area.w, h: self.viewport_h() };
         p.push_clip(view);
-        let mut y = TOP - self.scroll;
-        if Self::preview_room(page) > 0.0 {
-            self.draw_preview(p, RectF { x, y, w, h: PREVIEW_H });
-            y += Self::preview_room(page);
+        let (sections, total) = self.sections();
+        if sections.is_empty() {
+            p.text(tr("No matching settings"), RectF { x, y: TOP + 30.0, w, h: 30.0 }, &TextStyle { size: 18.0, ..TextStyle::default() });
+            let r = widgets::button(p, &self.ptr, x, TOP + 76.0, tr("Clear search"));
+            hits.push((r, Hit::ClearSearch));
         }
-        let heights = self.row_heights();
-        let groups = cards(&page.rows);
-        let (ys, _) = stack(&heights, &groups);
-        let shows = |r: RectF| r.y + r.h > view.y && r.y < view.y + view.h;
-        for g in groups {
-            let last = g.end - 1;
-            for i in g.clone() {
-                let r = RectF { x, y: y + ys[i], w, h: heights[i] };
-                if !shows(r) {
-                    continue;
-                }
-                // Each setting on a card of its own, a little apart.
-                let c = row_card(r, i == g.start, i == last);
+        let mut content_hits = Vec::new();
+        for section in sections {
+            let y = TOP + section.y - self.scroll;
+            if y + section.height <= TOP || y >= view.y + view.h { continue; }
+            let page = &self.pages[section.page];
+            draw_head_at(p, page, x, y, w);
+            if section.preview { self.draw_preview(p, RectF { x, y: y + SECTION_HEAD, w, h: PREVIEW_H }); }
+            for (i, offset, height, first, last) in section.rows {
+                let r = RectF { x, y: y + offset, w, h: height };
+                if r.y + r.h <= TOP || r.y >= view.y + view.h { continue; }
+                let c = row_card(r, first, last);
                 widgets::card(p, c);
-                if page.rows[i].control.flips() {
-                    widgets::card_lit(p, c, self.ptr.look(r));
-                }
-                self.draw_row(p, r, i, &page.rows[i], hits);
+                if page.rows[i].control.flips() { widgets::card_lit(p, c, self.ptr.look(r)); }
+                self.draw_row(p, r, section.page, i, &page.rows[i], &mut content_hits);
             }
         }
         p.pop_clip();
-        hits.retain(|(r, h)| matches!(h, Hit::Nav(_)) || shows(*r));
+        hits.extend(content_hits.into_iter().filter_map(|(r, hit)| {
+            let r = clipped(r, view);
+            (r.w > 0.0 && r.h > 0.0).then_some((r, hit))
+        }));
+        if total > view.h {
+            let track = RectF { x: area.x + area.w - 10.0, y: TOP, w: 7.0, h: view.h };
+            let height = (view.h * view.h / total).max(24.0).min(view.h);
+            let y = TOP + self.scroll / (total - view.h) * (view.h - height);
+            let thumb = RectF { y, h: height, ..track };
+            p.round_rect(thumb, 3.0, faint(0x70));
+            hits.push((RectF { x: track.x - 4.0, w: 14.0, ..thumb }, Hit::Scrollbar(track)));
+        }
+        let status = self.status.as_deref().unwrap_or_else(|| tr("Changes apply immediately"));
+        p.text(status, RectF { x, y: area.h - FOOT + 4.0, w: w - 85.0, h: 24.0 }, &TextStyle { size: 12.0, color: faint(0xB0), ..TextStyle::default() });
+        let retry = widgets::button(p, &self.ptr, x + w - 78.0, area.h - FOOT, tr("Refresh"));
+        hits.push((retry, Hit::Retry));
     }
 
     /// The island as it will look: closed and open, in the current theme.
@@ -866,10 +1267,10 @@ impl View {
         }
     }
 
-    fn draw_row(&self, p: &mut Painter, r: RectF, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_row(&self, p: &mut Painter, r: RectF, page: usize, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
         // A switch's whole card is pressed to flip it, so the whole card lights up.
         let look = if row.control.flips() { self.ptr.look(r) } else { Look::Idle };
-        self.draw_label(p, r, row);
+        if !matches!(row.control, Control::Remote(_) | Control::Fixed(_)) { self.draw_label(p, r, row); }
         let cy = r.y + r.h / 2.0;
         let right = r.x + r.w - INSET;
         match &row.control {
@@ -893,7 +1294,8 @@ impl View {
                 let segs = widgets::segments(p, &self.ptr, x, cy, &names, chosen);
                 hits.extend(segs.into_iter().zip(options.iter()).map(|(s, (v, _))| (s, Hit::Choice(table, key, v))));
             }
-            Control::Slider { .. } => self.draw_slider(p, right, cy, i, row, hits),
+            Control::Slider { .. } => self.draw_slider(p, right, cy, page, i, row, hits),
+            Control::Fixed(_) | Control::Remote(_) => self.draw_extended(p, r, page, i, row, hits),
             Control::Themes => self.draw_themes(p, r, hits),
             Control::Muted => {
                 let hint = tr("None. Use the bell-off button on a notification to mute its app.");
@@ -930,18 +1332,18 @@ impl View {
         let has_desc = !row.desc.is_empty();
         let top = if row.control.is_block() || has_desc { r.y + 12.0 } else { r.y + (r.h - 20.0) / 2.0 };
         let label = TextStyle { size: 14.0, color: WHITE, ..TextStyle::default() };
-        p.text(tr(row.label), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
+        p.text(tr(row.label.as_ref()), RectF { x: r.x + INSET, y: top, w, h: 20.0 }, &label);
         if has_desc {
             let d = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
-            p.text(tr(row.desc), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
+            p.text(tr(row.desc.as_ref()), RectF { x: r.x + INSET, y: top + 21.0, w, h: 18.0 }, &d);
         }
     }
 
-    fn draw_slider(&self, p: &mut Painter, right: f32, cy: f32, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
+    fn draw_slider(&self, p: &mut Painter, right: f32, cy: f32, page: usize, i: usize, row: &Row, hits: &mut Vec<(RectF, Hit)>) {
         let Control::Slider { min, max, step, unit, get, .. } = &row.control else { return };
-        let dragged = matches!(self.drag, Some((di, _, _)) if di == i);
+        let dragged = matches!(self.drag, Some((dp, di, _, _)) if dp == page && di == i);
         let v = match self.drag {
-            Some((di, _, dv)) if di == i => dv,
+            Some((dp, di, _, dv)) if dp == page && di == i => dv,
             _ => get(&self.cfg),
         };
         let track = RectF { x: right - SLIDER_W, y: cy - 10.0, w: SLIDER_W, h: 20.0 };
@@ -950,7 +1352,7 @@ impl View {
         widgets::slider(p, track, (v - min) / (max - min), look);
         let st = TextStyle { size: 12.0, color: faint(0xC8), align: Align::Right, mono: true, ..TextStyle::default() };
         p.text(&format!("{}{unit}", slider_toml(v, *step)), RectF { x: track.x - VALUE_W, y: cy - 9.0, w: VALUE_W - 16.0, h: 18.0 }, &st);
-        hits.push((hit, Hit::Slider(i, track)));
+        hits.push((hit, Hit::Slider(page, i, track)));
     }
 
     fn draw_themes(&self, p: &mut Painter, r: RectF, hits: &mut Vec<(RectF, Hit)>) {
@@ -1020,8 +1422,84 @@ impl View {
         }
     }
 
-    fn slider_of(&self, i: usize) -> Option<(&'static str, &'static str, f32, f32, f32)> {
-        match self.pages[self.page].rows.get(i)?.control {
+    fn draw_extended(&self, p: &mut Painter, r: RectF, page: usize, row: usize, item: &Row, hits: &mut Vec<(RectF, Hit)>) {
+        let inner = RectF { x: r.x + INSET, y: r.y + 10.0, w: r.w - INSET * 2.0, h: 22.0 };
+        p.text(tr(item.label.as_ref()), inner, &TextStyle { size: 14.0, weight: 600, ..TextStyle::default() });
+        p.text(tr(item.desc.as_ref()), RectF { y: r.y + 34.0, h: 18.0, ..inner }, &TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() });
+        let y = r.y + 66.0;
+        match &item.control {
+            Control::Fixed(keys) => {
+                p.text(&format!("{} · {}", keys, tr("Fixed shortcut")), RectF { y, h: 28.0, ..inner }, &TextStyle { size: 13.0, color: faint(0xC8), ..TextStyle::default() });
+            }
+            Control::Remote(setting) => {
+                if setting.kind == Kind::Toggle {
+                    let on = setting.value.as_bool().unwrap_or(false);
+                    widgets::switch_at(p, inner.x + 50.0, y + 15.0, if on { 1.0 } else { 0.0 }, self.ptr.look(r));
+                    if setting.enabled { hits.push((RectF { x: inner.x, y, w: 60.0, h: 32.0 }, Hit::Remote(setting.id.clone(), json!(!on)))); }
+                } else if setting.kind == Kind::Info {
+                    p.text(&setting.text(), RectF { y, h: 30.0, ..inner }, &TextStyle { size: 13.0, color: faint(0xB0), ..TextStyle::default() });
+                } else {
+                    let text = if setting.kind == Kind::Action { tr("Open").to_owned() }
+                        else if setting.kind == Kind::Choice { setting.options.iter().find(|(_, v)| *v == setting.value).map(|(label, _)| label.clone()).unwrap_or_else(|| setting.text()) }
+                        else { let text = setting.text(); if text.is_empty() { tr("Edit").to_owned() } else { text.chars().take(if setting.kind == Kind::Hotkey { 22 } else { 32 }).collect() } };
+                    let button = widgets::button(p, &self.ptr, inner.x, y, &text);
+                    if setting.enabled {
+                        hits.push((button, if setting.kind == Kind::Action { Hit::Remote(setting.id.clone(), Value::Null) } else { Hit::Edit(page, row) }));
+                    }
+                    if setting.kind == Kind::Hotkey {
+                        let off = widgets::button(p, &self.ptr, button.x + button.w + 10.0, y, tr("Off"));
+                        if setting.enabled { hits.push((off, Hit::Remote(setting.id.clone(), json!("off")))); }
+                        if let Some(default) = &setting.default {
+                            let reset = widgets::button(p, &self.ptr, off.x + off.w + 10.0, y, tr("Restore default"));
+                            if setting.enabled { hits.push((reset, Hit::Remote(setting.id.clone(), default.clone()))); }
+                        }
+                    }
+                }
+                if !setting.enabled { p.text(tr("Unavailable"), RectF { y, h: 30.0, x: inner.x + 170.0, w: inner.w - 170.0 }, &TextStyle { size: 12.0, color: faint(0x80), ..TextStyle::default() }); }
+            }
+            _ => {}
+        }
+    }
+
+    fn editor_rect(&self) -> RectF {
+        let count = self.editor.as_ref().map_or(0, |e| e.options.len());
+        let height = if count > 0 { 108.0 + count as f32 * 38.0 } else { 235.0 };
+        RectF { x: SIDEBAR_W + 20.0, y: 100.0, w: (self.size.0 - SIDEBAR_W - 40.0).max(300.0), h: height.min(self.size.1 - 120.0) }
+    }
+
+    fn draw_editor(&self, p: &mut Painter, hits: &mut Vec<(RectF, Hit)>) {
+        let Some(editor) = &self.editor else { return };
+        hits.clear();
+        p.round_rect(RectF { x: 0.0, y: 0.0, w: self.size.0, h: self.size.1 }, 0.0, Rgba(0, 0, 0, 180));
+        let r = self.editor_rect();
+        p.round_rect(r, R_CARD, SOLID);
+        p.round_rect_stroke(r, R_CARD, 1.0, faint(0x40));
+        let inner = RectF { x: r.x + 24.0, y: r.y + 20.0, w: r.w - 48.0, h: 30.0 };
+        p.text(&editor.title, inner, &TextStyle { size: 19.0, weight: 600, ..TextStyle::default() });
+        if editor.hotkey {
+            p.text(&editor.value, RectF { y: r.y + 72.0, h: 32.0, ..inner }, &TextStyle { size: 20.0, ..TextStyle::default() });
+            p.text(if editor.ready { tr("Press a shortcut, then save. Esc cancels.") } else { tr("Working on it…") }, RectF { y: r.y + 114.0, h: 24.0, ..inner }, &TextStyle { size: 12.0, color: faint(0xB0), ..TextStyle::default() });
+        }
+        if editor.options.is_empty() {
+            if let Some(error) = &editor.error {
+                p.text(error, RectF { y: r.y + 145.0, h: 26.0, ..inner }, &TextStyle { size: 12.0, color: Rgba(255, 160, 140, 255), ..TextStyle::default() });
+            }
+            let save = widgets::button(p, &self.ptr, inner.x, r.y + r.h - 48.0, tr("Save"));
+            if editor.ready && !editor.saving { hits.push((save, Hit::SaveEdit)); }
+        } else {
+            for (i, (label, value)) in editor.options.iter().skip(editor.option_scroll).enumerate() {
+                let y = r.y + 62.0 + i as f32 * 38.0;
+                if y + 32.0 > r.y + r.h - 42.0 { break; }
+                let button = widgets::button(p, &self.ptr, inner.x, y, label);
+                hits.push((button, Hit::EditOption(value.clone())));
+            }
+        }
+        let cancel = widgets::button(p, &self.ptr, r.x + r.w - 110.0, r.y + r.h - 48.0, tr("Cancel"));
+        hits.push((cancel, Hit::CancelEdit));
+    }
+
+    fn slider_of(&self, page: usize, i: usize) -> Option<(&'static str, &'static str, f32, f32, f32)> {
+        match self.pages.get(page)?.rows.get(i)?.control {
             Control::Slider { table, key, min, max, step, .. } => Some((table, key, min, max, step)),
             _ => None,
         }
@@ -1070,11 +1548,11 @@ fn draw_brand(p: &mut Painter) {
 }
 
 /// The page's title, large as Windows' Settings has it, with its one line under it.
-fn draw_head(p: &mut Painter, page: &Page, x: f32, w: f32) {
+fn draw_head_at(p: &mut Painter, page: &Page, x: f32, y: f32, w: f32) {
     let title = TextStyle { size: 28.0, weight: 600, color: WHITE, ..TextStyle::default() };
-    p.text(tr(page.title), RectF { x, y: TITLE_Y, w, h: 38.0 }, &title);
+    p.text(tr(page.title), RectF { x, y: y + 2.0, w, h: 38.0 }, &title);
     let sub = TextStyle { size: 13.0, color: faint(0xA8), ..TextStyle::default() };
-    p.text(tr(page.subtitle), RectF { x, y: SUBTITLE_Y, w, h: 20.0 }, &sub);
+    p.text(tr(page.subtitle), RectF { x, y: y + 43.0, w, h: 20.0 }, &sub);
 }
 
 /// Between two settings' cards in a group.
@@ -1124,6 +1602,7 @@ fn themes_in_row(w: f32) -> usize {
 
 fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
     match r.control {
+        Control::Remote(_) | Control::Fixed(_) => 112.0,
         Control::Themes => 66.0 + cfg.themes.len().div_ceil(themes_in_row(w)) as f32 * SWATCH_STEP,
         Control::AiAssistants => apps::assistants_height(cfg, w),
         Control::AiAdd => apps::add_height(cfg, w),
@@ -1267,10 +1746,98 @@ mod tests {
     const W: f32 = START_W;
     const H: f32 = START_H - 32.0;
 
+    #[test]
+    fn native_search_input_filters_unicode_without_showing_a_window() {
+        let _queue = crate::ui_thread().unwrap();
+        let device = RenderDevice::new().unwrap();
+        create(&device, false).unwrap();
+        let hwnd = HWND(OPEN.get() as *mut _);
+        let search = state(hwnd).unwrap().search;
+        unsafe {
+            SetWindowTextW(search, &HSTRING::from("热键")).unwrap();
+            SendMessageW(hwnd, WM_FILTER, None, None);
+        }
+        let win = state(hwnd).unwrap();
+        assert_eq!(win.view.query, "热键");
+        let sections = win.view.sections().0;
+        assert_eq!(sections.len(), 1);
+        assert_eq!(win.view.pages[sections[0].page].title, "Keyboard shortcuts");
+        win.clear_search();
+        assert_eq!(input_text(search), "");
+        assert!(win.view.sections().0.len() > 1);
+        unsafe { DestroyWindow(hwnd).unwrap(); }
+        assert_eq!(OPEN.get(), 0);
+    }
+
+    #[test]
+    fn searching_filters_the_document_and_clearing_restores_the_position() {
+        let mut v = view("Taskbar", Pointer::default());
+        let before = v.scroll;
+        v.set_query("opacity".into());
+        let (sections, _) = v.sections();
+        assert_eq!(sections.len(), 1);
+        assert_eq!(v.pages[sections[0].page].title, "Appearance");
+        assert_eq!(sections[0].rows.len(), 1);
+        v.set_query("no such setting 93847".into());
+        assert!(v.sections().0.is_empty());
+        v.set_query(String::new());
+        assert_eq!(v.scroll, before);
+    }
+
+    #[test]
+    fn category_search_keeps_all_its_controls_and_slider_identity() {
+        let mut v = view("General", Pointer::default());
+        let page = v.pages.iter().position(|p| p.title == "Taskbar").unwrap();
+        let row = v.pages[page].rows.iter().position(|r| matches!(r.control, Control::Slider { key: "height", .. })).unwrap();
+        v.set_query("Taskbar".into());
+        let layout = v.sections().0.into_iter().find(|s| s.page == page).unwrap();
+        assert_eq!(layout.rows.len(), v.pages[page].rows.len());
+        assert_eq!(v.slider_of(page, row).unwrap().1, "height");
+        v.set_query("opacity".into());
+        assert_eq!(v.slider_of(page, row).unwrap().1, "height");
+    }
+
+    #[test]
+    fn scrolling_tracks_categories_and_clips_controls_below_the_header() {
+        let mut v = view("General", Pointer::default());
+        let section = v.sections().0.into_iter().find(|s| v.pages[s.page].title == "Appearance").unwrap();
+        v.scroll = section.y + 8.0;
+        v.clamp_scroll();
+        assert_eq!(v.pages[v.page].title, "Appearance");
+        let hits = drawn("settings-scroll-clipped", &v);
+        for (r, hit) in hits {
+            if matches!(hit, Hit::Slider(..) | Hit::Toggle(..) | Hit::Choice(..) | Hit::Theme(..)) {
+                assert!(r.y >= TOP && r.y + r.h <= H - FOOT, "{hit:?}: {r:?}");
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "pictures to look at"]
+    fn picture_settings_unified() {
+        let mut v = view("Keyboard shortcuts", Pointer::default());
+        let response = Response { rows: vec![super::super::protocol::Setting {
+            id: "hotkey.launcher".into(), section: "Keyboard shortcuts".into(), title: "Launcher".into(),
+            description: "Global".into(), keywords: "启动器 快捷键".into(), kind: Kind::Hotkey,
+            value: json!("Ctrl+Alt+Shift+F12"), options: vec![], default: Some(json!("Alt+Space")), enabled: true,
+        }], ..Response::default() };
+        apply_remote(&mut v.pages, &response);
+        v.set_query("shortcut".into());
+        v.clamp_scroll();
+        drawn("settings-shortcuts", &v);
+        v.set_query("Ctrl+Alt+Shift+F12".into());
+        v.clamp_scroll();
+        drawn("settings-search-binding", &v);
+        v.size = (MIN_W, MIN_H - 32.0);
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("settings-search-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| v.draw(p, true, &mut hits));
+    }
+
     fn view(title: &str, ptr: Pointer) -> View {
         let pages = pages();
         let page = pages.iter().position(|p| p.title == title).expect("page");
-        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None };
+        let mut v = View { pages, page, cfg: Config::default(), scroll: 0.0, query: String::new(), before_search: 0.0, nav_scroll: 0.0, editor: None, status: None, remote_busy: false, pending_section: None, drag: None, provider: 0, apps_said: None, ptr, size: (W, H), flip: None };
+        v.jump(page);
         v.clamp_scroll();
         v
     }
@@ -1284,9 +1851,9 @@ mod tests {
     #[test]
     fn support_sits_at_the_sidebar_foot_only_when_it_fits_under_the_pages() {
         let n = pages().len();
-        let r = support_spot(H, n).expect("room at the first size");
+        let r = support_spot(800.0, n).expect("room in a tall window");
         assert!(r.y >= NAV_TOP + n as f32 * NAV_STEP, "under the last page");
-        assert!(r.y + r.h <= H, "inside the window");
+        assert!(r.y + r.h <= 800.0, "inside the window");
         assert_eq!(support_spot(NAV_TOP + n as f32 * NAV_STEP, n), None, "no room, no link");
     }
 
@@ -1396,4 +1963,11 @@ mod tests {
         assert_eq!(under(&hits, Some((10.0, 50.0))), None);
         assert_eq!(under(&hits, None), None);
     }
+}
+
+/// Visible hit regions must never extend underneath the fixed header or footer.
+fn clipped(r: RectF, clip: RectF) -> RectF {
+    let x = r.x.max(clip.x);
+    let y = r.y.max(clip.y);
+    RectF { x, y, w: ((r.x + r.w).min(clip.x + clip.w) - x).max(0.0), h: ((r.y + r.h).min(clip.y + clip.h) - y).max(0.0) }
 }

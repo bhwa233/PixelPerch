@@ -17,14 +17,14 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, HWND_TOPMOST, KillTimer, PostMessageW, RegisterWindowMessageW, SW_HIDE, SW_SHOWNOACTIVATE,
     SPI_SETDESKWALLPAPER, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_SETTINGCHANGE, WM_LBUTTONDOWN,
     WM_LBUTTONUP,
-    DefWindowProcW, WM_CHAR, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_CLOSE, WM_HOTKEY, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
+    DefWindowProcW, WM_CHAR, WM_IME_COMPOSITION, WM_IME_ENDCOMPOSITION, WM_IME_SETCONTEXT, WM_IME_STARTCOMPOSITION, WM_CLOSE, WM_KEYDOWN, WM_MOUSEMOVE, WM_SYSCHAR, WM_SYSKEYUP, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_RBUTTONUP, WM_TIMER,
 };
 use windows::core::{HSTRING, Result, w};
 
 use crate::i18n::{tr, trf};
 use crate::config::{self, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
-    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_PICKER, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
+    AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
 };
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
@@ -42,14 +42,13 @@ use crate::companion::{Companion, CompanionCmd};
 use crate::render::device::RenderDevice;
 use crate::render::island::IslandVisual;
 use crate::taskbar::{self, clock};
-use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
+use crate::tools::{self, News};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
 use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
-use crate::window::hotkeys::{Hotkeys, JOBS, Job, Refused};
 use crate::window::{foreground, overlay};
 
 /// How strong the highlight under the pointer is (alpha of the text colour).
@@ -85,8 +84,6 @@ const SETTLE_MS: u32 = 400;
 const TIMER_RECHECK: usize = 12;
 const RECHECK_MS: u32 = 500;
 const RECHECK_LOOKS: u32 = 6;
-/// Asks again for keys another program had.
-const TIMER_KEYS: usize = 10;
 /// A second look at the work area: Windows can finish moving it a little later.
 const TIMER_AREA: usize = 13;
 /// Windows has changed its colours: a look at the accent once they have settled.
@@ -221,12 +218,7 @@ pub struct App {
     /// The first brightness broadcast after registering is the current value.
     brightness_primed: bool,
     caps_registered: bool,
-    hotkeys: Hotkeys,
-    refused: Refused,
     preview: Option<Preview>,
-    picker: Option<Picker>,
-    /// The screenshot waiting for the island to close is of the whole screen.
-    shot_whole: bool,
     /// The wallpaper section a new picture comes from every day.
     daily_from: Option<crate::wallpaper::sources::Section>,
     /// The calendar was opened for want of music, not picked.
@@ -515,11 +507,7 @@ impl App {
             brightness: None,
             brightness_primed: false,
             caps_registered: false,
-            hotkeys: Hotkeys::default(),
-            refused: Refused::default(),
             preview: None,
-            picker: None,
-            shot_whole: false,
             daily_from: None,
             stood_in: false,
             tray,
@@ -606,80 +594,10 @@ impl App {
         self.update_volume_keys();
         self.update_daily();
         update::sync(self.cfg.current.general.updates, &self.tx);
-        self.update_hotkeys();
         if !self.cfg.current.preview.enabled {
             self.preview = None;
         } else if self.preview.is_none() {
             self.preview = Some(Preview::start(self.tx.clone(), TIMER_PREVIEW));
-        }
-    }
-
-    /// Asks Windows for the keys in the settings.
-    fn update_hotkeys(&mut self) {
-        let hwnd = self.hwnd();
-        let mut refused = Vec::new();
-        for job in JOBS {
-            let has = |id| self.panels.iter().any(|p| p.id() == id);
-            let key = match job {
-                Job::Search => Default::default(),
-                Job::Screenshot if has(PanelId::Tools) => self.cfg.current.screenshots.key,
-                _ => Default::default(),
-            };
-            if !self.hotkeys.set(hwnd, job, key) {
-                refused.push(key);
-            }
-        }
-        for key in self.refused.note(&refused) {
-            self.push_popup(PopupKind::Error(trf("{} is taken by another app. Pick other keys in Settings, Tabs.", &[&key])));
-        }
-        unsafe {
-            match self.refused.wait() {
-                Some(ms) => {
-                    SetTimer(Some(hwnd), TIMER_KEYS, ms, None);
-                }
-                None => {
-                    let _ = KillTimer(Some(hwnd), TIMER_KEYS);
-                }
-            }
-        }
-    }
-
-    /// The search key forwards to the spark-ui launcher when invoked.
-    fn toggle_search(&mut self) {
-        self.companion.send(CompanionCmd::OpenLauncher);
-    }
-
-    /// The screenshot key, or the Tools tab once the island has closed.
-    fn take_shot(&mut self, whole: bool) {
-        if !whole && self.companion.available() {
-            self.companion.send(CompanionCmd::StartCapture);
-            return;
-        }
-        // Pressed again: never mind.
-        if self.picker.take().is_some() {
-            return;
-        }
-        let at = if whole { self.monitor.rect } else { capture::whole() };
-        let grabbed = capture::grab(at).and_then(|shot| {
-            if whole {
-                capture::save(shot, self.tx.clone());
-            } else {
-                self.picker = Some(Picker::open(shot, self.hwnd(), &self.dev, &self.text, self.cfg.current.active_theme())?);
-            }
-            Ok(())
-        });
-        if let Err(e) = grabbed {
-            log::debug(&format!("screenshot failed: {e}"));
-            self.note(tools::panel::GLYPH_TROUBLE, tr("No screenshot"), tr("Windows didn't allow it just now"));
-        }
-    }
-
-    fn on_picker(&mut self, s: picker::Signal, lparam: LPARAM) {
-        let Some(p) = &mut self.picker else { return };
-        let Some(end) = p.on_signal(s, lparam, &self.dev, &self.text, self.cfg.current.active_theme()) else { return };
-        self.picker = None;
-        if let Picked::Part(shot) = end {
-            capture::save(shot, self.tx.clone());
         }
     }
 
@@ -698,18 +616,7 @@ impl App {
                     self.held_until = Some(Self::now_ms() + DOCK_HOLD_MS);
                 }
             }
-            News::Shot(Ok(s)) => {
-                use crate::shell_util::clip::{Payload, write};
-                let copied = self.cfg.current.screenshots.copy
-                    && write(self.hwnd(), Payload::Image { png: &s.png, dib: &s.dib }).inspect_err(|e| log::debug(&format!("screenshot copy failed: {e}"))).is_ok();
-                let detail = if copied { tr("Copied, and kept in the Tools tab") } else { tr("Kept in the Tools tab") };
-                self.note(tools::panel::GLYPH_SHOT, tr("Screenshot taken"), detail);
-            }
-            News::Shot(Err(e)) => {
-                log::debug(&format!("screenshot not kept: {e}"));
-                self.note(tools::panel::GLYPH_TROUBLE, tr("No screenshot"), tr("It couldn't be saved"));
-            }
-            News::Shots(_) | News::Progress { .. } | News::Converted { .. } => {}
+            News::Progress { .. } | News::Converted { .. } => {}
         }
     }
 
@@ -1455,9 +1362,12 @@ impl App {
                 self.on_shelf(&n);
                 self.route_to_panels(&AppEvent::Shelf(n));
             }
-            AppEvent::Screenshot { whole } => {
+            AppEvent::ScreenshotHistory => {
                 self.collapse();
-                self.shot_whole = whole;
+                self.companion.send(CompanionCmd::OpenScreenshots);
+            }
+            AppEvent::Screenshot => {
+                self.collapse();
                 unsafe {
                     SetTimer(Some(self.hwnd()), TIMER_SHOT, SHOT_WAIT_MS, None);
                 }
@@ -1751,7 +1661,7 @@ impl App {
             self.follow_cursor();
             return;
         }
-        if self.dragging.is_some() || self.bar_drag.is_some() || self.tab_drag.is_some() || self.pressed_in || self.picker.is_some() {
+        if self.dragging.is_some() || self.bar_drag.is_some() || self.tab_drag.is_some() || self.pressed_in {
             return;
         }
         let inside = self.hot_zone().contains(pt.x, pt.y);
@@ -1960,8 +1870,9 @@ impl App {
             }
             WM_APP_SHOW => {
                 self.set_paused(false);
-                if wparam.0 == 1 {
+                if wparam.0 != 0 {
                     self.open_settings();
+                    if wparam.0 == 2 { crate::settings::window::open_section(&self.dev, "Cloud sync"); }
                 }
                 Some(LRESULT(0))
             }
@@ -2124,39 +2035,21 @@ impl App {
                 }
                 Some(LRESULT(0))
             }
-            WM_APP_PICKER => {
-                if let Some(s) = picker::Signal::from_id(wparam.0) {
-                    self.on_picker(s, lparam);
-                }
-                Some(LRESULT(0))
-            }
             WM_CLOSE => {
                 // Alt+F4 while typing in the island.
                 self.collapse();
-                Some(LRESULT(0))
-            }
-            WM_TIMER if wparam.0 == TIMER_KEYS => {
-                self.update_hotkeys();
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_SHOT => {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_SHOT);
                 }
-                self.take_shot(self.shot_whole);
+                self.companion.send(CompanionCmd::StartCapture);
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_PREVIEW => {
                 if let Some(p) = &mut self.preview {
                     p.on_timer();
-                }
-                Some(LRESULT(0))
-            }
-            WM_HOTKEY => {
-                match Job::from_id(wparam.0) {
-                    Some(Job::Search) if self.picker.is_none() => self.toggle_search(),
-                    Some(Job::Screenshot) => self.take_shot(false),
-                    _ => {}
                 }
                 Some(LRESULT(0))
             }
@@ -2415,7 +2308,6 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_DISPLAYCHANGE | WM_DPICHANGED => {
-                self.picker = None;
                 self.refresh_monitor();
                 self.on_foreground();
                 taskbar::on_displays_changed();

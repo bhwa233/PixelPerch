@@ -20,7 +20,6 @@ Airplane mode	Modo avión
 All apps	Todas las aplicaciones
 All day	Todo el día
 Allow it in Windows Settings › Privacy & security › Notifications	Permítelo en Configuración de Windows › Privacidad y seguridad › Notificaciones
-Alt+Space	Alt+Espacio
 Always	Siempre
 Animation speed	Velocidad de animación
 Anime	Anime
@@ -28,7 +27,6 @@ App	Aplicación
 Appearance	Apariencia
 Apps listed in the Task Manager tab	Aplicaciones de la pestaña Administrador de tareas
 Apps on each screen	Aplicaciones en cada pantalla
-Area	Área
 Auto	Automático
 Auto-hide	Ocultar automáticamente
 Battery opens	La batería abre
@@ -81,9 +79,7 @@ Connected, secured	Conectado, segura
 Convert	Convertir
 Convert files	Convertir archivos
 Converted	Convertido
-Copied, and kept in the Tools tab	Copiado y guardado en la pestaña Herramientas
 Copy	Copiar
-Copy screenshots	Copiar capturas
 Copy the ICS link, then press Paste link.	Copia el vínculo ICS y pulsa Pegar vínculo.
 Copy the link, then press Paste link.	Copia el vínculo y pulsa Pegar vínculo.
 Copy “Secret address in iCal format”, then press Paste link.	Copia “Dirección secreta en formato iCal” y pulsa Pegar vínculo.
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	No se pudo gu
 Couldn't save the picture	No se pudo guardar la imagen
 Couldn't save the picture: {}	No se pudo guardar la imagen: {}
 Counts an app's new notifications on its icon	Muestra en el icono las notificaciones nuevas de cada aplicación
-Ctrl+Print Screen	Ctrl+Impr Pant
-Ctrl+Shift+S	Ctrl+Mayús+S
-Ctrl+Space	Ctrl+Espacio
 DISK	DISCO
 Daily	Diario
 Data & about	Datos e información
@@ -101,7 +94,6 @@ Data folder	Carpeta de datos
 Delete settings and history too	Eliminar también la configuración y el historial
 Disconnect	Desconectar
 Drag all	Arrastrar todo
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Arrastra sobre un área o haz clic en una ventana  ·  Entrar captura todo  ·  Esc
 Drive {}	Unidad {}
 Drives	Unidades
 Drizzle	Llovizna
@@ -183,7 +175,6 @@ Its settings and history are gone too.	Su configuración y su historial también
 Its settings are kept for the next time.	Su configuración se guarda para la próxima vez.
 Keep on the shelf	Dejar en el estante
 Keep pill	Mantener píldora
-Kept in the Tools tab	Guardado en la pestaña Herramientas
 Language	Idioma
 Last: {}	Última: {}
 Last: {} · {}	Última: {} · {}
@@ -246,7 +237,6 @@ No networks found	No se encontraron redes
 No output device	Ningún dispositivo de salida
 No paired devices	No hay dispositivos emparejados
 No place by that name	Ningún lugar con ese nombre
-No screenshot	Error de captura
 No sound device	Ningún dispositivo de sonido
 No wireless displays found	No se encontraron pantallas inalámbricas
 None. Use the bell-off button on a notification to mute its app.	Ninguna. Usa el botón de campana tachada de una notificación para silenciar su aplicación.
@@ -313,7 +303,6 @@ Pause notch	Pausar muesca
 Paused	En pausa
 Permission wasn't given	No se concedió el permiso
 Photos	Fotos
-Pick an area or a window, from any app	Elige un área o una ventana, desde cualquier aplicación
 Pin to taskbar	Anclar a la barra de tareas
 PixelPerch Settings	Configuración de PixelPerch
 PixelPerch Setup	Instalación de PixelPerch
@@ -354,8 +343,6 @@ Screen	Pantalla
 Screen time	Tiempo de pantalla
 Screens	Pantallas
 Screenshot	Captura de pantalla
-Screenshot key	Tecla de captura
-Screenshot taken	Captura realizada
 Search	Buscar
 Search on the dock	Búsqueda en el dock
 Second screen only	Solo segunda pantalla
@@ -417,7 +404,6 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	Ese 
 That picture couldn't be written	No se pudo escribir esa imagen
 That time is over	Esa hora ya pasó
 The dock sits in the middle of this edge	El dock se sitúa en el centro de este borde
-The last ones show here	Aquí verás tus capturas recientes
 The link didn't answer: check the internet connection, or copy it again.	El vínculo no respondió: comprueba la conexión a Internet o vuelve a copiarlo.
 The notch already shows the time when nothing is playing	La muesca ya muestra la hora cuando no suena nada
 The picture service didn't answer	El servicio de imágenes no respondió
@@ -492,7 +478,6 @@ When nothing is playing	Cuando no suena nada
 Where PixelPerch goes	Dónde se instala PixelPerch
 Where things are kept, and the version	Dónde se guardan las cosas y la versión
 Which monitor shows the island	Qué monitor muestra la isla
-Which tabs the open island has, and their keys	Qué pestañas tiene la isla abierta y sus teclas
 While something plays	Mientras suena algo
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi está desactivado
@@ -506,7 +491,6 @@ Windows can't read that picture	Windows no puede leer esa imagen
 Windows couldn't join {}	Windows no pudo conectarse a {}
 Windows couldn't list Wi-Fi networks	Windows no pudo mostrar las redes Wi-Fi
 Windows couldn't switch the display mode	Windows no pudo cambiar el modo de pantalla
-Windows didn't allow it just now	Windows no lo permitió ahora
 Windows didn't change the mobile hotspot	Windows no cambió el punto de acceso móvil
 Windows didn't take the certificate	Windows no aceptó el certificado
 Windows didn't take the picture	Windows no aceptó la imagen
@@ -547,7 +531,6 @@ under 1 min	menos de 1 min
 {} h {} min	{} h {} min
 {} is out of range	{} está fuera de alcance
 {} is ready	{} está listo
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} lo usa otra aplicación. Elige otras teclas en Configuración, Pestañas.
 {} min	{} min
 {} more, scroll here	{} más, desplázate aquí
 {} on the shelf	{} en el estante
@@ -607,7 +590,6 @@ Desktop PCs only	Solo PC de escritorio
 Find an app	Buscar una app
 No app matches	Ninguna app coincide
 None. Use the button on a clipboard item to skip its app.	Ninguna. Para excluir una app, usa el botón de uno de sus elementos en el portapapeles.
-Ready to paste; each one is saved in your Screenshots folder too	Listas para pegar; cada una se guarda también en tu carpeta Capturas de pantalla
 Without it, right-click the island for Settings and Quit	Sin él, haz clic derecho en la isla para Configuración y Salir
 AI apps on this PC, a website, or any program	Apps de IA en este PC, un sitio web o cualquier programa
 Add a task, e.g. Pay rent friday	Añade una tarea, p. ej. Pagar el alquiler 18:00
@@ -645,3 +627,33 @@ Frequent	Frecuentes
 Pinned	Anclados
 Tray icons	Iconos de bandeja
 Hidden	Oculta
+Add a task or reminder	Añadir tarea o recordatorio
+All shortcuts, their scope and bindings	Todos los atajos, su alcance y sus teclas
+Changes apply immediately	Los cambios se aplican al instante
+Clear search	Borrar búsqueda
+Cloud sync	Sincronización en la nube
+Companion features	Funciones adicionales
+Companion settings unavailable. Start or update the companion, then refresh.	Ajustes adicionales no disponibles. Inicia o actualiza el componente y vuelve a cargar.
+Dictionary	Diccionario y extracción de texto
+Dock apps	Aplicaciones del dock
+Edit	Editar
+Explorer and desktop · Space toggles preview; Esc closes it	Explorador y escritorio · Espacio alterna la vista previa, Esc la cierra
+Finish editing the weather location	Terminar de editar la ubicación del tiempo
+Fixed shortcut	Atajo fijo
+Global · when the dock is enabled; Shift opens a new window	Global · con el dock activo; Mayús abre otra ventana
+Keyboard shortcuts	Atajos de teclado
+Launcher	Lanzador
+No matching settings	No hay ajustes coincidentes
+Press a shortcut, then save. Esc cancels.	Pulsa el atajo y guarda. Esc cancela.
+Refresh	Actualizar
+Restore default	Restaurar predeterminado
+Save	Guardar
+Search settings	Buscar ajustes
+Select all text	Seleccionar todo el texto
+Settings · focus search; Esc clears the filter	Ajustes · enfocar búsqueda; Esc borra el filtro
+Tasks and Calendar · while editing the input	Tareas y Calendario · al editar la entrada
+Text inputs · fixed editing shortcut	Campos de texto · atajo de edición fijo
+Unavailable	No disponible
+Which tabs the open island has	Pestañas que muestra la isla abierta
+Widgets · Enter saves; Esc cancels	Widgets · Intro guarda, Esc cancela
+Screenshot history	Historial de capturas

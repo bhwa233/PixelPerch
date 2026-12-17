@@ -2,12 +2,13 @@
 //! key. Pure data plus the small maths the window needs.
 
 use std::ops::Range;
+use std::borrow::Cow;
+use super::protocol::{Setting, Response};
 
 use crate::config::{Backdrop, Rgba, BarApps, BatteryOpens, QuickButton, StartLogo, BarEdge, BarHide, BarMonitors, BarShape, BarSpeed, BarWidth, Config, Dodge, FollowMode, Idle, PANELS, Shape, SortBy, with_panel};
 use crate::i18n::Lang;
 use crate::layout::{OPEN_WIDTH_MIN, SLIM_H_MAX, SLIM_H_MIN};
 use crate::panels::PanelId;
-use crate::window::hotkeys::Hotkey;
 
 /// What to say about a tab besides its name.
 fn panel_words(id: PanelId) -> &'static str {
@@ -17,15 +18,9 @@ fn panel_words(id: PanelId) -> &'static str {
     }
 }
 
-const SEARCH_KEYS: &[(&str, &str)] = &[("alt+space", k!("Alt+Space")), ("ctrl+space", k!("Ctrl+Space")), ("off", k!("Off"))];
-const SHOT_KEYS: &[(&str, &str)] = &[("ctrl+printscreen", k!("Ctrl+Print Screen")), ("ctrl+shift+s", k!("Ctrl+Shift+S")), ("off", k!("Off"))];
-
-/// Which of `options` is in use; none when config.toml has other keys.
-fn chosen_key(options: &'static [(&'static str, &'static str)], key: Hotkey) -> &'static str {
-    options.iter().find(|(v, _)| key.is(v)).map_or("", |(v, _)| v)
-}
-
 pub enum Control {
+    Remote(Setting),
+    Fixed(&'static str),
     Toggle { table: &'static str, key: &'static str, get: fn(&Config) -> bool },
     Choice { table: &'static str, key: &'static str, options: &'static [(&'static str, &'static str)], get: fn(&Config) -> &'static str },
     Slider { table: &'static str, key: &'static str, min: f32, max: f32, step: f32, unit: &'static str, get: fn(&Config) -> f32 },
@@ -54,8 +49,8 @@ pub enum Control {
 }
 
 pub struct Row {
-    pub label: &'static str,
-    pub desc: &'static str,
+    pub label: Cow<'static, str>,
+    pub desc: Cow<'static, str>,
     pub control: Control,
     /// Starts a new card, apart from the rows above.
     pub apart: bool,
@@ -103,7 +98,7 @@ pub struct Page {
 }
 
 fn row(label: &'static str, desc: &'static str, control: Control) -> Row {
-    Row { label, desc, control, apart: false }
+    Row { label: label.into(), desc: desc.into(), control, apart: false }
 }
 
 /// Which rows share a card: a block control has one to itself, the tabs
@@ -447,23 +442,12 @@ pub fn pages() -> Vec<Page> {
         Page {
             title: k!("Tabs"),
             glyph: '\u{E8A9}',
-            subtitle: k!("Which tabs the open island has, and their keys"),
+            subtitle: k!("Which tabs the open island has"),
             colour: Rgba(0x13, 0xAF, 0xA8, 0xFF),
             rows: PANELS
                 .iter()
                 .filter_map(|name| PanelId::from_config_name(name).map(|id| row(id.title(), panel_words(id), Control::Panel(name))))
                 .chain([
-                    row(
-                        k!("Screenshot key"),
-                        k!("Pick an area or a window, from any app"),
-                        Control::Choice {
-                            table: "screenshots",
-                            key: "key",
-                            options: SHOT_KEYS,
-                            get: |c| chosen_key(SHOT_KEYS, c.screenshots.key),
-                        },
-                    ).apart(),
-                    row(k!("Copy screenshots"), k!("Ready to paste; each one is saved in your Screenshots folder too"), toggle("screenshots", "copy", |c| c.screenshots.copy)),
                     row(k!("Preview files with Space"), k!("In Explorer and on the desktop; arrow keys go on, Space or Esc closes"), toggle("preview", "enabled", |c| c.preview.enabled)).apart(),
                     row(k!("New wallpaper every day"), k!("From the section you switch \"Daily\" on for in the Wallpapers tab"), toggle("wallpapers", "daily", |c| c.wallpapers.daily)),
                     row(
@@ -489,6 +473,18 @@ pub fn pages() -> Vec<Page> {
                     ),
                 ])
                 .collect(),
+        },
+        Page {
+            title: k!("Keyboard shortcuts"), glyph: '\u{E765}',
+            subtitle: k!("All shortcuts, their scope and bindings"), colour: Rgba(0xD8, 0x9B, 0x43, 0xFF),
+            rows: vec![
+                row(k!("Dock apps"), k!("Global · when the dock is enabled; Shift opens a new window"), Control::Fixed("Win+1 … Win+9 / Win+Shift+1 … 9")),
+                row(k!("Preview files with Space"), k!("Explorer and desktop · Space toggles preview; Esc closes it"), Control::Fixed("Space / Esc")),
+                row(k!("Add a task or reminder"), k!("Tasks and Calendar · while editing the input"), Control::Fixed("Enter")),
+                row(k!("Finish editing the weather location"), k!("Widgets · Enter saves; Esc cancels"), Control::Fixed("Enter / Esc")),
+                row(k!("Select all text"), k!("Text inputs · fixed editing shortcut"), Control::Fixed("Ctrl+A")),
+                row(k!("Search settings"), k!("Settings · focus search; Esc clears the filter"), Control::Fixed("Ctrl+F / Esc")),
+            ],
         },
         Page {
             title: k!("AI"),
@@ -584,6 +580,22 @@ pub fn is_glass(b: Backdrop) -> bool {
 mod tests {
     use super::*;
     use crate::settings::edit::{set_value, toml_string};
+
+    #[test]
+    fn replacing_companion_settings_never_duplicates_or_replaces_native_rows() {
+        use super::super::protocol::Kind;
+        let mut pages = pages();
+        let native = pages.iter().find(|p| p.title == "General").unwrap().rows.len();
+        let response = Response { rows: vec![Setting {
+            id: "host.trigger".into(), section: "General".into(), title: "Cards".into(), description: "".into(), keywords: "cards".into(),
+            kind: Kind::Toggle, value: serde_json::json!(true), options: vec![], default: None, enabled: true,
+        }], ..Response::default() };
+        apply_remote(&mut pages, &response);
+        apply_remote(&mut pages, &response);
+        assert_eq!(pages.iter().find(|p| p.title == "General").unwrap().rows.len(), native + 1);
+        apply_remote(&mut pages, &Response::default());
+        assert_eq!(pages.iter().find(|p| p.title == "General").unwrap().rows.len(), native);
+    }
 
     #[test]
     fn every_row_writes_a_key_the_config_accepts() {
@@ -707,4 +719,53 @@ mod tests {
         assert_eq!(slider_value(2.0, 4.0, 12.0, 1.0), 12.0);
         assert_eq!(slider_toml(250.0, 50.0), "250");
     }
+}
+
+/// Replace only companion rows: native row identities and slider targets stay stable.
+pub fn apply_remote(pages: &mut Vec<Page>, response: &Response) {
+    for page in pages.iter_mut() {
+        page.rows.retain(|r| !matches!(r.control, Control::Remote(_)));
+    }
+    for setting in &response.rows {
+        let title = match setting.section.as_str() {
+            "General" => k!("General"), "Appearance" => k!("Appearance"),
+            "Tabs" => k!("Tabs"), "Keyboard shortcuts" => k!("Keyboard shortcuts"),
+            "Launcher" => k!("Launcher"), "Clipboard" => k!("Clipboard"),
+            "Notes" => k!("Notes"), "Dictionary" => k!("Dictionary"), "Cloud sync" => k!("Cloud sync"),
+            "Data & about" => k!("Data & about"), _ => k!("Companion features"),
+        };
+        let index = pages.iter().position(|p| p.title == title).unwrap_or_else(|| {
+            pages.push(Page { title, glyph: '\u{E713}', subtitle: "", colour: Rgba(0x13, 0xAF, 0xA8, 0xFF), rows: Vec::new() });
+            pages.len() - 1
+        });
+        pages[index].rows.push(Row { label: setting.title.clone().into(), desc: setting.description.clone().into(), control: Control::Remote(setting.clone()), apart: true });
+    }
+}
+
+/// Search translated and English names, options, aliases and the current binding.
+pub fn matching_rows(page: &Page, query: &str, _cfg: &Config) -> Vec<usize> {
+    use crate::i18n::tr;
+    let query = query.trim().to_lowercase();
+    let matches = |text: &str| text.to_lowercase().contains(&query);
+    let category = matches(page.title) || matches(tr(page.title));
+    page.rows.iter().enumerate().filter_map(|(i, row)| {
+        let mut text = format!("{} {} {} {}", row.label, row.desc, tr(row.label.as_ref()), tr(row.desc.as_ref()));
+        match &row.control {
+            Control::Choice { table, key, options, .. } => {
+                text.push_str(&format!(" {table} {key}"));
+                for (value, label) in *options { text.push_str(&format!(" {value} {label} {}", tr(label))); }
+            }
+            Control::Toggle { table, key, .. } | Control::Slider { table, key, .. } => text.push_str(&format!(" {table} {key}")),
+            Control::Fixed(keys) => text.push_str(&format!(" {keys} shortcut hotkey 热键 快捷键")),
+            Control::Remote(r) => {
+                text.push_str(&format!(" {} {} {}", r.id, r.keywords, r.text()));
+                if r.kind == super::protocol::Kind::Hotkey { text.push_str(" shortcut hotkey 热键 快捷键"); }
+                if r.id.contains("screenshot") { text.push_str(" capture 截屏 截图"); }
+                for (label, _) in &r.options { text.push_str(&format!(" {label}")); }
+            }
+            _ => {}
+        }
+        if page.title == "Taskbar" { text.push_str(" dock 程序坞"); }
+        (category || matches(&text)).then_some(i)
+    }).collect()
 }

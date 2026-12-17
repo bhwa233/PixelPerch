@@ -74,3 +74,6 @@ mod tests {
     }
 }
 pub mod picture;
+
+#[cfg(test)]
+pub mod test_pixels;

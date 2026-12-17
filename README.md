@@ -145,9 +145,17 @@ screens). That is in **Settings** too.
 | Key | What it does |
 |---|---|
 | Alt+Space | Search. Enter opens, Ctrl+Enter shows the file's folder, Esc closes |
-| Ctrl+Print Screen | Screenshot: drag over an area or click a window; Enter takes the whole screen, Esc nothing |
+| Alt+A | Start a Spark screenshot |
+| Ctrl+Alt+A | Open Spark screenshot history |
 | Space on a file in Explorer | Preview |
 | Win+1 to Win+9 | The dock's apps, while the dock is on |
+
+Settings is one searchable page: its left-hand categories jump to sections,
+and typing in the search box filters editable settings in place. Launcher,
+clipboard, notes, cloud sync and backup settings also live here when the
+companion is installed. **Keyboard shortcuts** brings global and app bindings
+together, with recording, disabling and restoring defaults, plus the fixed
+shortcuts used inside each feature.
 
 Search and screenshots can have other keys, or none, in Settings. Alt+Space
 normally opens a window's menu; that comes back when you pick another key.
@@ -298,7 +306,7 @@ the Store has a folder of its own, which **Settings, Data & about** opens.
 |---|---|
 | Settings | `config.toml` |
 | Clipboard history (at most 200 items; pictures at most 200 MB) | `clipboard\` |
-| Screenshots, until you delete them | `screenshots\` |
+| Spark screenshot history | Spark data directory, under `screenshots\` |
 | Wallpapers you picked, and a copy of your own one | `wallpapers\` |
 | The last things opened from Search | `search.json` |
 | Notes | `notes.json` |

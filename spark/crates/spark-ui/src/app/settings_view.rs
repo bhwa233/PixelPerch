@@ -1,3 +1,4 @@
+pub(super) mod unified;
 use super::{Mode, WindowHost};
 use crate::{
     data_transfer::{self, TransferScope},
@@ -148,6 +149,17 @@ pub(crate) fn open_sync(cx: &mut App) {
 }
 
 fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
+    if cx.try_global::<super::ManagedMode>().is_some_and(|m| m.0) {
+        use std::os::windows::process::CommandExt;
+        let result = std::env::current_exe().and_then(|exe| {
+            std::process::Command::new(exe.with_file_name("pixelperch.exe"))
+                .arg("--settings")
+                .args(if tab == Some(Tab::CloudSync) { vec!["--settings-sync"] } else { vec![] })
+                .creation_flags(0x08000000).spawn()
+        });
+        if let Err(error) = result { platform::startup_error(error.to_string(), cx).detach(); }
+        return;
+    }
     cx.defer(move |cx| {
         if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>() {
             let (handle, view) = (*handle, view.clone());

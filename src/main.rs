@@ -88,12 +88,12 @@ fn run() -> Result<()> {
     if let Some(job) = setup::job(&exe, &args[1.min(args.len())..]) {
         std::process::exit(setup::run(job));
     }
-    let settings = args.iter().any(|a| a == "--settings");
+    let settings = if args.iter().any(|a| a == "--settings-sync") { 2 } else { args.iter().any(|a| a == "--settings") as usize };
     unsafe {
         let mutex = CreateMutexW(None, true, w!("Local\\PixelPerch.Personal.SingleInstance"))?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             if let Ok(existing) = FindWindowW(window::overlay::CLASS_NAME, None) {
-                let _ = PostMessageW(Some(existing), events::WM_APP_SHOW, WPARAM(settings as usize), LPARAM(0));
+                let _ = PostMessageW(Some(existing), events::WM_APP_SHOW, WPARAM(settings), LPARAM(0));
             }
             return Ok(());
         }
@@ -114,8 +114,8 @@ fn run() -> Result<()> {
         }
         let app = app::App::new(cfg, tx, rx, mutex)?;
         window::overlay::attach(hwnd, Box::new(app));
-        if settings {
-            let _ = PostMessageW(Some(hwnd), events::WM_APP_SHOW, WPARAM(1), LPARAM(0));
+        if settings != 0 {
+            let _ = PostMessageW(Some(hwnd), events::WM_APP_SHOW, WPARAM(settings), LPARAM(0));
         }
 
         let mut msg = MSG::default();

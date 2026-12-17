@@ -20,7 +20,6 @@ Airplane mode	機内モード
 All apps	すべてのアプリ
 All day	終日
 Allow it in Windows Settings › Privacy & security › Notifications	Windows の設定 › プライバシーとセキュリティ › 通知 で許可してください
-Alt+Space	Alt+Space
 Always	常に
 Animation speed	アニメーションの速度
 Anime	アニメ
@@ -28,7 +27,6 @@ App	アプリ
 Appearance	外観
 Apps listed in the Task Manager tab	タスク マネージャー タブに表示するアプリの数
 Apps on each screen	各画面のアプリ
-Area	範囲
 Auto	自動
 Auto-hide	自動的に隠す
 Battery opens	バッテリーのクリックで開く
@@ -81,9 +79,7 @@ Connected, secured	接続済み、セキュリティ保護あり
 Convert	変換
 Convert files	ファイルを変換
 Converted	変換しました
-Copied, and kept in the Tools tab	コピーしました。ツール タブにも保存されています
 Copy	コピー
-Copy screenshots	スクリーンショットをコピー
 Copy the ICS link, then press Paste link.	ICS リンクをコピーして、[リンクを貼り付け] を押します。
 Copy the link, then press Paste link.	リンクをコピーして、[リンクを貼り付け] を押します。
 Copy “Secret address in iCal format”, then press Paste link.	「iCal 形式の非公開 URL」をコピーして、[リンクを貼り付け] を押します。
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	元の壁紙�
 Couldn't save the picture	画像を保存できませんでした
 Couldn't save the picture: {}	画像を保存できませんでした：{}
 Counts an app's new notifications on its icon	アプリのアイコンに新しい通知の数を表示
-Ctrl+Print Screen	Ctrl+Print Screen
-Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Space	Ctrl+Space
 DISK	ディスク
 Daily	毎日
 Data & about	データと情報
@@ -101,7 +94,6 @@ Data folder	データ フォルダー
 Delete settings and history too	設定と履歴も削除する
 Disconnect	切断
 Drag all	すべてドラッグ
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	範囲をドラッグするか、ウィンドウをクリック  ·  Enter で全体  ·  Esc
 Drive {}	ドライブ {}
 Drives	ドライブ
 Drizzle	霧雨
@@ -183,7 +175,6 @@ Its settings and history are gone too.	設定と履歴も削除されました�
 Its settings are kept for the next time.	設定は次回のために残してあります。
 Keep on the shelf	シェルフに置く
 Keep pill	ピルのまま
-Kept in the Tools tab	ツール タブに保存しました
 Language	言語
 Last: {}	前回：{}
 Last: {} · {}	前回：{} · {}
@@ -246,7 +237,6 @@ No networks found	ネットワークが見つかりません
 No output device	出力デバイスがありません
 No paired devices	ペアリングされたデバイスはありません
 No place by that name	その名前の場所は見つかりません
-No screenshot	スクリーンショットの撮影に失敗
 No sound device	サウンド デバイスがありません
 No wireless displays found	ワイヤレス ディスプレイが見つかりません
 None. Use the bell-off button on a notification to mute its app.	ありません。通知のベル オフ ボタンで、そのアプリをミュートできます。
@@ -313,7 +303,6 @@ Pause notch	ノッチを一時停止
 Paused	一時停止中
 Permission wasn't given	許可されませんでした
 Photos	写真
-Pick an area or a window, from any app	どのアプリからでも範囲やウィンドウを選択
 Pin to taskbar	タスクバーにピン留めする
 PixelPerch Settings	PixelPerch の設定
 PixelPerch Setup	PixelPerch セットアップ
@@ -354,8 +343,6 @@ Screen	画面
 Screen time	スクリーン タイム
 Screens	複数の画面
 Screenshot	スクリーンショット
-Screenshot key	スクリーンショットのキー
-Screenshot taken	スクリーンショットを撮りました
 Search	検索
 Search on the dock	ドックの検索
 Second screen only	セカンド スクリーンのみ
@@ -417,7 +404,6 @@ That link gives a web page, not a calendar: copy the secret (iCal) address.	そ�
 That picture couldn't be written	その画像を書き込めませんでした
 That time is over	その時刻は過ぎています
 The dock sits in the middle of this edge	ドックはこの端の中央に配置されます
-The last ones show here	最近のスクリーンショットがここに表示されます
 The link didn't answer: check the internet connection, or copy it again.	リンクから応答がありません。インターネット接続を確認するか、もう一度コピーしてください。
 The notch already shows the time when nothing is playing	何も再生していないときは、ノッチに時刻が表示されます
 The picture service didn't answer	画像サービスから応答がありません
@@ -492,7 +478,6 @@ When nothing is playing	何も再生していないとき
 Where PixelPerch goes	PixelPerch のインストール先
 Where things are kept, and the version	データの保存場所とバージョン
 Which monitor shows the island	アイランドを表示するモニター
-Which tabs the open island has, and their keys	開いたアイランドのタブとそのキー
 While something plays	再生中
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi はオフです
@@ -506,7 +491,6 @@ Windows can't read that picture	Windows でその画像を読み取れません
 Windows couldn't join {}	Windows は {} に接続できませんでした
 Windows couldn't list Wi-Fi networks	Windows で Wi-Fi ネットワークを一覧表示できませんでした
 Windows couldn't switch the display mode	Windows で表示モードを切り替えられませんでした
-Windows didn't allow it just now	今は Windows に許可されませんでした
 Windows didn't change the mobile hotspot	Windows でモバイル ホットスポットを変更できませんでした
 Windows didn't take the certificate	Windows に証明書が受け入れられませんでした
 Windows didn't take the picture	Windows に画像が受け入れられませんでした
@@ -547,7 +531,6 @@ under 1 min	1 分未満
 {} h {} min	{} 時間 {} 分
 {} is out of range	{} は範囲外です
 {} is ready	{} の準備ができました
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} は別のアプリで使われています。[設定] の [タブ] で別のキーを選んでください。
 {} min	{} 分
 {} more, scroll here	あと {} 件、ここでスクロール
 {} on the shelf	シェルフに {} 件
@@ -607,7 +590,6 @@ Desktop PCs only	デスクトップ PC のみ
 Find an app	アプリを検索
 No app matches	一致するアプリはありません
 None. Use the button on a clipboard item to skip its app.	なし。クリップボードの項目にあるボタンで、コピー元のアプリを除外できます。
-Ready to paste; each one is saved in your Screenshots folder too	すぐに貼り付け可能。スクリーンショット フォルダーにも保存されます
 Without it, right-click the island for Settings and Quit	オフのときは、アイランドを右クリックして設定と終了
 AI apps on this PC, a website, or any program	この PC の AI アプリ、Web サイト、または任意のプログラム
 Add a task, e.g. Pay rent friday	タスクを追加 (例: 家賃を払う 18:00)
@@ -645,3 +627,33 @@ Frequent	よく使う
 Pinned	ピン留め済み
 Tray icons	トレイアイコン
 Hidden	非表示
+Add a task or reminder	タスクまたはリマインダーを追加
+All shortcuts, their scope and bindings	すべてのショートカット、適用範囲、割り当て
+Changes apply immediately	変更はすぐに反映されます
+Clear search	検索をクリア
+Cloud sync	クラウド同期
+Companion features	追加機能
+Companion settings unavailable. Start or update the companion, then refresh.	追加設定を利用できません。コンポーネントを起動または更新し、再読み込みしてください。
+Dictionary	辞書とテキスト抽出
+Dock apps	Dock のアプリ
+Edit	編集
+Explorer and desktop · Space toggles preview; Esc closes it	エクスプローラーとデスクトップ · Space でプレビュー切替、Esc で閉じる
+Finish editing the weather location	天気の場所の編集を完了
+Fixed shortcut	固定ショートカット
+Global · when the dock is enabled; Shift opens a new window	グローバル · Dock 有効時、Shift 併用で新しいウィンドウ
+Keyboard shortcuts	キーボードショートカット
+Launcher	ランチャー
+No matching settings	一致する設定がありません
+Press a shortcut, then save. Esc cancels.	ショートカットを押して保存してください。Esc でキャンセル。
+Refresh	再読み込み
+Restore default	既定に戻す
+Save	保存
+Search settings	設定を検索
+Select all text	すべてのテキストを選択
+Settings · focus search; Esc clears the filter	設定画面 · 検索にフォーカス、Esc で絞り込み解除
+Tasks and Calendar · while editing the input	タスクとカレンダー · 入力欄の編集中
+Text inputs · fixed editing shortcut	テキスト入力 · 固定の編集ショートカット
+Unavailable	利用不可
+Which tabs the open island has	開いたアイランドに表示するタブ
+Widgets · Enter saves; Esc cancels	ウィジェット · Enter で保存、Esc でキャンセル
+Screenshot history	スクリーンショット履歴

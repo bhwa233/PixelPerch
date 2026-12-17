@@ -19,7 +19,6 @@ Airplane mode	Chế độ máy bay
 All apps	Tất cả ứng dụng
 All day	Cả ngày
 Allow it in Windows Settings › Privacy & security › Notifications	Cho phép trong Cài đặt Windows › Quyền riêng tư & bảo mật › Thông báo
-Alt+Space	Alt+Space
 Always	Luôn luôn
 Animation speed	Tốc độ hoạt ảnh
 Anime	Anime
@@ -27,7 +26,6 @@ App	Ứng dụng
 Appearance	Giao diện
 Apps listed in the Task Manager tab	Ứng dụng hiển thị trong tab Trình quản lý tác vụ
 Apps on each screen	Ứng dụng trên mỗi màn hình
-Area	Vùng
 Auto	Tự động
 Auto-hide	Tự động ẩn
 Battery opens	Nhấp vào pin để mở
@@ -81,9 +79,7 @@ Connected, secured	Đã kết nối, có bảo mật
 Convert	Chuyển đổi
 Convert files	Chuyển đổi tệp
 Converted	Đã chuyển đổi
-Copied, and kept in the Tools tab	Đã sao chép và lưu trong tab Công cụ
 Copy	Sao chép
-Copy screenshots	Sao chép ảnh chụp màn hình
 Copy the ICS link, then press Paste link.	Sao chép liên kết ICS, rồi nhấn Dán liên kết.
 Copy the link, then press Paste link.	Sao chép liên kết, rồi nhấn Dán liên kết.
 Copy “Secret address in iCal format”, then press Paste link.	Sao chép “Địa chỉ bí mật ở định dạng iCal” (“Secret address in iCal format”), rồi nhấn Dán liên kết.
@@ -91,9 +87,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	Không thể 
 Couldn't save the picture	Không thể lưu ảnh
 Couldn't save the picture: {}	Không thể lưu ảnh: {}
 Counts an app's new notifications on its icon	Hiện số thông báo mới của ứng dụng trên biểu tượng của nó
-Ctrl+Print Screen	Ctrl+Print Screen
-Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Space	Ctrl+Space
 DISK	ĐĨA
 Daily	Hằng ngày
 Data & about	Dữ liệu và thông tin ứng dụng
@@ -101,7 +94,6 @@ Data folder	Thư mục dữ liệu
 Delete settings and history too	Xóa cả cài đặt và lịch sử
 Disconnect	Ngắt kết nối
 Drag all	Kéo tất cả
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Kéo chọn một vùng, hoặc nhấp vào cửa sổ  ·  Enter chụp toàn bộ  ·  Esc
 Drive {}	Ổ đĩa {}
 Drives	Ổ đĩa
 Drizzle	Mưa phùn
@@ -184,7 +176,6 @@ Its settings and history are gone too.	Cài đặt và lịch sử của nó cũ
 Its settings are kept for the next time.	Cài đặt của nó được giữ lại cho lần sau.
 Keep on the shelf	Giữ trên ngăn tệp
 Keep pill	Giữ dạng con nhộng
-Kept in the Tools tab	Được lưu trong tab Công cụ
 Language	Ngôn ngữ
 Last: {}	Gần nhất: {}
 Last: {} · {}	Gần nhất: {} · {}
@@ -248,7 +239,6 @@ No networks found	Không tìm thấy mạng nào
 No output device	Không có thiết bị đầu ra
 No paired devices	Không có thiết bị đã ghép nối
 No place by that name	Không có địa điểm nào mang tên đó
-No screenshot	Không thể chụp màn hình
 No sound device	Không có thiết bị âm thanh
 No wireless displays found	Không tìm thấy màn hình không dây
 None. Use the bell-off button on a notification to mute its app.	Không có. Dùng nút chuông gạch chéo trên thông báo để tắt thông báo của ứng dụng đó.
@@ -315,7 +305,6 @@ Pause notch	Tạm dừng notch
 Paused	Đã tạm dừng
 Permission wasn't given	Chưa được cấp quyền
 Photos	Ảnh
-Pick an area or a window, from any app	Chọn một vùng hoặc cửa sổ, từ bất kỳ ứng dụng nào
 Pin to taskbar	Ghim vào thanh tác vụ
 PixelPerch Settings	Cài đặt PixelPerch
 PixelPerch Setup	Trình cài đặt PixelPerch
@@ -356,8 +345,6 @@ Screen	Màn hình
 Screen time	Thời gian sử dụng
 Screens	Màn hình
 Screenshot	Ảnh chụp màn hình
-Screenshot key	Phím chụp màn hình
-Screenshot taken	Đã chụp màn hình
 Scroll over the dock to turn the volume	Cuộn trên dock để chỉnh âm lượng
 Search	Tìm kiếm
 Second screen only	Chỉ màn hình thứ hai
@@ -423,7 +410,6 @@ Song title on the closed island	Tên bài hát trên đảo khi đóng
 Themes without an accent of their own use it, and follow when it changes	Giao diện không có màu nhấn riêng sẽ dùng màu này và đổi theo khi nó thay đổi
 Wider while music plays, with the title and artist beside the cover	Rộng hơn khi phát nhạc, có tên bài và nghệ sĩ cạnh ảnh bìa
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
-The last ones show here	Ảnh chụp màn hình gần đây sẽ hiện ở đây
 The link didn't answer: check the internet connection, or copy it again.	Liên kết không phản hồi: hãy kiểm tra kết nối internet, hoặc sao chép lại.
 The notch already shows the time when nothing is playing	Notch đã hiện giờ khi không phát gì
 The picture service didn't answer	Dịch vụ ảnh không phản hồi
@@ -499,7 +485,6 @@ When nothing is playing	Khi không phát gì
 Where PixelPerch goes	Nơi PixelPerch xuất hiện
 Where things are kept, and the version	Nơi lưu dữ liệu và phiên bản
 Which monitor shows the island	Màn hình nào hiển thị island
-Which tabs the open island has, and their keys	Các tab của island khi mở và phím tắt của chúng
 While something plays	Khi đang phát nhạc
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi đang tắt
@@ -513,7 +498,6 @@ Windows can't read that picture	Windows không đọc được ảnh đó
 Windows couldn't join {}	Windows không thể kết nối với {}
 Windows couldn't list Wi-Fi networks	Windows không thể liệt kê các mạng Wi-Fi
 Windows couldn't switch the display mode	Windows không thể chuyển chế độ hiển thị
-Windows didn't allow it just now	Windows vừa không cho phép điều đó
 Windows didn't change the mobile hotspot	Windows không thay đổi điểm phát sóng di động
 Windows didn't take the certificate	Windows không chấp nhận chứng chỉ
 Windows didn't take the picture	Windows không nhận ảnh
@@ -557,7 +541,6 @@ under 1 min	dưới 1 phút
 {} h {} min	{} giờ {} phút
 {} is out of range	{} nằm ngoài phạm vi
 {} is ready	{} đã sẵn sàng
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} đang được ứng dụng khác sử dụng. Hãy chọn phím khác trong Cài đặt, Tab.
 {} min	{} phút
 {} more, scroll here	{} mục nữa, cuộn ở đây
 {} on the shelf	{} trên ngăn tệp
@@ -605,7 +588,6 @@ Desktop PCs only	Chỉ máy tính để bàn
 Find an app	Tìm ứng dụng
 No app matches	Không có ứng dụng nào khớp
 None. Use the button on a clipboard item to skip its app.	Chưa có. Để loại trừ một ứng dụng, hãy dùng nút bên cạnh mục đã sao chép từ ứng dụng đó trong bảng nhớ tạm.
-Ready to paste; each one is saved in your Screenshots folder too	Sẵn sàng để dán; mỗi ảnh cũng được lưu vào thư mục Ảnh chụp màn hình
 Without it, right-click the island for Settings and Quit	Khi tắt, nhấp chuột phải vào đảo để mở Cài đặt và Thoát
 AI apps on this PC, a website, or any program	Ứng dụng AI trên máy này, một trang web hoặc bất kỳ chương trình nào
 Add a task, e.g. Pay rent friday	Thêm việc, ví dụ: Trả tiền nhà 18:00
@@ -645,3 +627,33 @@ Frequent	Thường dùng
 Pinned	Đã ghim
 Tray icons	Biểu tượng khay hệ thống
 Hidden	Ẩn
+Add a task or reminder	Thêm việc hoặc lời nhắc
+All shortcuts, their scope and bindings	Mọi phím tắt, phạm vi và tổ hợp phím
+Changes apply immediately	Thay đổi có hiệu lực ngay
+Clear search	Xóa tìm kiếm
+Cloud sync	Đồng bộ đám mây
+Companion features	Tính năng bổ sung
+Companion settings unavailable. Start or update the companion, then refresh.	Chưa có cài đặt bổ sung. Khởi động hoặc cập nhật thành phần rồi làm mới.
+Dictionary	Từ điển và trích xuất văn bản
+Dock apps	Ứng dụng trên dock
+Edit	Sửa
+Explorer and desktop · Space toggles preview; Esc closes it	Explorer và màn hình nền · Space bật/tắt xem trước, Esc đóng
+Finish editing the weather location	Hoàn tất sửa vị trí thời tiết
+Fixed shortcut	Phím tắt cố định
+Global · when the dock is enabled; Shift opens a new window	Toàn cục · khi bật dock; Shift mở cửa sổ mới
+Keyboard shortcuts	Phím tắt bàn phím
+Launcher	Trình khởi chạy
+No matching settings	Không có cài đặt phù hợp
+Press a shortcut, then save. Esc cancels.	Nhấn phím tắt rồi lưu. Esc để hủy.
+Refresh	Làm mới
+Restore default	Khôi phục mặc định
+Save	Lưu
+Search settings	Tìm cài đặt
+Select all text	Chọn toàn bộ văn bản
+Settings · focus search; Esc clears the filter	Cài đặt · tập trung ô tìm; Esc xóa bộ lọc
+Tasks and Calendar · while editing the input	Việc và Lịch · khi sửa ô nhập
+Text inputs · fixed editing shortcut	Ô văn bản · phím chỉnh sửa cố định
+Unavailable	Không khả dụng
+Which tabs the open island has	Các thẻ hiển thị khi mở đảo
+Widgets · Enter saves; Esc cancels	Tiện ích · Enter lưu, Esc hủy
+Screenshot history	Lịch sử ảnh chụp

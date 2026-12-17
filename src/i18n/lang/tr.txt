@@ -21,7 +21,6 @@ Airplane mode	Uçak modu
 All apps	Tüm uygulamalar
 All day	Tüm gün
 Allow it in Windows Settings › Privacy & security › Notifications	Windows Ayarları › Gizlilik ve güvenlik › Bildirimler bölümünden izin verin
-Alt+Space	Alt+Space
 Always	Her zaman
 Animation speed	Animasyon hızı
 Anime	Anime
@@ -29,7 +28,6 @@ App	Uygulama
 Appearance	Görünüm
 Apps listed in the Task Manager tab	Görev Yöneticisi sekmesinde listelenen uygulamalar
 Apps on each screen	Her ekrandaki uygulamalar
-Area	Alan
 Auto	Otomatik
 Auto-hide	Otomatik gizle
 Battery opens	Pil simgesi şunu açar
@@ -83,9 +81,7 @@ Connected, secured	Bağlı, güvenli
 Convert	Dönüştür
 Convert files	Dosyaları dönüştür
 Converted	Dönüştürüldü
-Copied, and kept in the Tools tab	Kopyalandı ve Araçlar sekmesinde saklandı
 Copy	Kopyala
-Copy screenshots	Ekran görüntülerini kopyala
 Copy the ICS link, then press Paste link.	ICS bağlantısını kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy the link, then press Paste link.	Bağlantıyı kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
 Copy “Secret address in iCal format”, then press Paste link.	“iCal biçimindeki gizli adres”i kopyalayıp “Bağlantıyı yapıştır” düğmesine basın.
@@ -93,9 +89,6 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	Kendi duvar k
 Couldn't save the picture	Resim kaydedilemedi
 Couldn't save the picture: {}	Resim kaydedilemedi: {}
 Counts an app's new notifications on its icon	Bir uygulamanın yeni bildirimlerini simgesinde sayar
-Ctrl+Print Screen	Ctrl+Print Screen
-Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Space	Ctrl+Space
 DISK	DİSK
 Daily	Günlük
 Data & about	Veriler ve hakkında
@@ -104,7 +97,6 @@ Delete settings and history too	Ayarları ve geçmişi de sil
 Desktop PCs only	Yalnızca masaüstü bilgisayarlar
 Disconnect	Bağlantıyı kes
 Drag all	Tümünü sürükle
-Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Alan seçin veya pencereye tıklayın  ·  Enter tüm ekranı yakalar  ·  Esc
 Drive {}	Sürücü {}
 Drives	Sürücüler
 Drizzle	Çisenti
@@ -192,7 +184,6 @@ Its settings are kept for the next time.	Ayarları bir sonraki sefer için sakla
 Keep on the shelf	Rafta tut
 Keep pill	Kapsülü koru
 Keep room for the island	Ada için yer ayır
-Kept in the Tools tab	Araçlar sekmesinde saklandı
 Keyboard language	Klavye dili
 Language	Dil
 Last: {}	Son çalan: {}
@@ -263,7 +254,6 @@ No networks found	Ağ bulunamadı
 No output device	Çıkış cihazı yok
 No paired devices	Eşleştirilmiş cihaz yok
 No place by that name	Bu adla bir yer bulunamadı
-No screenshot	Ekran görüntüsü alınamadı
 No sound device	Ses cihazı yok
 No wireless displays found	Kablosuz ekran bulunamadı
 None. Use the bell-off button on a notification to mute its app.	Yok. Bir uygulamayı sessize almak için bildirimindeki üstü çizili zil düğmesini kullanın.
@@ -331,7 +321,6 @@ Pause notch	Çentiği duraklat
 Paused	Duraklatıldı
 Permission wasn't given	İzin verilmedi
 Photos	Fotoğraflar
-Pick an area or a window, from any app	Herhangi bir uygulamadan bir alan veya pencere seçin
 Pin to taskbar	Görev çubuğuna sabitle
 PixelPerch Settings	PixelPerch Ayarları
 PixelPerch Setup	PixelPerch Kurulumu
@@ -374,8 +363,6 @@ Screen	Ekran
 Screen time	Ekran süresi
 Screens	Ekranlar
 Screenshot	Ekran görüntüsü
-Screenshot key	Ekran görüntüsü tuşu
-Screenshot taken	Ekran görüntüsü alındı
 Scroll over the dock to turn the volume	Ses düzeyini değiştirmek için dock üzerinde kaydırın
 Search	Ara
 Second screen only	Yalnızca ikinci ekran
@@ -444,7 +431,6 @@ Song title on the closed island	Kapalı adada şarkı adı
 Themes without an accent of their own use it, and follow when it changes	Kendi vurgusu olmayan temalar bunu kullanır ve değişince onu izler
 Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
-The last ones show here	Son ekran görüntüleri burada görünür
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.
 The notch already shows the time when nothing is playing	Hiçbir şey çalmıyorken çentik zaten saati gösterir
 The picture service didn't answer	Resim hizmeti yanıt vermedi
@@ -522,7 +508,6 @@ When nothing is playing	Hiçbir şey çalmıyorken
 Where PixelPerch goes	PixelPerch yükleme konumu
 Where things are kept, and the version	Verilerin saklandığı yer ve sürüm
 Which monitor shows the island	Adanın gösterileceği monitör
-Which tabs the open island has, and their keys	Açık adadaki sekmeler ve tuşları
 While something plays	Bir şey çalarken
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi kapalı
@@ -542,7 +527,6 @@ Windows can't read that picture	Windows bu resmi okuyamıyor
 Windows couldn't join {}	Windows şu ağa bağlanamadı: {}
 Windows couldn't list Wi-Fi networks	Windows Wi-Fi ağlarını listeleyemedi
 Windows couldn't switch the display mode	Windows ekran modunu değiştiremedi
-Windows didn't allow it just now	Windows buna şu anda izin vermedi
 Windows didn't change the mobile hotspot	Windows mobil etkin noktayı değiştirmedi
 Windows didn't take the certificate	Windows sertifikayı kabul etmedi
 Windows didn't take the picture	Windows resmi kabul etmedi
@@ -587,7 +571,6 @@ under 1 min	1 dk'dan az
 {} h {} min	{} sa {} dk
 {} is out of range	{} kapsama alanı dışında
 {} is ready	{} hazır
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} başka bir uygulama tarafından kullanılıyor. Ayarlar, Sekmeler'den başka tuşlar seçin.
 {} min	{} dk
 {} more, scroll here	{} tane daha, buradan kaydırın
 {} on the shelf	Rafta {}
@@ -603,7 +586,6 @@ under 1 min	1 dk'dan az
 {}h	{} sa
 {}m	{} dk
 None. Use the button on a clipboard item to skip its app.	Henüz yok. Bir uygulamayı hariç tutmak için o uygulamadan kopyaladığınız pano öğesinin yanındaki düğmeyi kullanın.
-Ready to paste; each one is saved in your Screenshots folder too	Yapıştırmaya hazır; her biri Ekran Görüntüleri klasörünüze de kaydedilir
 Without it, right-click the island for Settings and Quit	Kapalıyken Ayarlar ve Çıkış için adaya sağ tıklayın
 Find an app	Uygulama bul
 No app matches	Eşleşen uygulama yok
@@ -645,3 +627,33 @@ Frequent	Sık kullanılanlar
 Pinned	Sabitlenenler
 Tray icons	Tepsi simgeleri
 Hidden	Gizli
+Add a task or reminder	Görev veya hatırlatıcı ekle
+All shortcuts, their scope and bindings	Tüm kısayollar, kapsamları ve atamaları
+Changes apply immediately	Değişiklikler hemen uygulanır
+Clear search	Aramayı temizle
+Cloud sync	Bulut eşitleme
+Companion features	Ek özellikler
+Companion settings unavailable. Start or update the companion, then refresh.	Ek ayarlar kullanılamıyor. Bileşeni başlatın veya güncelleyin, ardından yenileyin.
+Dictionary	Sözlük ve metin çıkarma
+Dock apps	Dock uygulamaları
+Edit	Düzenle
+Explorer and desktop · Space toggles preview; Esc closes it	Gezgin ve masaüstü · Space önizlemeyi açar/kapatır, Esc kapatır
+Finish editing the weather location	Hava durumu konumunu düzenlemeyi bitir
+Fixed shortcut	Sabit kısayol
+Global · when the dock is enabled; Shift opens a new window	Genel · dock açıkken; Shift yeni pencere açar
+Keyboard shortcuts	Klavye kısayolları
+Launcher	Başlatıcı
+No matching settings	Eşleşen ayar yok
+Press a shortcut, then save. Esc cancels.	Kısayola basıp kaydedin. Esc iptal eder.
+Refresh	Yenile
+Restore default	Varsayılanı geri yükle
+Save	Kaydet
+Search settings	Ayarlarda ara
+Select all text	Tüm metni seç
+Settings · focus search; Esc clears the filter	Ayarlar · aramaya odaklan; Esc filtreyi temizler
+Tasks and Calendar · while editing the input	Görevler ve Takvim · giriş düzenlenirken
+Text inputs · fixed editing shortcut	Metin girişleri · sabit düzenleme kısayolu
+Unavailable	Kullanılamıyor
+Which tabs the open island has	Açık adada gösterilen sekmeler
+Widgets · Enter saves; Esc cancels	Widget'lar · Enter kaydeder, Esc iptal eder
+Screenshot history	Ekran görüntüsü geçmişi

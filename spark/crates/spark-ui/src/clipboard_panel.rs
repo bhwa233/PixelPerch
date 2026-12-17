@@ -919,6 +919,17 @@ impl HistoryPanel {
         }
     }
 
+    pub(crate) fn unified_preferences(&self) -> (Vec<String>, win_v::State, bool) {
+        (self.exclusions.clone(), self.win_v_state, self.changing_win_v || self.saving_exclusions)
+    }
+
+    pub(crate) fn unified_exclusions(&mut self, programs: Vec<String>, cx: &mut Context<Self>) -> Result<(), String> {
+        self.commands.try_send(Command::SetExclusions(programs)).map_err(|error| error.to_string())?;
+        self.saving_exclusions = true;
+        cx.notify();
+        Ok(())
+    }
+
     pub fn finish_win_v(
         &mut self,
         state: win_v::State,
