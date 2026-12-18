@@ -781,9 +781,9 @@ impl SettingsView {
                         .flex()
                         .gap_2()
                         .items_center()
-                        .child(div().w(px(120.)).child(Input::new(&self.engine_name)))
-                        .child(div().w(px(90.)).child(Input::new(&self.engine_keyword)))
-                        .child(div().flex_1().min_w_0().child(Input::new(&self.engine_url)))
+                        .child(div().w(px(120.)).child(crate::field_style::hover(&self.engine_name, Input::new(&self.engine_name))))
+                        .child(div().w(px(90.)).child(crate::field_style::hover(&self.engine_keyword, Input::new(&self.engine_keyword))))
+                        .child(div().flex_1().min_w_0().child(crate::field_style::hover(&self.engine_url, Input::new(&self.engine_url))))
                         .child(
                             Button::new("save-search-engine")
                                 .label(tr("保存", "Save"))
@@ -1697,9 +1697,9 @@ impl SettingsView {
                                         .items_center()
                                         .gap_2()
                                         .child(crate::i18n::tr("宽度", "Width:"))
-                                        .child(div().w(px(90.)).child(Input::new(&self.launcher_width)))
+                                        .child(div().w(px(90.)).child(crate::field_style::hover(&self.launcher_width, Input::new(&self.launcher_width))))
                                         .child(crate::i18n::tr("最大行数", "Max rows:"))
-                                        .child(div().w(px(70.)).child(Input::new(&self.launcher_max_rows)))
+                                        .child(div().w(px(70.)).child(crate::field_style::hover(&self.launcher_max_rows, Input::new(&self.launcher_max_rows))))
                                         .child(Button::new("apply-launcher-size").label(crate::i18n::tr("应用尺寸", "Apply Size")).on_click(
                                             cx.listener(|v, _, _, cx| {
                                                 let w = v.launcher_width.read(cx).value().trim().parse::<u32>();
@@ -1757,9 +1757,9 @@ impl SettingsView {
                                     div()
                                         .flex()
                                         .gap_1()
-                                        .child(div().w(px(120.)).child(Input::new(&self.ql_name)))
-                                        .child(div().w(px(90.)).child(Input::new(&self.ql_keyword)))
-                                        .child(div().flex_1().child(Input::new(&self.ql_target)))
+                                        .child(div().w(px(120.)).child(crate::field_style::hover(&self.ql_name, Input::new(&self.ql_name))))
+                                        .child(div().w(px(90.)).child(crate::field_style::hover(&self.ql_keyword, Input::new(&self.ql_keyword))))
+                                        .child(div().flex_1().child(crate::field_style::hover(&self.ql_target, Input::new(&self.ql_target))))
                                         .child(Button::new("add-ql").label(crate::i18n::tr("+ 添加", "+ Add")).on_click(
                                             cx.listener(|v, _, _, cx| {
                                                 let name = v.ql_name.read(cx).value().trim().to_owned();
@@ -1797,7 +1797,7 @@ impl SettingsView {
                                         .child(div().text_sm().child(label))
                                         .child(
                                             div().w(px(170.)).flex().items_center().gap_1()
-                                                .child(div().min_w_0().flex_1().child(Input::new(self.hotkey_input(field))))
+                                                .child(div().min_w_0().flex_1().child(crate::field_style::hover(self.hotkey_input(field), Input::new(self.hotkey_input(field)))))
                                                 .child(Button::new(("record-hotkey", field as usize))
                                                     .icon(IconName::Keyboard)
                                                     .when(self.recording_hotkey != Some(field), |button| button.ghost())
@@ -1884,9 +1884,9 @@ impl SettingsView {
                                         None => tr("尚未配对同步服务器", "Not paired with a sync server").to_owned(),
                                     },
                                 })
-                                .child(Input::new(&self.sync_server))
-                                .child(Input::new(&self.sync_device))
-                                .child(Input::new(&self.sync_code))
+                                .child(crate::field_style::hover(&self.sync_server, Input::new(&self.sync_server)))
+                                .child(crate::field_style::hover(&self.sync_device, Input::new(&self.sync_device)))
+                                .child(crate::field_style::hover(&self.sync_code, Input::new(&self.sync_code)))
                                 .child(
                                     div()
                                         .flex()
@@ -1981,7 +1981,7 @@ impl SettingsView {
                                         div()
                                             .flex()
                                             .gap_2()
-                                            .child(div().flex_1().child(Input::new(&self.large_files_input)))
+                                            .child(div().flex_1().child(crate::field_style::hover(&self.large_files_input, Input::new(&self.large_files_input))))
                                             .child(Button::new("save-large-dir").label(crate::i18n::tr("设置大文件目录", "Set Large Files Dir")).on_click(
                                                 cx.listener(|v, _, _, cx| {
                                                     let raw = v.large_files_input.read(cx).value().trim().to_owned();
@@ -2038,7 +2038,7 @@ impl SettingsView {
                             })
                             .when(self.tab == Tab::UpdatesAbout, |body| {
                                 body.child(format!("spark233 v{} (GPUI Kit 0.12.0 · GPL-3.0 + Apache-2.0)", updates::DISPLAY_VERSION))
-                                    .child(Input::new(&self.mirror_input))
+                                    .child(crate::field_style::hover(&self.mirror_input, Input::new(&self.mirror_input)))
                                     .child(
                                         Checkbox::new("upd-auto")
                                             .label(crate::i18n::tr("自动检查更新", "Check for updates automatically"))

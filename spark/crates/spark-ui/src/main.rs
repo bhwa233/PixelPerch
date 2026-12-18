@@ -9,6 +9,7 @@ mod desktop_cards;
 mod dictionary;
 mod dictionary_panel;
 mod file_panel;
+mod field_style;
 mod files;
 mod i18n;
 mod launcher;

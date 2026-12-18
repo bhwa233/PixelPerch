@@ -242,7 +242,7 @@ impl Render for DictionaryPanel {
                         div()
                             .flex_1()
                             .min_w_0()
-                            .child(Input::new(&self.input).disabled(self.operation.is_some())),
+                            .child(crate::field_style::hover(&self.input, Input::new(&self.input).disabled(self.operation.is_some()))),
                     )
                     .child(
                         Button::new("dictionary-lookup")

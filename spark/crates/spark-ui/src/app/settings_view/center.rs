@@ -473,9 +473,9 @@ impl SettingsView {
                     .gap_2()
                     .child(
                         div().w(px(if code { 185. } else { 254. })).child(
-                            Input::new(&input)
+                            crate::field_style::hover(&input, Input::new(&input)
                                 .cleanable(true)
-                                .when(code, |i| i.mask_toggle()),
+                                .when(code, |i| i.mask_toggle())),
                         ),
                     )
                     .when(!draft, |d| {
@@ -888,7 +888,7 @@ impl SettingsView {
                             .child(
                                 div()
                                     .w(px(315.))
-                                    .child(Input::new(&self.center.search).cleanable(true)),
+                                    .child(crate::field_style::hover(&self.center.search, Input::new(&self.center.search).cleanable(true))),
                             )
                             .child(
                                 div()

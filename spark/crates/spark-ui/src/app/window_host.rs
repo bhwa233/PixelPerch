@@ -465,6 +465,8 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
     theme.font_size = px(14.);
     theme.mono_font_size = px(12.5);
 
+    // Keep the kit’s single accent edge for mouse and keyboard focus.
+    theme.focus_ring = false;
     theme.window_radius = px(8.);
     theme.radius_lg = px(8.);
     theme.radius = px(6.);
@@ -585,7 +587,7 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
     colors.secondary = surface_mid;
     colors.secondary_foreground = text1;
     colors.button = surface_mid;
-    colors.input = surface_mid;
+    colors.input = text1.opacity(if is_dark { 0.15 } else { 0.18 });
     colors.switch = switch_track;
     colors.switch_thumb = primary_fg;
 

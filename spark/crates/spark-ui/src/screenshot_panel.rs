@@ -723,9 +723,9 @@ impl ScreenshotPanel {
                             )
                             .child(
                                 div().w_1_2().min_h_0().child(
-                                    Textarea::new(&self.recognized_text)
+                                    crate::field_style::hover(&self.recognized_text, Textarea::new(&self.recognized_text)
                                         .size_full()
-                                        .readonly(!self.correcting || busy),
+                                        .readonly(!self.correcting || busy)),
                                 ),
                             ),
                     )

@@ -79,6 +79,10 @@ thread, using settings/edit.rs to preserve configuration comments. Spark
 controls call the existing local adapter directly. The native window remains
 a recovery option when the companion executable is absent.
 
+GPUI Kit uses a single accent edge for focus (theme.focus_ring is false in
+window_host.rs). Wrap bordered inputs in field_style::hover for the neutral
+hover tint. Leave intentionally borderless launcher and card fields alone.
+
 Spark owns screenshot capture, history and shortcut registration. Tools sends
 `StartCapture` and `OpenScreenshots`. Legacy `[screenshots]` is ignored.
 Pixel sampling in `render/test_pixels.rs` is compiled only for compositor tests.

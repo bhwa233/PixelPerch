@@ -1552,10 +1552,10 @@ impl Render for HistoryPanel {
                 )
                 .child(
                     div().flex_1().min_h_0().child(
-                        Textarea::new(&self.text_editor)
+                        crate::field_style::hover(&self.text_editor, Textarea::new(&self.text_editor)
                             .aria_label(crate::i18n::tr("剪贴板文本", "Clipboard text"))
                             .size_full()
-                            .disabled(self.saving_copy),
+                            .disabled(self.saving_copy)),
                     ),
                 )
                 .when_some(self.error.clone(), |panel, error| {
@@ -1572,13 +1572,13 @@ impl Render for HistoryPanel {
                 .gap_2()
                 .p_3()
                 .child(crate::i18n::tr("剪贴板详情", "Clipboard details"))
-                .child(Input::new(&self.tag_editor).disabled(self.saving_details))
-                .child(Input::new(&self.group_editor).disabled(self.saving_details))
+                .child(crate::field_style::hover(&self.tag_editor, Input::new(&self.tag_editor).disabled(self.saving_details)))
+                .child(crate::field_style::hover(&self.group_editor, Input::new(&self.group_editor).disabled(self.saving_details)))
                 .child(
                     div().flex_1().min_h_0().child(
-                        Textarea::new(&self.note_editor)
+                        crate::field_style::hover(&self.note_editor, Textarea::new(&self.note_editor)
                             .size_full()
-                            .disabled(self.saving_details),
+                            .disabled(self.saving_details)),
                     ),
                 )
                 .child(
@@ -1645,9 +1645,9 @@ impl Render for HistoryPanel {
                 .child(crate::i18n::tr("排除程序", "Excluded programs"))
                 .child(
                     div().flex_1().min_h_0().child(
-                        Textarea::new(&self.exclusion_editor)
+                        crate::field_style::hover(&self.exclusion_editor, Textarea::new(&self.exclusion_editor)
                             .size_full()
-                            .disabled(self.saving_exclusions),
+                            .disabled(self.saving_exclusions)),
                     ),
                 )
                 .child(

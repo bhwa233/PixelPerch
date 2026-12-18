@@ -797,7 +797,7 @@ impl Launcher {
                                     .gap(px(4.))
                                     .text_size(px(12.))
                                     .child(label.clone())
-                                    .child(Input::new(input).aria_label(label))
+                                    .child(crate::field_style::hover(input, Input::new(input).aria_label(label)))
                             }),
                     ),
             )

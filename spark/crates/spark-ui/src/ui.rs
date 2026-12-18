@@ -1415,8 +1415,8 @@ impl Render for Launcher {
                         .gap_1()
                         .px_1()
                         .child(div().text_xs().child(format!("{app_name}:")))
-                        .child(div().w(px(110.)).child(Input::new(&self.alias_input)))
-                        .child(div().w(px(125.)).child(Input::new(&self.hotkey_input)))
+                        .child(div().w(px(110.)).child(crate::field_style::hover(&self.alias_input, Input::new(&self.alias_input))))
+                        .child(div().w(px(125.)).child(crate::field_style::hover(&self.hotkey_input, Input::new(&self.hotkey_input))))
                         .child(Button::new("save-app-meta").label(crate::i18n::tr("保存", "Save")).on_click(
                             cx.listener(move |view, _, _, cx| {
                                 let alias = view.alias_input.read(cx).value().trim().to_owned();

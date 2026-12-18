@@ -659,7 +659,7 @@ impl Render for WorkspaceNote {
                 div()
                     .flex_1()
                     .min_h_0()
-                    .child(Textarea::new(&self.body).size_full()),
+                    .child(crate::field_style::hover(&self.body, Textarea::new(&self.body).size_full())),
             )
             .when_some(self.error.clone(), |card, error| {
                 card.child(div().text_sm().child(error))

@@ -1220,7 +1220,7 @@ impl Render for NotesPanel {
                         .flex()
                         .items_center()
                         .gap_2()
-                        .child(Input::new(&self.custom_reminder))
+                        .child(crate::field_style::hover(&self.custom_reminder, Input::new(&self.custom_reminder)))
                         .child(
                             Button::new("save-reminder-delay")
                                 .label(crate::i18n::tr("设置提醒", "Set reminder"))
@@ -1274,7 +1274,7 @@ impl Render for NotesPanel {
                             .flex()
                             .flex_col()
                             .gap_2()
-                            .child(Input::new(&self.search))
+                            .child(crate::field_style::hover(&self.search, Input::new(&self.search)))
                             .child(self.render_category_filter(disabled, cx))
                             .when_some(managed.clone(), |sidebar, name| {
                                 sidebar.child(if self.show_category_editor {
@@ -1283,7 +1283,7 @@ impl Render for NotesPanel {
                                         .items_center()
                                         .gap_1()
                                         .child(div().flex_1().min_w_0().child(
-                                            Input::new(&self.rename_category).disabled(disabled),
+                                            crate::field_style::hover(&self.rename_category, Input::new(&self.rename_category).disabled(disabled)),
                                         ))
                                         .child(
                                             Button::new("apply-category-name")
@@ -1472,8 +1472,8 @@ impl Render for NotesPanel {
                             .flex_col()
                             .gap_3()
                             .child(
-                                Input::new(&self.title)
-                                    .disabled(deleted || self.busy && !self.saving),
+                                crate::field_style::hover(&self.title, Input::new(&self.title)
+                                    .disabled(deleted || self.busy && !self.saving)),
                             )
                             .child(
                                 div()
@@ -1482,9 +1482,9 @@ impl Render for NotesPanel {
                                     .min_h_0()
                                     .when(!on_card && !self.markdown_preview, |pane| {
                                         pane.child(
-                                            Textarea::new(&self.body)
+                                            crate::field_style::hover(&self.body, Textarea::new(&self.body)
                                                 .size_full()
-                                                .disabled(deleted || self.busy && !self.saving),
+                                                .disabled(deleted || self.busy && !self.saving)),
                                         )
                                     })
                                     .when(!on_card && self.markdown_preview, |pane| {
@@ -1580,8 +1580,8 @@ impl Render for NotesPanel {
                                 )
                             })
                             .child(
-                                Input::new(&self.category)
-                                    .disabled(deleted || self.busy && !self.saving),
+                                crate::field_style::hover(&self.category, Input::new(&self.category)
+                                    .disabled(deleted || self.busy && !self.saving)),
                             ),
                     ),
             )
