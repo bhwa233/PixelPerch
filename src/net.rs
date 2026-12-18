@@ -15,24 +15,76 @@ use std::time::{Duration, Instant};
 /// Only updater requests have a deadline. Convert the stream to an agile
 /// DataReader on the completion thread before crossing the channel.
 macro_rules! receive {
-    ($op:expr, $deadline:expr, $convert:expr) => {{
+    ($op:expr, $deadline:expr, $convert:expr) => {
+        receive!($op, $deadline, $convert, || false)
+    };
+    ($op:expr, $deadline:expr, $convert:expr, $stop:expr) => {{
         let op = $op?;
         if let Some(end) = $deadline {
             let (tx, rx) = std::sync::mpsc::channel();
-            op.when(move |result| { let _ = tx.send(result.and_then($convert)); })?;
-            let remaining = end.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
-                let _ = op.Cancel();
-                return Err(windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult().into());
+            op.when(move |result| {
+                let _ = tx.send(result.and_then($convert));
+            })?;
+            let end = end.min(Instant::now() + Duration::from_secs(45));
+            loop {
+                let left = end.saturating_duration_since(Instant::now());
+                let stopped = ($stop)();
+                if stopped || left.is_zero() {
+                    let _ = op.Cancel();
+                    let code = if stopped {
+                        windows::Win32::Foundation::ERROR_CANCELLED
+                    } else {
+                        windows::Win32::Foundation::ERROR_TIMEOUT
+                    };
+                    return Err(code.to_hresult().into());
+                }
+                match rx.recv_timeout(left.min(Duration::from_millis(150))) {
+                    Ok(value) => break value?,
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+                    Err(_) => return Err(windows::Win32::Foundation::E_FAIL.into()),
+                }
             }
-            rx.recv_timeout(remaining.min(Duration::from_secs(20))).map_err(|_| {
-                let _ = op.Cancel();
-                windows::core::Error::from(windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult())
-            })??
         } else {
             op.join().and_then($convert)?
         }
     }};
+}
+
+pub struct Stream {
+    response: HttpResponseMessage,
+    reader: Option<DataReader>,
+    deadline: Instant,
+}
+
+impl Stream {
+    pub fn status(&self) -> Result<i32> {
+        Ok(self.response.StatusCode()?.0)
+    }
+    pub fn range(&self) -> Result<(u64, u64, u64)> {
+        let range = self.response.Content()?.Headers()?.ContentRange()?;
+        Ok((
+            range.FirstBytePosition()?.Value()?,
+            range.LastBytePosition()?.Value()?,
+            range.Length()?.Value()?,
+        ))
+    }
+    pub fn next(&mut self, stop: impl Fn() -> bool) -> Result<Vec<u8>> {
+        if self.reader.is_none() {
+            let reader = receive!(
+                self.response.Content()?.ReadAsInputStreamAsync(),
+                Some(self.deadline),
+                |stream| DataReader::CreateDataReader(&stream),
+                stop
+            );
+            reader.SetInputStreamOptions(InputStreamOptions::Partial)?;
+            self.reader = Some(reader);
+        }
+        let reader = self.reader.as_ref().unwrap();
+        let n = receive!(reader.LoadAsync(PIECE), Some(self.deadline), Ok, stop);
+        let mut bytes = vec![0; n as usize];
+        reader.ReadBytes(&mut bytes)?;
+        Ok(bytes)
+    }
 }
 
 const USER_AGENT: &str = "PixelPerch";
@@ -53,8 +105,34 @@ impl Net {
         cache.SetReadBehavior(HttpCacheReadBehavior::NoCache)?;
         cache.SetWriteBehavior(HttpCacheWriteBehavior::NoCache)?;
         let client = HttpClient::Create(&filter)?;
-        client.DefaultRequestHeaders()?.UserAgent()?.TryParseAdd(&HSTRING::from(USER_AGENT))?;
+        client
+            .DefaultRequestHeaders()?
+            .UserAgent()?
+            .TryParseAdd(&HSTRING::from(USER_AGENT))?;
         Ok(Net(client))
+    }
+
+    pub fn stream(self, url: &str, offset: u64, deadline: Instant, stop: impl Fn() -> bool) -> Result<Stream> {
+        if offset > 0
+            && !self
+                .0
+                .DefaultRequestHeaders()?
+                .TryAppendWithoutValidation(&HSTRING::from("Range"), &HSTRING::from(format!("bytes={offset}-")))?
+        {
+            return Err(windows::Win32::Foundation::E_INVALIDARG.into());
+        }
+        let response = receive!(
+            self.0
+                .GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead),
+            Some(deadline),
+            Ok,
+            stop
+        );
+        Ok(Stream {
+            response,
+            reader: None,
+            deadline,
+        })
     }
 
     /// The answer, when the server gave one ("not found" and the like: `None`).
@@ -80,7 +158,12 @@ impl Net {
 
     pub fn download(&self, url: &str, most: u32, deadline: Option<Instant>, mut progress: impl FnMut(u32)) -> Result<Option<Vec<u8>>> {
         // Only the headers first: the body is read below, a piece at a time.
-        let resp = receive!(self.0.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead), deadline, Ok);
+        let resp = receive!(
+            self.0
+                .GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead),
+            deadline,
+            Ok
+        );
         if !resp.IsSuccessStatusCode()? {
             return Ok(None);
         }
@@ -89,7 +172,9 @@ impl Net {
         if said.is_some_and(|n| n > u64::from(most)) {
             return Ok(None);
         }
-        let reader = receive!(resp.Content()?.ReadAsInputStreamAsync(), deadline, |stream| DataReader::CreateDataReader(&stream));
+        let reader = receive!(resp.Content()?.ReadAsInputStreamAsync(), deadline, |stream| {
+            DataReader::CreateDataReader(&stream)
+        });
         let mut received = 0;
         reader.SetInputStreamOptions(InputStreamOptions::Partial)?;
         read_capped(
@@ -157,7 +242,9 @@ mod tests {
     fn update_stream_reports_bytes_and_cancels_a_stalled_read() {
         use std::io::{Read, Write};
         use std::net::TcpListener;
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap(); }
+        unsafe {
+            CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
+        }
         let server = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/", server.local_addr().unwrap());
         let (done, wait) = std::sync::mpsc::channel::<()>();
@@ -166,7 +253,9 @@ mod tests {
                 let (mut socket, _) = server.accept().unwrap();
                 let mut request = [0; 4096];
                 let _ = socket.read(&mut request).unwrap();
-                socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc").unwrap();
+                socket
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc")
+                    .unwrap();
                 if stall {
                     let _ = wait.recv_timeout(Duration::from_secs(5));
                 } else {
@@ -199,7 +288,11 @@ mod tests {
         assert_eq!(got.unwrap(), None);
         assert_eq!(asked, 3, "stopped at the chunk that went over");
         let mut parts = vec![vec![1u8, 2], vec![3], vec![]].into_iter();
-        assert_eq!(read_capped(|| Ok(parts.next().unwrap_or_default()), 3).unwrap(), Some(vec![1, 2, 3]), "exactly the most is fine");
+        assert_eq!(
+            read_capped(|| Ok(parts.next().unwrap_or_default()), 3).unwrap(),
+            Some(vec![1, 2, 3]),
+            "exactly the most is fine"
+        );
     }
 
     #[test]

@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
+Download interrupted	डाउनलोड बाधित
 Downloading	डाउनलोड हो रहा है
+Local file error	स्थानीय फ़ाइल त्रुटि
+Pause	रोकें
+Request timed out	समय समाप्त
+Resume	जारी रखें
 Retry	फिर कोशिश करें
 Retrying…	फिर से कोशिश…
 Screen {}	स्क्रीन {}

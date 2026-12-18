@@ -37,7 +37,12 @@ Bluetooth is off	Bluetooth đang tắt
 Bottom	Dưới
 Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
+Download interrupted	Tải xuống bị gián đoạn
 Downloading	Đang tải
+Local file error	Lỗi tệp cục bộ
+Pause	Tạm dừng
+Request timed out	Yêu cầu hết hạn
+Resume	Tiếp tục
 Retry	Thử lại
 Retrying…	Đang thử lại…
 Screen {}	Màn hình {}

@@ -39,7 +39,12 @@ Bluetooth is off	Bluetooth kapalı
 Bottom	Alt
 Brightness	Parlaklık
 Built-in screen	Dahili ekran
+Download interrupted	İndirme kesildi
 Downloading	İndiriliyor
+Local file error	Yerel dosya hatası
+Pause	Duraklat
+Request timed out	İstek zaman aşımına uğradı
+Resume	Sürdür
 Retry	Tekrar dene
 Retrying…	Yeniden deneniyor…
 Screen {}	Ekran {}

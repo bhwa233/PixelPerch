@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth désactivé
 Bottom	Bas
 Brightness	Luminosité
 Built-in screen	Écran intégré
+Download interrupted	Téléchargement interrompu
 Downloading	Téléchargement de
+Local file error	Erreur de fichier local
+Pause	Suspendre
+Request timed out	Délai dépassé
+Resume	Reprendre
 Retry	Réessayer
 Retrying…	Nouvel essai…
 Screen {}	Écran {}

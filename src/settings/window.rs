@@ -136,6 +136,7 @@ pub(super) enum Hit {
     Project,
     Support,
     CheckUpdate,
+    PauseUpdate,
     InstallUpdate,
     Cal(CalHit),
     Apps(AppsHit),
@@ -787,6 +788,7 @@ impl Win {
             Hit::OpenConfig => shell_open(&config::config_path().to_string_lossy()),
             Hit::Project => shell_open(crate::update::PAGE),
             Hit::Support => shell_open(crate::update::SPONSOR),
+            Hit::PauseUpdate => crate::update::interrupt(false),
             Hit::CheckUpdate => crate::update::check_now(),
             Hit::InstallUpdate => crate::update::ask_install(),
             Hit::Slider(page, i, track) => {
@@ -1665,14 +1667,16 @@ pub(super) fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
         Status::Unknown => check(""),
         Status::Looking => check(tr("Looking…")),
         Status::Latest => check(tr("This is the newest")),
-        Status::Downloading { version, bytes, total } => {
-            let mb = |n: u32| format!("{:.1}", f64::from(n) / 1_000_000.0);
-            let percent = 100 * u64::from(*bytes) / u64::from(*total);
-            check(&format!("{} {} · {} / {} MB · {}%", tr("Downloading"), version, mb(*bytes), mb(*total), percent))
+        Status::Downloading { version, bytes, total,speed } => {
+            let percent=100*bytes/total;
+            let mut words=format!("{} {} · {:.1} / {:.1} MB · {}%",tr("Downloading"),version,*bytes as f64/1e6,*total as f64/1e6,percent);
+            if *speed>0 {words.push_str(&format!(" · {:.0} KB/s · ETA {} s",*speed as f64/1000.,(total-bytes).div_ceil(*speed)));}
+            (Some(words),tr("Pause"),Hit::PauseUpdate)
         }
-        Status::Retrying(n) => check(&format!("{} {n}/2", tr("Retrying…"))),
+        Status::Retrying(n,error,bytes,seconds) => (Some(format!("{} {n}/3 · {seconds} s · {:.1} MB · {error}",tr("Retrying…"),*bytes as f64/1e6)),tr("Pause"),Hit::PauseUpdate),
+        Status::Paused(bytes) => (Some(format!("{} · {:.1} MB",tr("Paused"),*bytes as f64/1e6)),tr("Resume"),Hit::CheckUpdate),
+        Status::Failed(error,bytes) => (Some(format!("{} · {:.1} MB · {error}",tr("Update failed"),*bytes as f64/1e6)),tr("Retry"),Hit::CheckUpdate),
         Status::Verifying => check(tr("Verifying update…")),
-        Status::Invalid => (Some(tr("Update verification failed").into()), tr("Retry"), Hit::CheckUpdate),
         Status::Trouble => (Some(tr("Update failed").into()), tr("Retry"), Hit::CheckUpdate),
         Status::Ready(o) => (Some(trf("{} is ready", &[&o.version])), tr("Install and restart"), Hit::InstallUpdate),
     }
@@ -1689,7 +1693,7 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
     let start = hits.len();
     draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
-    if status.busy() { hits.remove(start); }
+    if matches!(status,Status::Verifying|Status::Looking) { hits.remove(start); }
 }
 
 /// What a theme card says: the built-in ones in the current language,

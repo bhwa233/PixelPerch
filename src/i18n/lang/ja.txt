@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth はオフです
 Bottom	下
 Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
+Download interrupted	ダウンロード中断
 Downloading	ダウンロード中
+Local file error	ローカルファイルエラー
+Pause	一時停止
+Request timed out	タイムアウト
+Resume	再開
 Retry	再試行
 Retrying…	再試行中…
 Screen {}	ディスプレイ {}

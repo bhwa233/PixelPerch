@@ -108,6 +108,7 @@ Disconnect
 Disconnected
 Dock apps
 Down and up beside the icon, every second
+Download interrupted
 Downloading
 Drag all
 Drive {}
@@ -221,6 +222,7 @@ Light
 Line on Show desktop
 Live captions
 Loading controls…
+Local file error
 Look for updates
 Looking for apps on this PC…
 Looking outside…
@@ -352,6 +354,7 @@ PC screen only
 Paired
 Partly cloudy
 Paste link
+Pause
 Pause notch
 Paused
 Permission wasn't given
@@ -392,9 +395,11 @@ Remove
 Remove PixelPerch
 Remove PixelPerch from this PC?
 Removing. Windows may ask for your permission…
+Request timed out
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Restore default
+Resume
 Retry
 Retrying…
 Right

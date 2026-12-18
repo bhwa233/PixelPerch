@@ -130,6 +130,7 @@ fn label(section: &str) -> &str {
     }
     match section {
         "Translation" => "翻译",
+        "Screenshots" => "截图",
         "General" => "常规",
         "Appearance" => "外观",
         "Behaviour" => "行为",
@@ -467,6 +468,65 @@ impl SettingsView {
     ) -> AnyElement {
         let id = row.id.clone();
         let key = SharedString::from(format!("control:{id}"));
+        if matches!(id.as_str(), "pp.pause" | "pp.check") {
+            let diagnostics = row.description.clone();
+            return div()
+                .flex()
+                .flex_col()
+                .gap_1()
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .child(
+                            Button::new(key)
+                                .small()
+                                .label(row.title.clone())
+                                .disabled(!row.enabled)
+                                .on_click(cx.listener(move |v, _, w, cx| {
+                                    v.change_center(id.clone(), Value::Null, w, cx)
+                                })),
+                        )
+                        .when(row.value["cancel"] == true, |d| {
+                            d.child(
+                                Button::new("cancel-update")
+                                    .small()
+                                    .label(tr("取消下载", "Cancel download"))
+                                    .on_click(cx.listener(|v, _, w, cx| {
+                                        v.change_center(
+                                            "pp.cancel-update".into(),
+                                            Value::Null,
+                                            w,
+                                            cx,
+                                        )
+                                    })),
+                            )
+                        }),
+                )
+                .when(row.value["failed"] == true, |d| {
+                    d.child(
+                        Button::new("copy-update")
+                            .small()
+                            .ghost()
+                            .label(tr("复制诊断信息", "Copy diagnostics"))
+                            .on_click(move |_, _, cx| {
+                                cx.write_to_clipboard(ClipboardItem::new_string(
+                                    diagnostics.clone(),
+                                ))
+                            }),
+                    )
+                    .child(
+                        Button::new("manual-update")
+                            .small()
+                            .ghost()
+                            .label(tr("手动下载安装包", "Download manually"))
+                            .on_click(cx.listener(|v, _, w, cx| {
+                                v.change_center("pp.manual-update".into(), Value::Null, w, cx)
+                            })),
+                    )
+                })
+                .into_any_element();
+        }
         if id == "draft.google_key" {
             let input = &self.center.google_key;
             return div()
@@ -882,6 +942,23 @@ impl SettingsView {
                                         .text_sm()
                                         .font_weight(FontWeight::MEDIUM)
                                         .child(row.title.clone()),
+                                )
+                                .when_some(
+                                    row.value.get("percent").and_then(Value::as_u64),
+                                    |d, percent| {
+                                        d.child(
+                                            div()
+                                                .w_full()
+                                                .h(px(5.))
+                                                .rounded_full()
+                                                .bg(border)
+                                                .child(
+                                                    div().h_full().rounded_full().bg(primary).w(
+                                                        relative(percent.min(100) as f32 / 100.),
+                                                    ),
+                                                ),
+                                        )
+                                    },
                                 )
                                 .when(!row.description.is_empty(), |d| {
                                     d.child(

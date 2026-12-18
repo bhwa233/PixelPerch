@@ -210,9 +210,19 @@ hours, the app reads `update.json` from the newest GitHub release. It holds
 the version, size, SHA-256 and an ECDSA P-256 signature over all three, checked
 with `res\update-key.txt`. A newer version is fetched, checked, and offered; it
 is installed only on a click. Settings reports download bytes and verification.
-Updater requests cancel after 20 seconds without progress. Each attempt has
-a 45-second manifest or 10-minute installer deadline, with two network retries.
-Signature and hash failures stop immediately.
+Updater requests cancel after 45 seconds without progress. Each attempt has
+a 45-second manifest or 10-minute installer deadline, with three network retries.
+The installer streams to data/update/installer.part. Resume only after verifying
+a fresh manifest and matching version, length, digest and HTTP Content-Range.
+A full response replaces partial bytes. A hash mismatch deletes the partial.
+The paused marker suppresses automatic checks until resumed or cancelled.
+The bounded update.log contains error stages and codes, never redirect URLs.
+
+Spark prewarms a hidden ScreenCapture window unless screenshots or prewarming
+are disabled. Its private stdin carries one JSON argument list per capture.
+The engine replies R (ready), S (scene ready), D (done) or E (error). No desktop
+capture occurs at startup. Replacing the root after each session releases
+the editor and retains the renderer. Pin edits remain separate one-shot jobs.
 
 - `signed_text` in `update/offer.rs` and the text in `scripts\sign-update.ps1`
   must stay the same.

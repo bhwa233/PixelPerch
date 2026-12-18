@@ -63,7 +63,7 @@ struct Raw {
 pub struct Offer {
     pub version: String,
     pub(super) size: u64,
-    sha256: String,
+    pub(super) sha256: String,
 }
 
 fn signed_text(r: &Raw) -> String {

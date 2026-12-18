@@ -131,6 +131,15 @@ fn show_launcher(
     let _ = view.update(cx, |view, cx| view.focus(window, cx));
 }
 
+fn configure_capture(settings: &crate::settings::HostSettings, cx: &mut App) {
+    let enable = settings.prewarm_capture && settings.module_enabled(crate::settings::ModuleId::Screenshots)
+        && !cx.global::<WindowProbe>().0;
+    crate::screenshots::configure(enable, cx);
+    if enable {
+        let _ = ensure_screenshots_window(cx);
+    }
+}
+
 pub(crate) fn apply_host_settings(
     settings: crate::settings::HostSettings,
     queue_sync: bool,
@@ -157,6 +166,7 @@ pub(crate) fn apply_host_settings(
         warnings.push(error);
     }
 
+    configure_capture(&settings, cx);
     if !settings.module_enabled(ModuleId::Screenshots)
         && let Some(ScreenshotWindow(handle, view)) = cx.try_global::<ScreenshotWindow>()
     {
@@ -502,6 +512,7 @@ pub fn run(
                     !managed && (initial_host.show_tray_icon || window_probe),
                     cx,
                 )?;
+                configure_capture(&initial_host, cx);
                 let ipc_rx = ipc::start(managed.then_some(parent_pid).flatten());
                 let ipc_task = cx.spawn(async move |cx| {
                     while let Ok(cmd) = ipc_rx.recv().await {

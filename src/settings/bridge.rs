@@ -337,13 +337,14 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                 }
                 Control::Updates => {
                     let status = update::status();
-                    item.enabled = !status.busy();
                     let (words, label, hit) = super::window::update_words(&status);
                     item.kind = Kind::Action;
-                    item.id = if matches!(hit, super::window::Hit::InstallUpdate) {
-                        "pp.install"
-                    } else {
-                        "pp.check"
+                    item.enabled =
+                        !matches!(status, update::Status::Verifying | update::Status::Looking);
+                    item.id = match hit {
+                        super::window::Hit::InstallUpdate => "pp.install",
+                        super::window::Hit::PauseUpdate => "pp.pause",
+                        _ => "pp.check",
                     }
                     .into();
                     item.description = format!(
@@ -352,11 +353,31 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                         words.unwrap_or_default()
                     );
                     item.title = label.into();
+                    let can_cancel = matches!(
+                        status,
+                        update::Status::Downloading { .. }
+                            | update::Status::Retrying(..)
+                            | update::Status::Paused(_)
+                            | update::Status::Failed(_, 1..)
+                    );
+                    let failed = matches!(status, update::Status::Failed(..));
+                    item.value = json!({"cancel":can_cancel,"failed":failed,"percent":match &status {
+                        update::Status::Downloading{bytes,total,..}=>Some(100*bytes/total),
+                        _=>None,
+                    }});
+                    if id == "pp.cancel-update" && can_cancel {
+                        update::interrupt(true);
+                    }
+                    if id == "pp.manual-update" && failed {
+                        crate::controls::system::open(
+                            "https://github.com/bhwa233/PixelPerch/releases/latest/download/PixelPerch-Setup.exe",
+                        );
+                    }
                     if item.enabled && id == item.id {
-                        if id == "pp.install" {
-                            update::ask_install()
-                        } else {
-                            update::check_now()
+                        match id {
+                            "pp.install" => update::ask_install(),
+                            "pp.pause" => update::interrupt(false),
+                            _ => update::check_now(),
                         }
                     }
                 }

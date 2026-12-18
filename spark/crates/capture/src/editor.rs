@@ -217,7 +217,7 @@ impl CaptureApp {
                     .await;
                 let keep_going = this.update_in(cx, |this, _window, cx| {
                     if this.config.cancel_requested() {
-                        cx.quit();
+                        crate::resident::finish(cx);
                         return false;
                     }
                     let mut changed = false;
@@ -830,7 +830,7 @@ impl CaptureApp {
                             return;
                         }
                         if this.config.auto_quit {
-                            cx.quit();
+                            crate::resident::finish(cx);
                         } else {
                             this.show_toast("已复制到剪贴板", cx);
                         }
@@ -859,7 +859,7 @@ impl CaptureApp {
                     cx.notify();
                     return;
                 }
-                cx.quit();
+                crate::resident::finish(cx);
             }
             Err(err) => {
                 this.error = Some(err.to_string().into());
@@ -895,7 +895,7 @@ impl CaptureApp {
                             }
                             let _ = this.config.publish_capture("save", &png_bytes, w, h);
                             if this.config.auto_quit {
-                                cx.quit();
+                                crate::resident::finish(cx);
                             } else {
                                 this.show_toast("已保存图片", cx);
                             }
@@ -971,14 +971,14 @@ impl CaptureApp {
                             .await;
                         let done = this.update_in(cx, |this, _window, cx| {
                             if this.config.cancel_requested() {
-                                cx.quit();
+                                crate::resident::finish(cx);
                                 return true;
                             }
                             if let Some(accepted) = this.config.poll_pin_ack(attempt) {
                                 this.busy = false;
                                 this.export_task = None;
                                 if accepted {
-                                    cx.quit();
+                                    crate::resident::finish(cx);
                                 } else {
                                     this.error = Some("宿主拒绝了贴图请求".into());
                                     cx.notify();
@@ -1151,7 +1151,7 @@ impl CaptureApp {
         if let Some(session) = self.scroll.take() {
             session.cancel();
         }
-        cx.quit();
+        crate::resident::finish(cx);
     }
 
     fn handle_key_down(
@@ -1172,7 +1172,7 @@ impl CaptureApp {
                 "escape" => {
                     window.prevent_default();
                     cx.stop_propagation();
-                    cx.quit();
+                    crate::resident::finish(cx);
                 }
                 "c" => {
                     if let (Some(desktop), Some((x, y))) = (&self.desktop, self.cursor_px)
@@ -1257,7 +1257,7 @@ impl CaptureApp {
                             self.qr_results = None;
                             cx.notify();
                         } else {
-                            cx.quit();
+                            crate::resident::finish(cx);
                         }
                         window.prevent_default();
                         cx.stop_propagation();
@@ -1819,7 +1819,7 @@ impl CaptureApp {
                 false,
                 true,
                 false,
-                |_, _, cx| cx.quit(),
+                |_, _, cx| crate::resident::finish(cx),
                 cx,
             ));
 
@@ -2321,7 +2321,7 @@ impl Render for CaptureApp {
                 MouseButton::Right,
                 cx.listener(|this, _, window, cx| {
                     if this.mode == AppMode::Selecting {
-                        cx.quit();
+                        crate::resident::finish(cx);
                     } else if this.active_tool(cx) != draw::ActiveTool::Select {
                         this.set_tool(draw::ActiveTool::Select, window, cx);
                     } else {
@@ -2417,7 +2417,7 @@ impl Render for CaptureApp {
                                 if this.drag.take().is_some() {
                                     cx.notify();
                                 } else {
-                                    cx.quit();
+                                    crate::resident::finish(cx);
                                 }
                                 cx.stop_propagation();
                             }),

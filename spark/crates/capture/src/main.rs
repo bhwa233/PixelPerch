@@ -6,6 +6,7 @@ mod magnifier;
 mod qr;
 mod scroll;
 mod session;
+mod resident;
 mod window_win32;
 
 use capture::{CapturedDesktop, HoverRegionWorker};
@@ -15,6 +16,10 @@ use session::SessionConfig;
 
 fn main() {
     snow_ui_selector::enable_high_dpi_support();
+
+    if std::env::args().nth(1).as_deref() == Some("--resident") {
+        return resident::run();
+    }
 
     let config = match SessionConfig::from_args(std::env::args().skip(1)) {
         Ok(config) => config,

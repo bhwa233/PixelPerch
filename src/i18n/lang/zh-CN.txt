@@ -38,7 +38,12 @@ Bluetooth is off	蓝牙已关闭
 Bottom	底部
 Brightness	亮度
 Built-in screen	内置屏幕
+Download interrupted	下载中断
 Downloading	正在下载
+Local file error	本地文件错误
+Pause	暂停
+Request timed out	请求超时
+Resume	继续
 Retry	重试
 Retrying…	正在重试…
 Screen {}	屏幕 {}

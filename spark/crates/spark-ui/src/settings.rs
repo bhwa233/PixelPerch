@@ -317,6 +317,7 @@ pub struct HostSettings {
     pub show_card_desktop_trigger: bool,
     pub translation_target: TranslationTarget,
     pub translate_from_launcher: bool,
+    pub prewarm_capture: bool,
     pub large_files_directory: Option<PathBuf>,
     #[serde(deserialize_with = "deserialize_modules")]
     pub modules: BTreeMap<ModuleId, bool>,
@@ -355,6 +356,7 @@ impl Default for HostSettings {
             show_card_desktop_trigger: true,
             translation_target: TranslationTarget::Auto,
             translate_from_launcher: true,
+            prewarm_capture: true,
             large_files_directory: None,
             modules,
             hotkeys: HotkeysConfig::default(),

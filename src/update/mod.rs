@@ -1,6 +1,9 @@
 //! Download a signed installer offer. Only an explicit click starts setup.
 
 pub mod offer;
+mod transfer;
+use std::sync::atomic::Ordering;
+use transfer::{CANCEL, PAUSE, STOP};
 
 use std::cell::RefCell;
 use std::os::windows::fs::OpenOptionsExt;
@@ -36,10 +39,16 @@ pub enum Status {
     #[default]
     Unknown,
     Looking,
-    Downloading { version: String, bytes: u32, total: u32 },
-    Retrying(u8),
+    Downloading {
+        version: String,
+        bytes: u64,
+        total: u64,
+        speed: u64,
+    },
+    Retrying(u8, String, u64, u64),
+    Paused(u64),
+    Failed(String, u64),
     Verifying,
-    Invalid,
     Latest,
     /// Fetched and verified; it can be put in place.
     Ready(Offer),
@@ -48,12 +57,19 @@ pub enum Status {
 
 impl Status {
     pub fn busy(&self) -> bool {
-        matches!(self, Self::Looking | Self::Downloading { .. } | Self::Retrying(_) | Self::Verifying)
+        matches!(
+            self,
+            Self::Looking | Self::Downloading { .. } | Self::Retrying(..) | Self::Verifying
+        )
     }
 }
 
 #[derive(PartialEq)]
-enum Request { Check, Auto(bool) }
+enum Request {
+    Check,
+    Auto(bool),
+    Discard,
+}
 
 thread_local! {
     /// The looking thread, and whether it looks by itself.
@@ -99,9 +115,25 @@ pub fn check_now() {
     if STORE {
         return crate::controls::system::open("ms-windows-store://downloadsandupdates");
     }
-    if status().busy() { return; }
+    if status().busy() {
+        return;
+    }
     let sent = THREAD.with_borrow(|t| t.as_ref().is_some_and(|(_, ask)| ask.send(Request::Check).is_ok()));
     STATUS.set(if sent { Status::Looking } else { Status::Trouble });
+}
+
+pub fn interrupt(cancel: bool) {
+    match status() {
+        Status::Downloading { .. } | Status::Retrying(..) | Status::Looking => {
+            STOP.store(if cancel { CANCEL } else { PAUSE }, Ordering::Release);
+        }
+        Status::Paused(_) | Status::Failed(..) if cancel => {
+            if THREAD.with_borrow(|t| t.as_ref().is_some_and(|(_, ask)| ask.send(Request::Discard).is_ok())) {
+                STATUS.set(Status::Unknown);
+            }
+        }
+        _ => {}
+    }
 }
 
 /// From the Settings window: the app is to do it.
@@ -131,9 +163,18 @@ fn after(found: Option<Status>, ready: &Option<Offer>) -> Status {
 
 fn run(tx: &EventSender, asked: &Receiver<Request>, mut by_itself: bool) {
     let mut ready: Option<Offer> = None;
+    let dir = folder();
+    let mut paused = dir.join("paused").exists();
+    if paused {
+        tx.send(AppEvent::Update(Status::Paused(transfer::saved(&dir))));
+    }
     let mut wait = FIRST;
     loop {
-        let next = if by_itself { asked.recv_timeout(wait) } else { asked.recv().map_err(|_| RecvTimeoutError::Disconnected) };
+        let next = if by_itself && !paused {
+            asked.recv_timeout(wait)
+        } else {
+            asked.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        };
         if next == Err(RecvTimeoutError::Disconnected) {
             return;
         }
@@ -143,11 +184,45 @@ fn run(tx: &EventSender, asked: &Receiver<Request>, mut by_itself: bool) {
             continue;
         }
         wait = EVERY;
+        if next == Ok(Request::Discard) {
+            paused = false;
+            if let Err(e) = transfer::clear(&dir) {
+                tx.send(AppEvent::Update(Status::Failed(e.to_string(), transfer::saved(&dir))));
+            }
+            continue;
+        }
+        if paused {
+            let _ = std::fs::remove_file(dir.join("paused"));
+            paused = false;
+        }
+        STOP.store(0, Ordering::Release);
         ready = ready.filter(|o| fetched(o).is_some());
         let quiet = ready.is_some() && next == Err(RecvTimeoutError::Timeout);
-        let report = |s| if !quiet { tx.send(AppEvent::Update(s)); };
-        report(Status::Looking);
-        let found = look(&ready, report).inspect_err(|e| log::debug(&format!("update: {e}"))).ok();
+        let report = |s| {
+            if !quiet {
+                tx.send(AppEvent::Update(s));
+            }
+        };
+        let result = look(&ready, report, &dir);
+        let stop = STOP.swap(0, Ordering::AcqRel);
+        let found = Some(match result {
+            Ok(status) => status,
+            Err(_) if stop == PAUSE => {
+                paused = true;
+                match std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(dir.join("paused"), b"")) {
+                    Ok(()) => Status::Paused(transfer::saved(&dir)),
+                    Err(e) => Status::Failed(format!("{} · {e}", tr("Local file error")), transfer::saved(&dir)),
+                }
+            }
+            Err(_) if stop == CANCEL => match transfer::clear(&dir) {
+                Ok(()) => Status::Unknown,
+                Err(e) => Status::Failed(e.to_string(), transfer::saved(&dir)),
+            },
+            Err(error) => {
+                transfer::record(&dir, &error);
+                Status::Failed(error, transfer::saved(&dir))
+            }
+        });
         let now = after(found, &ready);
         if let Status::Ready(o) = &now {
             ready = Some(o.clone());
@@ -161,67 +236,35 @@ fn fetched(offer: &Offer) -> Option<Vec<u8>> {
     std::fs::read(folder().join(PACKAGE)).ok().filter(|f| offer.matches(f))
 }
 
-fn retry<T>(mut attempt: impl FnMut() -> Result<T, String>, report: &impl Fn(Status), delay: Duration) -> Result<T, String> {
-    for n in 1..=2 {
-        match attempt() {
-            Ok(value) => return Ok(value),
-            Err(e) => log::debug(&format!("update: {e}")),
-        }
-        report(Status::Retrying(n));
-        std::thread::sleep(delay * u32::from(n));
-    }
-    attempt()
-}
-
-fn download(url: &str, offer: Option<&Offer>, report: &impl Fn(Status)) -> Result<Vec<u8>, String> {
-    let limit = offer.map_or(16384, |o| o.size as u32);
-    retry(|| {
-        let mut last = Instant::now();
-        let progress = |bytes| match offer {
-            Some(o) => report(Status::Downloading { version: o.version.clone(), bytes, total: limit }),
-            None => report(Status::Looking),
-        };
-        progress(0);
-        let end = last + Duration::from_secs(if offer.is_some() { 600 } else { 45 });
-        Net::new().and_then(|net| net.download(url, limit, Some(end), |bytes| {
-            if offer.is_some() && last.elapsed() >= Duration::from_millis(250) {
-                progress(bytes);
-                last = Instant::now();
-            }
-        })).map_err(|e| e.to_string())?
-            .filter(|data| !data.is_empty() && (offer.is_none() || data.len() == limit as usize))
-            .ok_or_else(|| "missing or incomplete update".into())
-    }, report, Duration::from_secs(1))
-}
-
-fn look(ready: &Option<Offer>, report: impl Fn(Status)) -> Result<Status, String> {
-    let manifest = download(FEED_OVERRIDE.unwrap_or(MANIFEST), None, &report)?;
-    let json = serde_json::from_slice(&manifest).map_err(|e| e.to_string())?;
+fn look(ready: &Option<Offer>, report: impl Fn(Status), dir: &std::path::Path) -> Result<Status, String> {
+    let manifest = transfer::manifest(&report, dir)?;
+    let json = serde_json::from_slice(&manifest).map_err(|e| format!("update.json · {e}"))?;
     let offer = match offer::read(json, offer::current()) {
-        Found::Latest => return Ok(Status::Latest),
-        Found::Refused => return Ok(Status::Invalid),
+        Found::Latest => {
+            let _ = transfer::clear(dir);
+            return Ok(Status::Latest);
+        }
+        Found::Refused => return Err(format!("update.json · ECDSA · {}", tr("Update verification failed"))),
         Found::Newer(o) => o,
     };
-    if ready.as_ref().is_some_and(|old| offer::version_of(&old.version) > offer::version_of(&offer.version)) {
+    if ready
+        .as_ref()
+        .is_some_and(|old| offer::version_of(&old.version) > offer::version_of(&offer.version))
+    {
         return Ok(Status::Ready(ready.clone().unwrap()));
     }
     if fetched(&offer).is_none() {
         let url = format!("{PAGE}/releases/download/v{}/{PACKAGE}", offer.version);
-        let file = download(&url, Some(&offer), &report)?;
-        report(Status::Verifying);
-        if !offer.matches(&file) { return Ok(Status::Invalid); }
-        let dir = folder();
-        let temp = dir.join("installer.part");
-        std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&temp, file))
-            .and_then(|_| std::fs::rename(temp, dir.join(PACKAGE)))
-            .map_err(|e| e.to_string())?;
+        transfer::package(dir, &offer, &url, &report)?;
     }
     Ok(Status::Ready(offer))
 }
 
 pub fn install() -> Result<(), String> {
     use std::io::Read;
-    let Status::Ready(offer) = status() else { return Err(tr("There is no update").into()) };
+    let Status::Ready(offer) = status() else {
+        return Err(tr("There is no update").into());
+    };
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("no folder")?;
     let path = folder().join(PACKAGE);
@@ -231,7 +274,10 @@ pub fn install() -> Result<(), String> {
         e.to_string()
     })?;
     let mut bytes = Vec::new();
-    (&mut file).take(offer::MAX_SIZE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    (&mut file)
+        .take(offer::MAX_SIZE + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
     if !offer.matches(&bytes) {
         check_now();
         return Err(tr("The update is being fetched again").into());
@@ -243,8 +289,12 @@ pub fn install() -> Result<(), String> {
     Command::new(&path)
         .args(["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATE=1", "/SP-"])
         .arg(target)
-        .spawn().map(|_| ()).map_err(|e| e.to_string())
-        .inspect_err(|_| { let _ = std::fs::remove_file(&from); })
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&from);
+        })
 }
 
 #[derive(Debug, PartialEq)]
@@ -272,7 +322,9 @@ pub fn finish() -> Option<Finished> {
     net::spawn("update-tidy", move || {
         let _ = std::fs::remove_file(dir.join("from.txt"));
         for _ in 0..40 {
-            if std::fs::remove_file(dir.join(PACKAGE)).is_ok() || !dir.join(PACKAGE).exists() { return; }
+            if std::fs::remove_file(dir.join(PACKAGE)).is_ok() || !dir.join(PACKAGE).exists() {
+                return;
+            }
             std::thread::sleep(Duration::from_millis(500));
         }
         log::debug("update: its folder is still in use");
@@ -289,31 +341,53 @@ mod tests {
     }
 
     #[test]
-    fn retries_stop_after_two_and_can_recover() {
+    fn retries_stop_after_three_and_can_recover() {
+        let dir = std::env::temp_dir().join(format!("perch-retry-{}", std::process::id()));
         let states = RefCell::new(Vec::new());
         let report = |s| states.borrow_mut().push(s);
         let mut count = 0;
-        let result = retry(|| {
-            count += 1;
-            Err::<(), _>("offline".into())
-        }, &report, Duration::ZERO);
+        let result = transfer::retry(
+            || {
+                count += 1;
+                Err::<(), _>("offline".into())
+            },
+            &report,
+            Duration::ZERO,
+            "test",
+            &dir,
+        );
         assert!(result.is_err());
-        assert_eq!(count, 3);
-        assert_eq!(*states.borrow(), [Status::Retrying(1), Status::Retrying(2)]);
+        assert_eq!(count, 4);
+        assert_eq!(states.borrow().len(), 3);
         let mut replies = [Err("disconnect".into()), Ok(42)].into_iter();
-        assert_eq!(retry(|| replies.next().unwrap(), &report, Duration::ZERO), Ok(42));
+        assert_eq!(
+            transfer::retry(|| replies.next().unwrap(), &report, Duration::ZERO, "test", &dir),
+            Ok(42)
+        );
+        let _ = std::fs::remove_file(dir.join("update.log"));
+        let _ = std::fs::remove_dir(dir);
     }
 
     #[test]
     fn repeated_clicks_do_not_queue_downloads() {
-        if STORE { return; }
+        if STORE {
+            return;
+        }
         let (send, recv) = channel();
         THREAD.set(Some((false, send)));
         check_now();
         assert!(matches!(recv.try_recv(), Ok(Request::Check)));
-        for state in [Status::Looking, Status::Retrying(1), Status::Downloading {
-            version: "test".into(), bytes: 10, total: 20,
-        }, Status::Verifying] {
+        for state in [
+            Status::Looking,
+            Status::Retrying(1, String::new(), 0, 1),
+            Status::Downloading {
+                version: "test".into(),
+                bytes: 10,
+                total: 20,
+                speed: 0,
+            },
+            Status::Verifying,
+        ] {
             note(state);
             check_now();
             assert!(recv.try_recv().is_err());

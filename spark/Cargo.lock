@@ -5427,6 +5427,7 @@ name = "pane-capture"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-channel",
  "gpui",
  "gpui_platform",
  "gpui_windows",

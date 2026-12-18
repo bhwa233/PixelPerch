@@ -1,4 +1,5 @@
 use crate::storage;
+use async_process::windows::CommandExt;
 use image::{ImageFormat, ImageReader};
 use rusqlite::{Connection, params};
 use serde_json::Value;
@@ -38,8 +39,12 @@ pub struct Capture {
     pub recognize: bool,
 }
 
+mod engine;
+pub use engine::{checkout, configure};
+
 pub struct Session {
     child: async_process::Child,
+    pool: Option<engine::Pool>,
     work: tempfile::TempDir,
     id: String,
     directory: PathBuf,
@@ -47,12 +52,13 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn start(directory: PathBuf, editing: Option<String>) -> crate::storage::Result<Self> {
-        let folder = std::env::current_exe()?
-            .parent()
-            .ok_or_else(|| io::Error::other("The Pane executable has no parent directory"))?
-            .join("NativeCapture");
-        let program = folder.join("ScreenCapture.exe");
+    pub async fn start(
+        directory: PathBuf,
+        editing: Option<String>,
+        pool: Option<engine::Pool>,
+    ) -> crate::storage::Result<Self> {
+        let program = engine::program()?;
+        let folder = program.parent().unwrap();
         if !program.try_exists()? {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
@@ -62,26 +68,44 @@ impl Session {
         }
         let work = tempfile::tempdir()?;
         let id = Uuid::new_v4().simple().to_string();
-        let mut session_path = std::ffi::OsString::from("--spark233-session-dir=");
-        session_path.push(work.path());
-        let mut command = async_process::Command::new(program);
-        command
-            .kill_on_drop(true)
-            .current_dir(folder)
-            .arg(format!("--spark233-session={id}"))
-            .arg(session_path)
-            .arg(format!("--spark233-capture-max-side={MAX_SIDE}"))
-            .arg(format!("--spark233-capture-max-pixels={MAX_PIXELS}"))
-            .arg("--spark233-pin-host=true")
-            .arg(format!("--spark233-pin-owner-pid={}", std::process::id()))
-            .arg("--auto-quit=true");
+        let mut args = vec![
+            format!("--spark233-session={id}"),
+            format!("--spark233-session-dir={}", work.path().display()),
+            format!("--spark233-capture-max-side={MAX_SIDE}"),
+            format!("--spark233-capture-max-pixels={MAX_PIXELS}"),
+            "--spark233-pin-host=true".into(),
+            format!("--spark233-pin-owner-pid={}", std::process::id()),
+            "--auto-quit=true".into(),
+        ];
         if let Some(id) = &editing {
             pins::prepare_edit(&directory, id, work.path())?;
-            command.args(["--spark233-edit-pin=true", "--spark233-ocr-enabled=false"]);
+            args.extend([
+                "--spark233-edit-pin=true".into(),
+                "--spark233-ocr-enabled=false".into(),
+            ]);
         }
-        let child = command.spawn()?;
+        let warm = if editing.is_none()
+            && let Some(pool) = pool
+        {
+            pool.begin(&args).await
+        } else {
+            None
+        };
+        let (child, pool) = match warm {
+            Some((child, pool)) => (child, Some(pool)),
+            None => (
+                async_process::Command::new(&program)
+                    .creation_flags(0x08000000) /* CREATE_NO_WINDOW */
+                    .kill_on_drop(true)
+                    .current_dir(folder)
+                    .args(args)
+                    .spawn()?,
+                None,
+            ),
+        };
         Ok(Self {
             child,
+            pool,
             work,
             id,
             directory,
@@ -103,7 +127,7 @@ impl Session {
         let poll_interval = std::time::Duration::from_millis(100);
         let exit = loop {
             if let Some(status) = self.child.try_status()? {
-                break status;
+                break status.success() && self.pool.is_none();
             }
             if accepted.is_none() && cancel.load(Ordering::Acquire) && !cancel_sent {
                 storage::write_atomic(
@@ -135,7 +159,26 @@ impl Session {
                     }
                 }
             }
-            timer.timer(poll_interval).await;
+            if self.pool.is_some() {
+                use futures_lite::{AsyncReadExt, future::or};
+                let mut byte = [0];
+                let output = self.child.stdout.as_mut().unwrap();
+                let message = or(async { Some(output.read_exact(&mut byte).await) }, async {
+                    timer.timer(poll_interval).await;
+                    None
+                })
+                .await;
+                if let Some(result) = message {
+                    result?;
+                    if byte[0] != b'D' {
+                        break false;
+                    }
+                    self.pool.take().unwrap().put_back(self.child);
+                    break true;
+                }
+            } else {
+                timer.timer(poll_interval).await;
+            }
         };
         if let Some(image) = accepted {
             return Ok(Some(Capture {
@@ -146,7 +189,7 @@ impl Session {
         if cancel_sent || cancel.load(Ordering::Acquire) {
             return Ok(None);
         }
-        if !exit.success() {
+        if !exit {
             return Err(
                 io::Error::other("The native screenshot component exited with an error").into(),
             );

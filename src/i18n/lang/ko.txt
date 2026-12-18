@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth가 꺼져 있음
 Bottom	아래쪽
 Brightness	밝기
 Built-in screen	내장 화면
+Download interrupted	다운로드 중단
 Downloading	다운로드 중
+Local file error	로컬 파일 오류
+Pause	일시 중지
+Request timed out	요청 시간 초과
+Resume	계속
 Retry	다시 시도
 Retrying…	재시도 중…
 Screen {}	화면 {}

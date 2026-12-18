@@ -93,6 +93,8 @@ impl SettingsView {
         ]);
         c.add("Translation", "host.translate_from_launcher", "从启动栏自动翻译", "Translate from launcher", Kind::Toggle, json!(host.translate_from_launcher))
             .description = c.words("选择翻译后将原文发送到 Google Cloud", "Selecting Translate sends the text to Google Cloud");
+        c.add("Screenshots", "host.prewarm_capture", "截图引擎常驻", "Keep screenshot engine ready", Kind::Toggle, json!(host.prewarm_capture))
+            .description = c.words("预加载渲染器，仅在触发截图时采集屏幕", "Preload the renderer. Capture the desktop only on demand.");
         let clipboard = cx.try_global::<super::super::ClipboardWindow>().and_then(|w| w.1.upgrade());
         let mut clipboard_busy = false;
         if let Some(clipboard) = &clipboard {

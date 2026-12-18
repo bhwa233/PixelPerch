@@ -38,7 +38,12 @@ Bluetooth is off	O Bluetooth está desativado
 Bottom	Inferior
 Brightness	Brilho
 Built-in screen	Tela integrada
+Download interrupted	Download interrompido
 Downloading	Baixando
+Local file error	Erro de arquivo local
+Pause	Pausar
+Request timed out	Tempo esgotado
+Resume	Retomar
 Retry	Tentar novamente
 Retrying…	Tentando novamente…
 Screen {}	Tela {}

@@ -387,8 +387,9 @@ impl ScreenshotPanel {
         let timer = cx.background_executor().clone();
         let cancel = Arc::new(AtomicBool::new(false));
         self.cancel_capture = Some(cancel.clone());
+        let engine = screenshots::checkout(cx);
         let job = cx.background_spawn(async move {
-            screenshots::Session::start(crate::storage::data_directory()?, editing)?
+            screenshots::Session::start(crate::storage::data_directory()?, editing, engine).await?
                 .finish(timer, offers, cancel)
                 .await
         });

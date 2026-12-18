@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth ist aus
 Bottom	Unten
 Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
+Download interrupted	Download unterbrochen
 Downloading	Download
+Local file error	Lokaler Dateifehler
+Pause	Pause
+Request timed out	Zeitüberschreitung
+Resume	Fortsetzen
 Retry	Erneut versuchen
 Retrying…	Erneuter Versuch…
 Screen {}	Bildschirm {}

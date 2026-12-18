@@ -38,7 +38,12 @@ Bluetooth is off	Bluetooth выключен
 Bottom	Снизу
 Brightness	Яркость
 Built-in screen	Встроенный экран
+Download interrupted	Загрузка прервана
 Downloading	Загрузка
+Local file error	Ошибка локального файла
+Pause	Пауза
+Request timed out	Время ожидания истекло
+Resume	Продолжить
 Retry	Повторить
 Retrying…	Повторная попытка…
 Screen {}	Экран {}
