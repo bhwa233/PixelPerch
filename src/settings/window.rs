@@ -29,7 +29,7 @@ use windows::Win32::Graphics::Gdi::{HDC, ScreenToClient, HFONT, HGDIOBJ, CreateF
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent, GetKeyState, SetFocus, VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN};
 use windows::Win32::UI::Shell::{ShellExecuteW, SetWindowSubclass, DefSubclassProc};
-use windows::Win32::UI::WindowsAndMessaging::{WS_CHILD, WS_TABSTOP, WS_EX_CLIENTEDGE, WINDOW_STYLE, HMENU, ES_AUTOHSCROLL, EN_CHANGE, WM_COMMAND, WM_CTLCOLOREDIT, WM_SETFONT, WM_KEYDOWN, WM_SYSKEYDOWN, WM_SYSCHAR, WM_CHAR, WM_APP, GetWindowTextW, SendMessageW, PostMessageW, GetParent, GetForegroundWindow, SW_HIDE, SW_SHOWNA};
+use windows::Win32::UI::WindowsAndMessaging::{WS_CHILD, WS_TABSTOP, WS_EX_CLIENTEDGE, WS_EX_LAYERED, SetLayeredWindowAttributes, LWA_ALPHA, WINDOW_STYLE, HMENU, ES_AUTOHSCROLL, EN_CHANGE, WM_COMMAND, WM_CTLCOLOREDIT, WM_SETFONT, WM_KEYDOWN, WM_SYSKEYDOWN, WM_SYSCHAR, WM_CHAR, WM_APP, GetWindowTextW, SendMessageW, PostMessageW, GetParent, GetForegroundWindow, SW_HIDE, SW_SHOWNA};
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, KillTimer, SetTimer, WM_TIMER, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOMOVE, SWP_NOSIZE, CW_USEDEFAULT, CreateWindowExW, DefWindowProcW, DestroyWindow, GWLP_USERDATA, GetClientRect,
     GetSystemMetrics, GetWindowLongPtrW, HICON, IDC_ARROW, IMAGE_ICON, IsIconic, LR_DEFAULTCOLOR, LoadCursorW, LoadIconW, LoadImageW, MINMAXINFO,
@@ -112,7 +112,7 @@ thread_local! {
 }
 
 #[derive(Clone, Debug)]
-enum Hit {
+pub(super) enum Hit {
     Nav(usize),
     Toggle(&'static str, &'static str, bool),
     Choice(&'static str, &'static str, &'static str),
@@ -249,7 +249,10 @@ fn input_text(hwnd: HWND) -> String {
 
 fn new_input(parent: HWND, id: usize) -> Result<HWND> {
     unsafe {
-        let hwnd = CreateWindowExW(WS_EX_CLIENTEDGE, w!("EDIT"), w!(""), WS_CHILD | WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 1, 1, Some(parent), Some(HMENU(id as *mut _)), None, None)?;
+        let hwnd = CreateWindowExW(WS_EX_CLIENTEDGE | WS_EX_LAYERED, w!("EDIT"), w!(""), WS_CHILD | WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32), 0, 0, 1, 1, Some(parent), Some(HMENU(id as *mut _)), None, None)?;
+        // The composition host has no GDI redirection surface. Give EDIT its own
+        // opaque surface so Windows can display the caret, text and selection.
+        SetLayeredWindowAttributes(hwnd, windows::Win32::Foundation::COLORREF(0), 255, LWA_ALPHA)?;
         SendMessageW(hwnd, WM_SETFONT, Some(WPARAM(GetStockObject(DEFAULT_GUI_FONT).0 as usize)), Some(LPARAM(0)));
         SendMessageW(hwnd, 0x00c5, Some(WPARAM(8192)), Some(LPARAM(0))); // EM_SETLIMITTEXT
         SetWindowSubclass(hwnd, Some(input_proc), id, 0).ok()?;
@@ -1655,7 +1658,7 @@ fn draw_buttons<const N: usize>(p: &mut Painter, ptr: &Pointer, mut x: f32, y: f
 }
 
 /// Where things stand (if there is anything to say), and what the button is for.
-fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
+pub(super) fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     let check = |words: &str| ((!words.is_empty()).then(|| words.to_string()), tr("Check for updates"), Hit::CheckUpdate);
     match s {
         Status::Unknown if crate::store::STORE => check(tr("Updates come from the Microsoft Store")),

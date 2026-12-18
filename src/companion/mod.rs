@@ -118,6 +118,7 @@ fn send_sync(line: &'static str, attempts: u32) -> bool {
 
 /// Owns the `spark-ui.exe` companion lifecycle on the UI thread.
 pub struct Companion {
+    tx: crate::events::EventSender,
     exe: Option<PathBuf>,
     job: Option<HANDLE>,
     child: Option<Child>,
@@ -127,10 +128,11 @@ pub struct Companion {
 
 impl Companion {
     /// Starts `spark-ui.exe` if present next to `pixelperch.exe`.
-    pub fn start() -> Self {
+    pub fn start(tx: crate::events::EventSender) -> Self {
         let exe = companion_exe();
         let job = exe.as_ref().and_then(|_| create_kill_on_close_job());
         let mut host = Self {
+            tx,
             exe,
             job,
             child: None,
@@ -157,8 +159,14 @@ impl Companion {
         if let Some(dir) = exe.parent() {
             cmd.current_dir(dir);
         }
+        cmd.stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped())
+            .env("PIXELPERCH_SETTINGS_PIPE", "1");
         match cmd.spawn() {
-            Ok(child) => {
+            Ok(mut child) => {
+                if let (Some(reader), Some(writer)) = (child.stdout.take(), child.stdin.take()) {
+                    let tx = self.tx.clone();
+                    net::spawn("settings-bridge", move || crate::settings::bridge::serve(reader, writer, tx));
+                }
                 if let Some(job) = self.job {
                     let proc_handle = HANDLE(child.as_raw_handle() as *mut _);
                     unsafe {
@@ -209,7 +217,7 @@ impl Companion {
             return;
         }
         let line = cmd.to_json_line();
-        let attempts = if restarted { 15 } else { 4 };
+        let attempts = if matches!(cmd, CompanionCmd::OpenSettings | CompanionCmd::OpenSyncSettings) { 80 } else if restarted { 15 } else { 4 };
         net::spawn("spark-ipc-send", move || {
             let _ = send_sync(line, attempts);
         });

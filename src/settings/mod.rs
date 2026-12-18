@@ -8,3 +8,5 @@ pub mod protocol;
 pub mod remote;
 pub mod widgets;
 pub mod window;
+
+pub mod bridge;

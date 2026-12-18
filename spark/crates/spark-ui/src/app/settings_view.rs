@@ -1,3 +1,4 @@
+mod center;
 pub(super) mod unified;
 use super::{Mode, WindowHost};
 use crate::{
@@ -149,17 +150,6 @@ pub(crate) fn open_sync(cx: &mut App) {
 }
 
 fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
-    if cx.try_global::<super::ManagedMode>().is_some_and(|m| m.0) {
-        use std::os::windows::process::CommandExt;
-        let result = std::env::current_exe().and_then(|exe| {
-            std::process::Command::new(exe.with_file_name("pixelperch.exe"))
-                .arg("--settings")
-                .args(if tab == Some(Tab::CloudSync) { vec!["--settings-sync"] } else { vec![] })
-                .creation_flags(0x08000000).spawn()
-        });
-        if let Err(error) = result { platform::startup_error(error.to_string(), cx).detach(); }
-        return;
-    }
     cx.defer(move |cx| {
         if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>() {
             let (handle, view) = (*handle, view.clone());
@@ -175,6 +165,7 @@ fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
                             v.tab = tab;
                         }
                         v.refresh(cx);
+                        v.open_center(tab, window, cx);
                     });
                 })
                 .is_ok()
@@ -217,12 +208,13 @@ fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
             ..Default::default()
         };
         match WindowHost::open(options, Mode::Activate, cx, |window, cx| {
-            window.set_window_title(tr("设置", "Settings"));
+            window.set_window_title(tr("PixelPerch 设置", "PixelPerch Settings"));
             let view = cx.new(|cx| {
                 let mut v = SettingsView::new(window, cx);
                 if let Some(tab) = tab {
                     v.tab = tab;
                 }
+                v.open_center(tab, window, cx);
                 v
             });
             let closing = view.downgrade();
@@ -270,6 +262,7 @@ pub(super) fn show_backup_status(message: String, cx: &mut App) {
 }
 
 struct SettingsView {
+    center: center::Center,
     tab: Tab,
     host: HostSettings,
     launcher: Entity<crate::ui::Apps>,
@@ -337,6 +330,7 @@ impl SettingsView {
         });
         let sync_code = cx.new(|cx| {
             InputState::new(window, cx)
+                .masked(true)
                 .placeholder(crate::i18n::tr("6 位配对码", "6-digit pairing code"))
         });
         let sync_device = cx.new(|cx| {
@@ -421,6 +415,7 @@ impl SettingsView {
         });
 
         Self {
+            center: center::Center::new(window,cx),
             tab: Tab::General,
             host,
             _launcher_changes: cx.observe(&launcher, |_, _, cx| cx.notify()),
@@ -538,6 +533,7 @@ impl SettingsView {
     }
 
     fn stop_hotkey_recording(&mut self, cx: &mut Context<Self>) {
+        self.center.recording = None;
         if self.recording_hotkey.take().is_some() {
             if let Some(recorder) = &self.hotkey_recorder {
                 recorder.stop();
@@ -547,7 +543,9 @@ impl SettingsView {
         }
     }
 
-    fn hide(&mut self, window: &Window, cx: &mut Context<Self>) {
+    fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.center.active = false;
+        self.sync_code.update(cx,|input,cx|input.set_value("",window,cx));
         self.stop_hotkey_recording(cx);
         WindowHost::hide(window, cx, true);
     }
@@ -576,6 +574,11 @@ impl SettingsView {
             }
             Event::Recorded(spec) => spec,
         };
+        if let Some(id) = self.center.recording.take() {
+            self.stop_hotkey_recording(cx);
+            self.change_center(id, serde_json::json!(spec.format()), window, cx);
+            return;
+        }
         let mut hotkeys = self.host.hotkeys.clone();
         if let Some(current) = field.required(&mut hotkeys) {
             *current = spec;
@@ -811,6 +814,11 @@ impl SettingsView {
         let server = self.sync_server.read(cx).value().trim().to_owned();
         let code = self.sync_code.read(cx).value().trim().to_owned();
         let device = self.sync_device.read(cx).value().trim().to_owned();
+        if code.len()!=6 || !code.bytes().all(|c| c.is_ascii_digit()) || device.is_empty() {
+            self.status = Some(tr("请输入设备名称和六位数字配对码","Enter a device name and a six-digit pairing code").into());
+            cx.notify();
+            return;
+        }
         self.busy = true;
         self.status = Some(crate::i18n::tr("正在配对设备…", "Pairing device...").to_owned());
         cx.notify();
@@ -1071,8 +1079,8 @@ impl SettingsView {
     }
 }
 
-impl Render for SettingsView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+impl SettingsView {
+    fn standalone(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         crate::i18n::refresh_placeholder!(
             self.sync_server,
             crate::i18n::tr("配对网站地址", "Pairing site address"),

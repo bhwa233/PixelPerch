@@ -40,6 +40,7 @@ pub const WM_APP_NET: u32 = WM_APP + 14;
 
 #[derive(Debug)]
 pub enum AppEvent {
+    Settings(crate::settings::protocol::Request, Sender<crate::settings::protocol::Response>),
     ConfigChanged,
     /// A bar along a screen edge took, moved or gave back its space.
     WorkArea,

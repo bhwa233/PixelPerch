@@ -73,7 +73,7 @@ impl Catalog {
 }
 
 impl SettingsView {
-    fn unified_snapshot(&self, chinese: bool, cx: &App) -> Response {
+    pub(super) fn unified_snapshot(&self, chinese: bool, cx: &App) -> Response {
         let mut c = Catalog { chinese, rows: Vec::new() };
         let host = &self.host;
         c.add("General", "host.show_card_desktop_trigger", "显示桌面卡片入口", "Desktop cards edge trigger", Kind::Toggle, json!(host.show_card_desktop_trigger));
@@ -224,7 +224,7 @@ impl SettingsView {
         Response { rows: c.rows, status: self.status.clone(), busy: self.busy || clipboard_busy, error: None }
     }
 
-    fn apply_unified(&mut self, request: &Request, window: &mut Window, cx: &mut Context<Self>) -> Result<(), String> {
+    pub(super) fn apply_unified(&mut self, request: &Request, window: &mut Window, cx: &mut Context<Self>) -> Result<(), String> {
         let id = request.id.as_str();
         self.host = super::super::host_settings(cx);
         if id.is_empty() { self.host = super::super::host_settings(cx); return Ok(()); }

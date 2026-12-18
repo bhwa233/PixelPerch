@@ -448,7 +448,7 @@ impl App {
             primary: true,
         });
         let tray = Tray::add(hwnd, tray_visible(&cfg));
-        let companion = Companion::start();
+        let companion = Companion::start(tx.clone());
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
         crate::calendar::feeds::set_notes(cfg.calendar.notes);
         crate::music::session::set_player(&cfg.music.player);
@@ -1344,6 +1344,9 @@ impl App {
             self.route_to_panels(&e);
         }
         match e {
+            AppEvent::Settings(request, reply) => {
+                let _ = reply.send(crate::settings::bridge::respond(request, self.hwnd()));
+            }
             AppEvent::ConfigChanged => self.reload_config(),
             AppEvent::WorkArea => {
                 self.follow_work_area();
@@ -1713,8 +1716,12 @@ impl App {
         }
     }
 
-    fn open_settings(&self) {
-        crate::settings::window::open(&self.dev);
+    fn open_settings(&mut self) {
+        if self.companion.ensure_running() {
+            self.companion.send(CompanionCmd::OpenSettings);
+        } else {
+            crate::settings::window::open(&self.dev);
+        }
         // For the card of the theme made from it.
         crate::wallpaper::colours::look(false, self.tx.clone());
     }
@@ -1870,9 +1877,10 @@ impl App {
             }
             WM_APP_SHOW => {
                 self.set_paused(false);
-                if wparam.0 != 0 {
+                if wparam.0 == 2 && self.companion.ensure_running() {
+                    self.companion.send(CompanionCmd::OpenSyncSettings);
+                } else if wparam.0 != 0 {
                     self.open_settings();
-                    if wparam.0 == 2 { crate::settings::window::open_section(&self.dev, "Cloud sync"); }
                 }
                 Some(LRESULT(0))
             }

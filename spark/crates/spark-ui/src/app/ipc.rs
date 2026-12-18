@@ -149,9 +149,11 @@ fn serve_pipe_at(name: &str, parent: Option<u32>, tx: async_channel::Sender<IpcC
                 if tx.send_blocking(cmd).is_err() { quit = true; break; }
                 if let Some(rx) = response {
                     let result = rx.recv_timeout(std::time::Duration::from_secs(10)).unwrap_or_else(|_| Response { status: Some("Settings request timed out".into()), error: Some("Settings request timed out".into()), ..Response::default() });
-                    if serde_json::to_writer(reader.get_mut(), &result).is_err()
-                        || reader.get_mut().write_all(b"\n").is_err()
-                        || reader.get_mut().flush().is_err() { break; }
+                    // One write per frame. Tiny JSON writes leave gaps that make
+                    // the native client's availability checks sleep between tokens.
+                    let Ok(mut frame) = serde_json::to_vec(&result) else { break };
+                    frame.push(b'\n');
+                    if reader.get_mut().write_all(&frame).is_err() { break; }
                     // File::flush does not drain a pipe. Keep the final chunk alive
                     // until the client has read it, including large Unicode snapshots.
                     unsafe { FlushFileBuffers(reader.get_ref().as_raw_handle()); }
