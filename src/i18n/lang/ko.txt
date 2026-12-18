@@ -444,6 +444,7 @@ Tomorrow	내일
 Tools	도구
 Top	위쪽
 Town or city	도시 또는 지역
+Translation	번역
 Troubleshoot	문제 해결
 Try again	다시 시도
 Turn auto-hide off	자동 숨기기 끄기
@@ -639,7 +640,6 @@ Clear search	검색 지우기
 Cloud sync	클라우드 동기화
 Companion features	추가 기능
 Companion settings unavailable. Start or update the companion, then refresh.	추가 설정을 사용할 수 없습니다. 구성 요소를 시작하거나 업데이트한 후 새로 고치세요.
-Dictionary	사전 및 텍스트 추출
 Dock apps	독 앱
 Edit	편집
 Explorer and desktop · Space toggles preview; Esc closes it	탐색기 및 바탕 화면 · Space로 미리 보기 전환, Esc로 닫기

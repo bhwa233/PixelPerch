@@ -38,7 +38,6 @@ Source: "..\dist\spark\spark-ui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\spark\Pane.Native.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\spark\NativeCapture\ScreenCapture.exe"; DestDir: "{app}\NativeCapture"; Flags: ignoreversion
 Source: "..\dist\spark\NativeOcr\*"; DestDir: "{app}\NativeOcr"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
-Source: "..\dist\spark\DictionaryData\*"; DestDir: "{app}\DictionaryData"; Flags: ignoreversion recursesubdirs skipifsourcedoesntexist
 
 #ifndef Smoke
 [Icons]

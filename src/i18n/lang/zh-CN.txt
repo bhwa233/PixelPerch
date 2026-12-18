@@ -444,6 +444,7 @@ Tomorrow	明天
 Tools	工具
 Top	顶部
 Town or city	城镇或城市
+Translation	翻译
 Troubleshoot	疑难解答
 Try again	重试
 Turn auto-hide off	关闭自动隐藏
@@ -639,7 +640,6 @@ Clear search	清空搜索
 Cloud sync	云同步
 Companion features	扩展功能
 Companion settings unavailable. Start or update the companion, then refresh.	浮动面板设置暂不可用，请启动或更新组件后刷新。
-Dictionary	词典与取词
 Dock apps	任务栏应用
 Edit	编辑
 Explorer and desktop · Space toggles preview; Esc closes it	资源管理器和桌面 · 空格切换预览，Esc 关闭

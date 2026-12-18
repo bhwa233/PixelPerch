@@ -41,7 +41,7 @@ Get-Process -Name 'spark-ui' -ErrorAction SilentlyContinue | Stop-Process -Force
 Copy-Item (Join-Path $sparkRoot 'target\release\spark-ui.exe') (Join-Path $appDir 'spark-ui.exe') -Force
 Copy-Item (Join-Path $sparkRoot 'target\release\ScreenCapture.exe') (Join-Path $captureDir 'ScreenCapture.exe') -Force
 
-# Optional native payloads (Pane.Native.dll, NativeOcr/, DictionaryData/).
+# Optional native payloads (Pane.Native.dll, NativeOcr/).
 if (-not $NativePayloadRoot) {
     $fallback = 'D:\code\spark233\dist\spark233-portable'
     if (Test-Path $fallback) { $NativePayloadRoot = $fallback }
@@ -51,7 +51,7 @@ if ($NativePayloadRoot -and (Test-Path $NativePayloadRoot)) {
     if (Test-Path $dll) {
         Copy-Item $dll (Join-Path $appDir 'Pane.Native.dll') -Force
     }
-    foreach ($dirName in @('NativeOcr', 'DictionaryData')) {
+    foreach ($dirName in @('NativeOcr')) {
         $srcDir = Join-Path $NativePayloadRoot $dirName
         $dstDir = Join-Path $appDir $dirName
         if ((Test-Path $srcDir) -and -not (Test-Path $dstDir)) {

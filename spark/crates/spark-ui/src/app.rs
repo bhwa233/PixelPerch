@@ -22,7 +22,7 @@ use hotkeys::{bind_host_hotkeys, set_hotkey_recording};
 pub(crate) use launcher_host::fit_launcher;
 use launcher_host::start_launcher;
 use notes_host::start_notes;
-pub(crate) use panels::{open_dictionary, open_file_search};
+pub(crate) use panels::{open_translation, open_file_search};
 use screenshot_host::{
     edit_screenshot, ensure_screenshots_window, open_screenshot_history, restore_screenshot_cards,
     with_screenshots,
@@ -34,7 +34,7 @@ pub(crate) mod window_host;
 use crate::{
     clipboard,
     clipboard_panel::{Command, HistoryPanel},
-    dictionary_panel::DictionaryPanel,
+    translation_panel::TranslationPanel,
     file_panel::FilePanel,
     launcher, notes,
     notes::service::Command as NoteCommand,
@@ -175,6 +175,8 @@ pub(crate) fn apply_host_settings(
     }
 }
 
+pub(crate) use settings_view::open_translation_settings;
+
 pub(crate) fn open_settings(cx: &mut App) {
     settings_view::open(cx);
 }
@@ -247,9 +249,9 @@ pub(crate) fn open_clipboard_from_launcher(launcher: &Window, cx: &mut App) {
     };
     let handle = *handle;
     let previous = WindowHost::previous(launcher, cx);
-    WindowHost::hide(launcher, cx, true);
+    WindowHost::hide(launcher, cx, false);
     let _ = handle.update(cx, |_, clipboard, cx| {
-        WindowHost::show(clipboard, cx);
+        WindowHost::show_from_launcher(clipboard, cx);
         WindowHost::set_previous(handle, previous, cx);
     });
 }
@@ -346,7 +348,7 @@ pub(crate) fn run_builtin_action(
             with_screenshots(cx, |view, window, cx| view.capture(None, window, cx))
         }
         A::ScreenshotHistory => open_screenshot_history(cx),
-        A::OpenDictionary => open_dictionary(None, cx),
+        A::OpenDictionary => open_translation(None, cx),
     }
 }
 
@@ -386,9 +388,9 @@ struct FileSearchWindow(AnyWindowHandle, WeakEntity<FilePanel>);
 
 impl Global for FileSearchWindow {}
 
-struct DictionaryWindow(AnyWindowHandle, WeakEntity<DictionaryPanel>);
+struct TranslationWindow(AnyWindowHandle, WeakEntity<TranslationPanel>);
 
-impl Global for DictionaryWindow {}
+impl Global for TranslationWindow {}
 
 struct ScreenshotWindow(AnyWindowHandle, WeakEntity<ScreenshotPanel>);
 
@@ -402,7 +404,7 @@ fn dispatch_ipc(command: ipc::IpcCommand, cx: &mut App) {
         C::OpenClipboard => run_builtin_action(A::OpenClipboard, cx),
         C::OpenNotes => run_builtin_action(A::OpenNotes, cx),
         C::NewDesktopNote => run_builtin_action(A::NewDesktopNote, cx),
-        C::OpenDictionary => open_dictionary(None, cx),
+        C::OpenDictionary => open_translation(None, cx),
         C::OpenScreenshots => open_screenshot_history(cx),
         C::StartCapture => run_builtin_action(A::CaptureScreenshot, cx),
         C::OpenSettings => settings_view::open(cx),

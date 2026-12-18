@@ -444,6 +444,7 @@ Tomorrow	Mañana
 Tools	Herramientas
 Top	Superior
 Town or city	Pueblo o ciudad
+Translation	Traducción
 Troubleshoot	Solucionar problemas
 Try again	Reintentar
 Turn auto-hide off	Desactivar ocultación automática
@@ -639,7 +640,6 @@ Clear search	Borrar búsqueda
 Cloud sync	Sincronización en la nube
 Companion features	Funciones adicionales
 Companion settings unavailable. Start or update the companion, then refresh.	Ajustes adicionales no disponibles. Inicia o actualiza el componente y vuelve a cargar.
-Dictionary	Diccionario y extracción de texto
 Dock apps	Aplicaciones del dock
 Edit	Editar
 Explorer and desktop · Space toggles preview; Esc closes it	Explorador y escritorio · Espacio alterna la vista previa, Esc la cierra

@@ -85,6 +85,14 @@ impl SettingsView {
             ("薄荷绿", "Emerald", json!("#34d399")), ("琥珀黄", "Amber", json!("#fbbf24")), ("雾蓝", "Mist blue", json!("#5874c9")),
         ]);
         c.add("Appearance", "host.font_family", "浮动面板字体", "Floating panel font", Kind::Text, json!(host.font_family));
+        c.add("Translation", "draft.google_key", "Google 翻译 API Key", "Google Translation API key", Kind::Text, Value::Null)
+            .description = c.words("使用 Cloud Translation Basic v2，仅在本机加密保存。", "Cloud Translation Basic v2. Encrypted on this device only.");
+        c.add("Translation", "google-test", "测试连接", "Test connection", Kind::Action, Value::Null).keywords.push_str(" Google API Key");
+        c.choice("Translation", "host.translation_target", "默认目标语言", "Default target language", json!(host.translation_target), &[
+            ("自动", "Auto", json!("auto")), ("中文", "Chinese", json!("chinese")), ("英语", "English", json!("english")),
+        ]);
+        c.add("Translation", "host.translate_from_launcher", "从启动栏自动翻译", "Translate from launcher", Kind::Toggle, json!(host.translate_from_launcher))
+            .description = c.words("选择翻译后将原文发送到 Google Cloud", "Selecting Translate sends the text to Google Cloud");
         let clipboard = cx.try_global::<super::super::ClipboardWindow>().and_then(|w| w.1.upgrade());
         let mut clipboard_busy = false;
         if let Some(clipboard) = &clipboard {

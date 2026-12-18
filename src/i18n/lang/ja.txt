@@ -444,6 +444,7 @@ Tomorrow	明日
 Tools	ツール
 Top	上
 Town or city	市区町村
+Translation	翻訳
 Troubleshoot	トラブルシューティング
 Try again	再試行
 Turn auto-hide off	自動的に隠すをオフ
@@ -639,7 +640,6 @@ Clear search	検索をクリア
 Cloud sync	クラウド同期
 Companion features	追加機能
 Companion settings unavailable. Start or update the companion, then refresh.	追加設定を利用できません。コンポーネントを起動または更新し、再読み込みしてください。
-Dictionary	辞書とテキスト抽出
 Dock apps	Dock のアプリ
 Edit	編集
 Explorer and desktop · Space toggles preview; Esc closes it	エクスプローラーとデスクトップ · Space でプレビュー切替、Esc で閉じる

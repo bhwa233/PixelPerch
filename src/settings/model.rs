@@ -731,7 +731,7 @@ pub fn apply_remote(pages: &mut Vec<Page>, response: &Response) {
             "General" => k!("General"), "Appearance" => k!("Appearance"),
             "Tabs" => k!("Tabs"), "Keyboard shortcuts" => k!("Keyboard shortcuts"),
             "Launcher" => k!("Launcher"), "Clipboard" => k!("Clipboard"),
-            "Notes" => k!("Notes"), "Dictionary" => k!("Dictionary"), "Cloud sync" => k!("Cloud sync"),
+            "Notes" => k!("Notes"), "Translation" => k!("Translation"), "Cloud sync" => k!("Cloud sync"),
             "Data & about" => k!("Data & about"), _ => k!("Companion features"),
         };
         let index = pages.iter().position(|p| p.title == title).unwrap_or_else(|| {

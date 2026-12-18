@@ -970,7 +970,7 @@ fn row_text(model: &Apps, row: &Row) -> Option<(String, Option<String>, IconName
                 ),
                 QueryAction::Dictionary => (
                     action.title().to_owned(),
-                    Some(crate::i18n::tr_format!("查询 “{preview}”", "Look up \"{preview}\"")),
+                    Some(crate::i18n::tr_format!("翻译 “{preview}”", "Translate \"{preview}\"")),
                     IconName::BookOpen,
                 ),
                 QueryAction::WebSearch => {

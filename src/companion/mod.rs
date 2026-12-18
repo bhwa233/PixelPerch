@@ -3,7 +3,7 @@
 //! `pixelperch.exe` owns the system tray, autostart, Notch and Dock, while
 //! `spark-ui.exe` runs headless in `--managed-by-pixelperch` mode to provide
 //! the GPUI floating panels (Launcher, Clipboard, Notes + Cards/Capsules,
-//! Offline Dictionary, Screenshots/Pins/OCR, and `own.bhwa233.com` Cloud Sync).
+//! Google Translation, Screenshots/Pins/OCR, and `own.bhwa233.com` Cloud Sync).
 //!
 //! A Windows Job Object (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) ensures
 //! `spark-ui.exe` never lingers as an orphan if PixelPerch exits abnormally.

@@ -104,7 +104,6 @@ Data & about
 Data folder
 Delete settings and history too
 Desktop PCs only
-Dictionary
 Disconnect
 Disconnected
 Dock apps
@@ -528,6 +527,7 @@ Tomorrow
 Tools
 Top
 Town or city
+Translation
 Tray icons
 Troubleshoot
 Try again

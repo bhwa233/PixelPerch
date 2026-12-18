@@ -14,7 +14,7 @@ pub(super) enum Mode {
 struct HostedWindow {
     handle: AnyWindowHandle,
     mode: Mode,
-    material: WindowBackgroundAppearance,
+    use_glass: bool,
     previous: Option<HWND>,
     hotkey: Option<platform::Hotkey>,
     hotkey_task: Option<Task<()>>,
@@ -55,9 +55,13 @@ impl WindowHost {
     ) -> Result<(AnyWindowHandle, Entity<V>), String> {
         let show = options.show;
         let activate = mode == Mode::Activate;
+        let native_caption = options.titlebar.as_ref().is_some_and(|bar| !bar.appears_transparent);
         let popup_resizable = options.kind == WindowKind::PopUp && options.is_resizable;
-        let material = options.window_background;
-        options.window_background = WindowBackgroundAppearance::Transparent;
+        // GlassHost disables DWM non-client rendering, including the native caption.
+        let use_glass = !native_caption && options.window_background != WindowBackgroundAppearance::Transparent;
+        if !native_caption {
+            options.window_background = WindowBackgroundAppearance::Transparent;
+        }
         let previous = (show && activate).then(platform::foreground);
         let bounds = options.window_bounds;
         let display = options.display_id;
@@ -68,9 +72,13 @@ impl WindowHost {
         handle
             .update(cx, |_, window, cx| {
                 if popup_resizable {
-                    platform::enable_popup_resize_frame(window)?;
+                    platform::enable_resize_frame(window, false)?;
+                } else if native_caption {
+                    platform::enable_resize_frame(window, true)?;
+                    platform::sync_caption_theme(window);
+                    window.observe_window_appearance(|window, _| platform::sync_caption_theme(window)).detach();
                 }
-                if material != WindowBackgroundAppearance::Transparent {
+                if use_glass {
                     Self::apply_material(window, is_dark)?;
                 }
                 if !activate {
@@ -91,7 +99,7 @@ impl WindowHost {
             HostedWindow {
                 handle,
                 mode,
-                material,
+                use_glass,
                 previous,
                 hotkey: None,
                 hotkey_task: None,
@@ -128,7 +136,7 @@ impl WindowHost {
             .map(|host| {
                 host.windows
                     .values()
-                    .filter(|w| w.material != WindowBackgroundAppearance::Transparent)
+                    .filter(|w| w.use_glass)
                     .map(|w| w.handle)
                     .collect()
             })
@@ -177,6 +185,14 @@ impl WindowHost {
     }
 
     pub fn show(window: &mut Window, cx: &mut App) {
+        Self::present(window, cx, false);
+    }
+
+    pub(super) fn show_from_launcher(window: &mut Window, cx: &mut App) {
+        Self::present(window, cx, true);
+    }
+
+    fn present(window: &mut Window, cx: &mut App, from_launcher: bool) {
         let id = window.window_handle().window_id();
         if !platform::visible(window)
             && let Some(size) = cx
@@ -214,7 +230,7 @@ impl WindowHost {
                 platform::panel_keys::Mode::Clipboard
             };
             let source = platform::foreground() as usize;
-            activate_clipboard = over_launcher
+            activate_clipboard = from_launcher || over_launcher
                 || !cx
                     .global_mut::<Self>()
                     .windows
@@ -237,7 +253,7 @@ impl WindowHost {
         if let Some(hosted) = cx.global_mut::<Self>().windows.get_mut(&id) {
             let activate = hosted.mode == Mode::Activate;
             activate_launcher = hosted.launcher_position.is_some();
-            if hosted.mode != Mode::Card {
+            if hosted.mode != Mode::Card && !platform::has_foreground(window) {
                 hosted.previous = Some(platform::foreground());
             }
             platform::show(window, activate && !activate_launcher);

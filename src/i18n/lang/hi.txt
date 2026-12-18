@@ -444,6 +444,7 @@ Tomorrow	कल
 Tools	टूल्स
 Top	ऊपर
 Town or city	कस्बा या शहर
+Translation	अनुवाद
 Troubleshoot	समस्या निवारण
 Try again	फिर से प्रयास करें
 Turn auto-hide off	स्वतः छिपाना बंद करें
@@ -639,7 +640,6 @@ Clear search	खोज साफ़ करें
 Cloud sync	क्लाउड सिंक
 Companion features	अतिरिक्त सुविधाएँ
 Companion settings unavailable. Start or update the companion, then refresh.	अतिरिक्त सेटिंग उपलब्ध नहीं हैं। घटक शुरू या अपडेट करके फिर ताज़ा करें।
-Dictionary	शब्दकोश और टेक्स्ट निकालना
 Dock apps	डॉक ऐप
 Edit	संपादित करें
 Explorer and desktop · Space toggles preview; Esc closes it	एक्सप्लोरर और डेस्कटॉप · Space से पूर्वावलोकन बदलें, Esc से बंद करें

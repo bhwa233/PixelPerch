@@ -25,9 +25,7 @@ Prepare a single staging directory with the x64 release components below. Instal
 | --- | --- |
 | `Pane.Native.dll` | Run [build-native.ps1](../../scripts/build-native.ps1) from the repository root |
 | `NativeCapture/`, `NativeOcr/` | Complete components from the locked [native capture and OCR build](../Pane.Capture/README.md) |
-| `DictionaryData/` | `Pane-ECDICT-v1.zip` and its checksum from [the dictionary packaging script](../../scripts/package-dictionary.ps1) |
 
-The locked ECDICT database can be reproduced on Windows with Python 3.12.7 and its bundled SQLite 3.45.3. Run the [pinned dictionary generator](https://github.com/bhwa233/galaxy-tools/tree/6156e9396873bb8b50440309ec572a362fc8a0d5/scripts/dictionary) with `--source-dir` and `--output <source-directory>/ecdict.sqlite`, then save its generated `provenance.json` with LF line endings. Pass that directory to `package-dictionary.ps1 -SourceDirectory` to verify all three files and create the ZIP.
 
 ```powershell
 ./scripts/package-rust-portable.ps1 -NativePayloadRoot ./out/native-payload

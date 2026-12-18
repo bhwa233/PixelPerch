@@ -50,7 +50,7 @@ impl QueryAction {
         match self {
             Self::DesktopNote => tr("新建桌面便签", "New desktop note"),
             Self::SaveNote => tr("保存为便签", "Save as note"),
-            Self::Dictionary => tr("离线词典查询", "Look up in dictionary"),
+            Self::Dictionary => tr("翻译", "Translate"),
             Self::WebSearch => tr("网页搜索", "Web search"),
         }
     }

@@ -295,6 +295,15 @@ impl Default for UpdateSettings {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TranslationTarget {
+    #[default]
+    Auto,
+    Chinese,
+    English,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct HostSettings {
@@ -306,6 +315,8 @@ pub struct HostSettings {
     pub start_with_windows: bool,
     pub show_tray_icon: bool,
     pub show_card_desktop_trigger: bool,
+    pub translation_target: TranslationTarget,
+    pub translate_from_launcher: bool,
     pub large_files_directory: Option<PathBuf>,
     #[serde(deserialize_with = "deserialize_modules")]
     pub modules: BTreeMap<ModuleId, bool>,
@@ -342,6 +353,8 @@ impl Default for HostSettings {
             start_with_windows: false,
             show_tray_icon: true,
             show_card_desktop_trigger: true,
+            translation_target: TranslationTarget::Auto,
+            translate_from_launcher: true,
             large_files_directory: None,
             modules,
             hotkeys: HotkeysConfig::default(),

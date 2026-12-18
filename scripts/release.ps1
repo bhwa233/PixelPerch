@@ -101,7 +101,7 @@ try {
     $payloads = Resolve-PayloadDir $PayloadDir
     if ($payloads) {
         Write-Host "== Copying native payloads from $payloads"
-        foreach ($name in @('Pane.Native.dll', 'NativeOcr', 'DictionaryData')) {
+        foreach ($name in @('Pane.Native.dll', 'NativeOcr')) {
             $src = Join-Path $payloads $name
             if (Test-Path $src) {
                 Copy-Item -LiteralPath $src -Destination (Join-Path $stage $name) -Recurse -Force

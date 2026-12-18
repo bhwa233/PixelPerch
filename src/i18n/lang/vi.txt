@@ -410,6 +410,7 @@ That time is over	Thời điểm đó đã qua
 The closed island stays a thin line; hover it to see the music	Island khi đóng chỉ là một đường mỏng; di chuột vào để xem nhạc
 Song title on the closed island	Tên bài hát trên đảo khi đóng
 Themes without an accent of their own use it, and follow when it changes	Giao diện không có màu nhấn riêng sẽ dùng màu này và đổi theo khi nó thay đổi
+Translation	Dịch
 Update failed	Cập nhật thất bại
 Update verification failed	Xác minh thất bại
 Verifying update…	Đang xác minh bản cập nhật…
@@ -639,7 +640,6 @@ Clear search	Xóa tìm kiếm
 Cloud sync	Đồng bộ đám mây
 Companion features	Tính năng bổ sung
 Companion settings unavailable. Start or update the companion, then refresh.	Chưa có cài đặt bổ sung. Khởi động hoặc cập nhật thành phần rồi làm mới.
-Dictionary	Từ điển và trích xuất văn bản
 Dock apps	Ứng dụng trên dock
 Edit	Sửa
 Explorer and desktop · Space toggles preview; Esc closes it	Explorer và màn hình nền · Space bật/tắt xem trước, Esc đóng

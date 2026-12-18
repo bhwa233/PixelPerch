@@ -444,6 +444,7 @@ Tomorrow	Demain
 Tools	Outils
 Top	Haut
 Town or city	Ville ou commune
+Translation	Traduction
 Troubleshoot	Résolution des problèmes
 Try again	Réessayer
 Turn auto-hide off	Désactiver le masquage auto
@@ -639,7 +640,6 @@ Clear search	Effacer la recherche
 Cloud sync	Synchronisation cloud
 Companion features	Fonctions complémentaires
 Companion settings unavailable. Start or update the companion, then refresh.	Paramètres complémentaires indisponibles. Démarrez ou mettez à jour le composant, puis actualisez.
-Dictionary	Dictionnaire et extraction de texte
 Dock apps	Applications du dock
 Edit	Modifier
 Explorer and desktop · Space toggles preview; Esc closes it	Explorateur et bureau · Espace bascule l’aperçu, Échap le ferme

@@ -431,6 +431,7 @@ The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde vey
 The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
 Song title on the closed island	Kapalı adada şarkı adı
 Themes without an accent of their own use it, and follow when it changes	Kendi vurgusu olmayan temalar bunu kullanır ve değişince onu izler
+Translation	Çeviri
 Update failed	Güncelleme başarısız
 Update verification failed	Doğrulama başarısız
 Verifying update…	Güncelleme doğrulanıyor…
@@ -639,7 +640,6 @@ Clear search	Aramayı temizle
 Cloud sync	Bulut eşitleme
 Companion features	Ek özellikler
 Companion settings unavailable. Start or update the companion, then refresh.	Ek ayarlar kullanılamıyor. Bileşeni başlatın veya güncelleyin, ardından yenileyin.
-Dictionary	Sözlük ve metin çıkarma
 Dock apps	Dock uygulamaları
 Edit	Düzenle
 Explorer and desktop · Space toggles preview; Esc closes it	Gezgin ve masaüstü · Space önizlemeyi açar/kapatır, Esc kapatır

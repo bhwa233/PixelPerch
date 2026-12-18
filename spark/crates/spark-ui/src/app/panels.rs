@@ -1,8 +1,8 @@
 use super::*;
 
-pub(crate) fn open_dictionary(text: Option<String>, cx: &mut App) {
+pub(crate) fn open_translation(text: Option<String>, cx: &mut App) {
     cx.defer(move |cx| {
-        if let Some(DictionaryWindow(handle, view)) = cx.try_global::<DictionaryWindow>() {
+        if let Some(TranslationWindow(handle, view)) = cx.try_global::<TranslationWindow>() {
             let (handle, view) = (*handle, view.clone());
             if handle
                 .update(cx, |_, window, cx| {
@@ -18,33 +18,36 @@ pub(crate) fn open_dictionary(text: Option<String>, cx: &mut App) {
             kind: WindowKind::Normal,
             is_resizable: true,
             is_minimizable: true,
-            titlebar: None,
-            show: true,
+            titlebar: Some(Default::default()),
+            show: false,
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                 None,
                 size(px(655.), px(390.)),
                 cx,
             ))),
             window_min_size: Some(size(px(480.), px(300.))),
-            window_background: WindowBackgroundAppearance::Blurred,
+            window_background: WindowBackgroundAppearance::Opaque,
             ..Default::default()
         };
         match WindowHost::open(options, Mode::Activate, cx, |window, cx| {
-            window.set_window_title(crate::i18n::tr("离线词典", "Offline Dictionary"));
+            window.set_window_title(crate::i18n::tr("翻译", "Translation"));
             cx.new(|cx| {
-                let mut view = DictionaryPanel::new(window, cx);
+                let mut view = TranslationPanel::new(window, cx);
                 view.show(text, window, cx);
                 view
             })
         }) {
-            Ok((handle, view)) => cx.set_global(DictionaryWindow(handle, view.downgrade())),
+            Ok((handle, view)) => {
+                cx.set_global(TranslationWindow(handle, view.downgrade()));
+                let _ = handle.update(cx, |_, window, cx| WindowHost::show(window, cx));
+            }
             Err(error) => platform::startup_error(error, cx).detach(),
         }
     });
 }
 
 pub(crate) fn open_file_search(query: String, launcher: &Window, cx: &mut App) {
-    WindowHost::hide(launcher, cx, true);
+    WindowHost::hide(launcher, cx, false);
     show_file_search(query, cx);
 }
 

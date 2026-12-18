@@ -444,6 +444,7 @@ Tomorrow	Завтра
 Tools	Инструменты
 Top	Сверху
 Town or city	Город или населенный пункт
+Translation	Перевод
 Troubleshoot	Устранение неполадок
 Try again	Повторить
 Turn auto-hide off	Выключить автоскрытие
@@ -639,7 +640,6 @@ Clear search	Очистить поиск
 Cloud sync	Облачная синхронизация
 Companion features	Дополнительные функции
 Companion settings unavailable. Start or update the companion, then refresh.	Дополнительные настройки недоступны. Запустите или обновите компонент и обновите список.
-Dictionary	Словарь и извлечение текста
 Dock apps	Приложения дока
 Edit	Изменить
 Explorer and desktop · Space toggles preview; Esc closes it	Проводник и рабочий стол · пробел переключает просмотр, Esc закрывает

@@ -444,6 +444,7 @@ Tomorrow	Morgen
 Tools	Tools
 Top	Oben
 Town or city	Ort oder Stadt
+Translation	Übersetzung
 Troubleshoot	Problembehandlung
 Try again	Erneut versuchen
 Turn auto-hide off	Automatisch ausblenden aus
@@ -639,7 +640,6 @@ Clear search	Suche leeren
 Cloud sync	Cloud-Synchronisierung
 Companion features	Zusatzfunktionen
 Companion settings unavailable. Start or update the companion, then refresh.	Zusatz-Einstellungen nicht verfügbar. Zusatzprogramm starten oder aktualisieren und erneut laden.
-Dictionary	Wörterbuch und Texterfassung
 Dock apps	Dock-Apps
 Edit	Bearbeiten
 Explorer and desktop · Space toggles preview; Esc closes it	Explorer und Desktop · Leertaste schaltet Vorschau um, Esc schließt

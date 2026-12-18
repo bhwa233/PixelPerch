@@ -50,7 +50,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'stat
         (ID_SPARK_LAUNCHER, tr("Search")),
         (ID_SPARK_CLIPBOARD, tr("Clipboard")),
         (ID_SPARK_NOTES, tr("Notes")),
-        (ID_SPARK_DICTIONARY, "Dictionary"),
+        (ID_SPARK_DICTIONARY, "Translation"),
         (ID_SPARK_SCREENSHOTS, "Screenshots & OCR"),
         (ID_SPARK_SYNC, "Cloud Sync & Spark Settings"),
         (SEPARATOR, ""),

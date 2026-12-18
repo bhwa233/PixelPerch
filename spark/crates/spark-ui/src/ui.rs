@@ -327,8 +327,8 @@ impl Apps {
                         }
                     }
                     QueryAction::Dictionary => {
-                        app::dismiss(window, cx, true);
-                        app::open_dictionary(Some(text), cx);
+                        app::dismiss(window, cx, false);
+                        app::open_translation(Some(text), cx);
                     }
                     QueryAction::WebSearch => {
                         let Some(hit) = self.state.default_web_search(&text) else {
@@ -1092,8 +1092,8 @@ impl Launcher {
                 }
             }
             5 => {
-                app::dismiss(window, cx, true);
-                app::open_dictionary(text, cx);
+                app::dismiss(window, cx, false);
+                app::open_translation(text, cx);
             }
             _ => {}
         }

@@ -12,6 +12,10 @@ use std::io::{BufRead, Write};
 pub(super) struct Center {
     pub active: bool,
     pub recording: Option<String>,
+    google_key: Entity<InputState>,
+    google_saved: bool,
+    google_status: Option<String>,
+    google_testing: bool,
     search: Entity<InputState>,
     scroll: ScrollHandle,
     nav: ScrollHandle,
@@ -68,6 +72,14 @@ impl Center {
         })
         .detach();
         Self {
+            google_key: cx.new(|cx| {
+                InputState::new(window, cx)
+                    .masked(true)
+                    .placeholder("Google API Key")
+            }),
+            google_saved: crate::translation::configured(),
+            google_status: None,
+            google_testing: false,
             active: false,
             recording: None,
             search,
@@ -117,6 +129,7 @@ fn label(section: &str) -> &str {
         return section;
     }
     match section {
+        "Translation" => "翻译",
         "General" => "常规",
         "Appearance" => "外观",
         "Behaviour" => "行为",
@@ -197,6 +210,7 @@ impl SettingsView {
     pub(super) fn open_center(
         &mut self,
         tab: Option<Tab>,
+        translation: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -214,7 +228,10 @@ impl SettingsView {
             Some(Tab::DataBackup) => Some("Data & about".into()),
             _ => None,
         };
-        if tab.is_some() {
+        if translation {
+            self.center.jump = Some("Translation".into());
+        }
+        if tab.is_some() || translation {
             self.center
                 .search
                 .update(cx, |s, cx| s.set_value("", window, cx));
@@ -410,6 +427,38 @@ impl SettingsView {
             .into_any_element()
     }
 
+    fn test_google(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.center.google_testing {
+            return;
+        }
+        let input = self.center.google_key.read(cx).value().trim().to_owned();
+        self.center
+            .google_key
+            .update(cx, |s, cx| s.set_value("", window, cx));
+        self.center.google_testing = true;
+        self.center.google_status = Some(tr("正在测试连接…", "Testing connection…").into());
+        let job =
+            cx.background_spawn(async move { crate::translation::test_and_save(input).await });
+        cx.spawn(async move |view, cx| {
+            let result = job.await;
+            let _ = view.update(cx, |v, cx| {
+                v.center.google_testing = false;
+                v.center.google_status = Some(match result {
+                    Ok(text) => {
+                        v.center.google_saved = true;
+                        tr("已连接并加密保存", "Connected and saved securely").to_owned()
+                            + " · 记账 → "
+                            + &text
+                    }
+                    Err(error) => error.to_owned(),
+                });
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     fn control(
         &mut self,
         row: &Setting,
@@ -418,6 +467,54 @@ impl SettingsView {
     ) -> AnyElement {
         let id = row.id.clone();
         let key = SharedString::from(format!("control:{id}"));
+        if id == "draft.google_key" {
+            let input = &self.center.google_key;
+            return div()
+                .w(px(270.))
+                .child(crate::field_style::hover(
+                    input,
+                    Input::new(input)
+                        .disabled(self.center.google_testing)
+                        .cleanable(true),
+                ))
+                .into_any_element();
+        }
+        if id == "google-test" {
+            return div()
+                .flex()
+                .gap_2()
+                .when(self.center.google_saved, |d| {
+                    d.child(
+                        Button::new("forget-google")
+                            .label(tr("删除密钥", "Remove key"))
+                            .small()
+                            .disabled(self.center.google_testing)
+                            .on_click(cx.listener(|v, _, w, cx| {
+                                if crate::translation::remove().is_ok() {
+                                    v.center.google_saved = false;
+                                    v.center
+                                        .google_key
+                                        .update(cx, |s, cx| s.set_value("", w, cx));
+                                    v.center.google_status =
+                                        Some(tr("已删除密钥", "Key removed").into());
+                                } else {
+                                    v.center.google_status =
+                                        Some(tr("删除失败", "Could not remove key").into());
+                                }
+                                cx.notify();
+                            })),
+                    )
+                })
+                .child(
+                    Button::new(key)
+                        .small()
+                        .primary()
+                        .label(tr("测试连接并保存", "Test and save"))
+                        .disabled(self.center.google_testing)
+                        .on_click(cx.listener(|v, _, w, cx| v.test_google(w, cx))),
+                )
+                .into_any_element();
+        }
         let text = row.text();
         match row.kind {
             Kind::Info => div()
@@ -473,9 +570,12 @@ impl SettingsView {
                     .gap_2()
                     .child(
                         div().w(px(if code { 185. } else { 254. })).child(
-                            crate::field_style::hover(&input, Input::new(&input)
-                                .cleanable(true)
-                                .when(code, |i| i.mask_toggle())),
+                            crate::field_style::hover(
+                                &input,
+                                Input::new(&input)
+                                    .cleanable(true)
+                                    .when(code, |i| i.mask_toggle()),
+                            ),
                         ),
                     )
                     .when(!draft, |d| {
@@ -573,7 +673,24 @@ impl SettingsView {
 
     fn render_center(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         use gpui_kit::component::scroll::ScrollableElement;
-        let snapshot = self.unified_snapshot(chinese(), cx);
+        let mut snapshot = self.unified_snapshot(chinese(), cx);
+        if let Some(row) = snapshot.rows.iter_mut().find(|r| r.id == "google-test") {
+            row.description = self.center.google_status.clone().unwrap_or_else(|| {
+                if self.center.google_saved {
+                    tr(
+                        "已配置 · 留空可测试已保存的密钥",
+                        "Configured · Leave blank to test the saved key",
+                    )
+                    .into()
+                } else {
+                    tr(
+                        "用「记账」测试，成功后保存",
+                        "Translates 记账 and saves the key on success",
+                    )
+                    .into()
+                }
+            });
+        }
         let mut sections = groups(
             self.center
                 .rows
@@ -885,11 +1002,10 @@ impl SettingsView {
                             .border_b_1()
                             .border_color(border)
                             .flex_shrink_0()
-                            .child(
-                                div()
-                                    .w(px(315.))
-                                    .child(crate::field_style::hover(&self.center.search, Input::new(&self.center.search).cleanable(true))),
-                            )
+                            .child(div().w(px(315.)).child(crate::field_style::hover(
+                                &self.center.search,
+                                Input::new(&self.center.search).cleanable(true),
+                            )))
                             .child(
                                 div()
                                     .flex_1()
@@ -931,7 +1047,7 @@ impl SettingsView {
                                     .label(tr("刷新", "Refresh"))
                                     .on_click(cx.listener(|v, _, w, cx| {
                                         v.refresh(cx);
-                                        v.open_center(None, w, cx);
+                                        v.open_center(None, false, w, cx);
                                     })),
                             ),
                     ),

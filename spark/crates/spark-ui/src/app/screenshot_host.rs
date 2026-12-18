@@ -1,7 +1,7 @@
 use super::*;
 
 pub(crate) fn show_screenshot_window(window: &mut Window, cx: &mut App) {
-    if !platform::visible(window) {
+    if !platform::has_foreground(window) {
         WindowHost::show(window, cx);
     }
 }
@@ -10,7 +10,7 @@ pub(crate) fn recognize_clipboard_image(path: std::path::PathBuf, window: &Windo
     let source = window.window_handle();
     cx.defer(move |cx| {
         with_screenshots(cx, |view, window, cx| {
-            let _ = source.update(cx, |_, source, cx| WindowHost::hide(source, cx, true));
+            let _ = source.update(cx, |_, source, cx| WindowHost::hide(source, cx, false));
             show_screenshot_window(window, cx);
             view.recognize(path, window, cx);
         })

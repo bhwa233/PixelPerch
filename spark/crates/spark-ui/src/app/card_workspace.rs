@@ -151,7 +151,7 @@ pub(super) fn open(cx: &mut App) {
 
 pub(crate) fn open_from_launcher(window: &Window, cx: &mut App) {
     let source = WindowHost::previous(window, cx).and_then(PasteSource::capture);
-    WindowHost::hide(window, cx, true);
+    WindowHost::hide(window, cx, false);
     queue_open(None, source, cx);
 }
 

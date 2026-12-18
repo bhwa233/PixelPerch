@@ -142,30 +142,30 @@ impl Tab {
 }
 
 pub(crate) fn open(cx: &mut App) {
-    open_with_tab(None, cx);
+    open_with_tab(None, false, cx);
 }
 
 pub(crate) fn open_sync(cx: &mut App) {
-    open_with_tab(Some(Tab::CloudSync), cx);
+    open_with_tab(Some(Tab::CloudSync), false, cx);
 }
 
-fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
+pub(crate) fn open_translation_settings(cx: &mut App) {
+    open_with_tab(None, true, cx);
+}
+
+fn open_with_tab(tab: Option<Tab>, translation: bool, cx: &mut App) {
     cx.defer(move |cx| {
         if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>() {
             let (handle, view) = (*handle, view.clone());
             if handle
                 .update(cx, |_, window, cx| {
-                    if platform::visible(window) {
-                        window.activate_window();
-                    } else {
-                        WindowHost::show(window, cx);
-                    }
+                    WindowHost::show(window, cx);
                     let _ = view.update(cx, |v, cx| {
                         if let Some(tab) = tab {
                             v.tab = tab;
                         }
                         v.refresh(cx);
-                        v.open_center(tab, window, cx);
+                        v.open_center(tab, translation, window, cx);
                     });
                 })
                 .is_ok()
@@ -214,7 +214,7 @@ fn open_with_tab(tab: Option<Tab>, cx: &mut App) {
                 if let Some(tab) = tab {
                     v.tab = tab;
                 }
-                v.open_center(tab, window, cx);
+                v.open_center(tab, translation, window, cx);
                 v
             });
             let closing = view.downgrade();

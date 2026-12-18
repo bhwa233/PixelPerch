@@ -307,6 +307,9 @@ pub fn show(window: &mut Window, activate: bool) {
     unsafe { ShowWindow(handle, command) };
     if activate {
         window.activate_window();
+        if !has_foreground(window) {
+            engage_popup(window);
+        }
     }
     window.refresh();
 }
@@ -692,13 +695,23 @@ pub fn keep_mouse_passive(window: &Window) -> io::Result<()> {
     Ok(())
 }
 
-/// Enables Windows' native resizable frame (`WS_THICKFRAME`) on a `WindowKind::PopUp`
-/// window while preserving `WS_EX_TOOLWINDOW` so it stays out of the taskbar.
-pub fn enable_popup_resize_frame(window: &Window) -> io::Result<()> {
+pub fn sync_caption_theme(window: &Window) {
+    use gpui_kit::WindowAppearance;
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
+    let dark = i32::from(matches!(window.appearance(), WindowAppearance::Dark | WindowAppearance::VibrantDark));
+    unsafe {
+        DwmSetWindowAttribute(hwnd(window), DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
+            (&dark as *const i32).cast(), size_of::<i32>() as u32);
+    }
+}
+
+pub fn enable_resize_frame(window: &Window, caption: bool) -> io::Result<()> {
     let handle = hwnd(window);
     unsafe {
         let style = GetWindowLongPtrW(handle, GWL_STYLE);
-        SetWindowLongPtrW(handle, GWL_STYLE, style | WS_THICKFRAME as isize);
+        // GPUI's normal Windows style omits WS_CAPTION even with a native titlebar.
+        let frame = WS_THICKFRAME | if caption { WS_CAPTION } else { 0 };
+        SetWindowLongPtrW(handle, GWL_STYLE, style | frame as isize);
         if SetWindowPos(
             handle,
             null_mut(),
