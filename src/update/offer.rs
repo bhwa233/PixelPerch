@@ -62,7 +62,7 @@ struct Raw {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Offer {
     pub version: String,
-    size: u64,
+    pub(super) size: u64,
     sha256: String,
 }
 

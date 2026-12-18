@@ -109,6 +109,7 @@ Disconnect
 Disconnected
 Dock apps
 Down and up beside the icon, every second
+Downloading
 Drag all
 Drive {}
 Drives
@@ -159,7 +160,6 @@ General
 Get LibreOffice
 Getting today's pictures…
 Ghibli
-GitHub couldn't be asked
 Glass
 Global · when the dock is enabled; Shift opens a new window
 Google Calendar, Outlook or Todoist, by their secret link
@@ -396,6 +396,8 @@ Removing. Windows may ask for your permission…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
 Restore default
+Retry
+Retrying…
 Right
 Rose
 Same as Windows
@@ -545,11 +547,14 @@ Until {}
 Untitled window
 Up to 8 calendars can be followed.
 Update
+Update failed
 Update ready
+Update verification failed
 Updated
 Updates
 Updates come from the Microsoft Store
 Use PixelPerch's taskbar
+Verifying update…
 Version {}
 Violet
 Voice access

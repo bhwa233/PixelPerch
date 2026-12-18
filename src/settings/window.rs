@@ -1665,7 +1665,15 @@ pub(super) fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
         Status::Unknown => check(""),
         Status::Looking => check(tr("Looking…")),
         Status::Latest => check(tr("This is the newest")),
-        Status::Trouble => check(tr("GitHub couldn't be asked")),
+        Status::Downloading { version, bytes, total } => {
+            let mb = |n: u32| format!("{:.1}", f64::from(n) / 1_000_000.0);
+            let percent = 100 * u64::from(*bytes) / u64::from(*total);
+            check(&format!("{} {} · {} / {} MB · {}%", tr("Downloading"), version, mb(*bytes), mb(*total), percent))
+        }
+        Status::Retrying(n) => check(&format!("{} {n}/2", tr("Retrying…"))),
+        Status::Verifying => check(tr("Verifying update…")),
+        Status::Invalid => (Some(tr("Update verification failed").into()), tr("Retry"), Hit::CheckUpdate),
+        Status::Trouble => (Some(tr("Update failed").into()), tr("Retry"), Hit::CheckUpdate),
         Status::Ready(o) => (Some(trf("{} is ready", &[&o.version])), tr("Install and restart"), Hit::InstallUpdate),
     }
 }
@@ -1679,7 +1687,9 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
+    let start = hits.len();
     draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
+    if status.busy() { hits.remove(start); }
 }
 
 /// What a theme card says: the built-in ones in the current language,

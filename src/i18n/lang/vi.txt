@@ -37,6 +37,9 @@ Bluetooth is off	Bluetooth đang tắt
 Bottom	Dưới
 Brightness	Độ sáng
 Built-in screen	Màn hình tích hợp
+Downloading	Đang tải
+Retry	Thử lại
+Retrying…	Đang thử lại…
 Screen {}	Màn hình {}
 Brightness can't be changed on this screen	Không thể đổi độ sáng trên màn hình này
 Busy	Bận
@@ -133,7 +136,6 @@ General	Chung
 Get LibreOffice	Tải LibreOffice
 Getting today's pictures…	Đang lấy ảnh hôm nay…
 Ghibli	Ghibli
-GitHub couldn't be asked	Không thể kết nối với GitHub
 Glass	Kính
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook hoặc Todoist, qua liên kết bí mật của chúng
 Graphite	Than chì
@@ -408,6 +410,9 @@ That time is over	Thời điểm đó đã qua
 The closed island stays a thin line; hover it to see the music	Island khi đóng chỉ là một đường mỏng; di chuột vào để xem nhạc
 Song title on the closed island	Tên bài hát trên đảo khi đóng
 Themes without an accent of their own use it, and follow when it changes	Giao diện không có màu nhấn riêng sẽ dùng màu này và đổi theo khi nó thay đổi
+Update failed	Cập nhật thất bại
+Update verification failed	Xác minh thất bại
+Verifying update…	Đang xác minh bản cập nhật…
 Wider while music plays, with the title and artist beside the cover	Rộng hơn khi phát nhạc, có tên bài và nghệ sĩ cạnh ảnh bìa
 The dock sits in the middle of this edge	Dock nằm ở giữa cạnh này
 The link didn't answer: check the internet connection, or copy it again.	Liên kết không phản hồi: hãy kiểm tra kết nối internet, hoặc sao chép lại.

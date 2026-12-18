@@ -44,7 +44,7 @@ pub fn respond(req: Request, hwnd: HWND) -> Response {
             rows,
             busy: apps::looking()
                 || feeds::check() == feeds::Check::Checking
-                || matches!(update::status(), update::Status::Looking),
+                || update::status().busy(),
             ..Default::default()
         },
         Err(error) => Response {
@@ -336,7 +336,9 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                     continue;
                 }
                 Control::Updates => {
-                    let (words, label, hit) = super::window::update_words(&update::status());
+                    let status = update::status();
+                    item.enabled = !status.busy();
+                    let (words, label, hit) = super::window::update_words(&status);
                     item.kind = Kind::Action;
                     item.id = if matches!(hit, super::window::Hit::InstallUpdate) {
                         "pp.install"
@@ -350,7 +352,7 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                         words.unwrap_or_default()
                     );
                     item.title = label.into();
-                    if id == item.id {
+                    if item.enabled && id == item.id {
                         if id == "pp.install" {
                             update::ask_install()
                         } else {

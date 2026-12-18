@@ -38,6 +38,9 @@ Bluetooth is off	Bluetooth はオフです
 Bottom	下
 Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
+Downloading	ダウンロード中
+Retry	再試行
+Retrying…	再試行中…
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Busy	予定あり
@@ -132,7 +135,6 @@ General	全般
 Get LibreOffice	LibreOffice を入手
 Getting today's pictures…	今日の画像を取得中…
 Ghibli	ジブリ
-GitHub couldn't be asked	GitHub に問い合わせできませんでした
 Glass	ガラス
 Google Calendar, Outlook or Todoist, by their secret link	Google カレンダー、Outlook、Todoist を非公開リンクで追加
 Graphite	グラファイト
@@ -458,11 +460,14 @@ Until {}	{} まで
 Untitled window	無題のウィンドウ
 Up to 8 calendars can be followed.	フォローできるカレンダーは最大 8 個です。
 Update	更新
+Update failed	更新に失敗しました
 Update ready	更新の準備ができました
+Update verification failed	更新の検証に失敗しました
 Updated	更新しました
 Updates	更新
 Updates come from the Microsoft Store	更新は Microsoft Store から配信されます
 Use PixelPerch's taskbar	PixelPerch のタスクバーを使う
+Verifying update…	更新を検証中…
 Version {}	バージョン {}
 Violet	バイオレット
 Voice access	音声アクセス

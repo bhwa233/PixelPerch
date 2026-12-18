@@ -38,6 +38,9 @@ Bluetooth is off	O Bluetooth está desativado
 Bottom	Inferior
 Brightness	Brilho
 Built-in screen	Tela integrada
+Downloading	Baixando
+Retry	Tentar novamente
+Retrying…	Tentando novamente…
 Screen {}	Tela {}
 Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Busy	Ocupado
@@ -132,7 +135,6 @@ General	Geral
 Get LibreOffice	Obter o LibreOffice
 Getting today's pictures…	Buscando as imagens de hoje…
 Ghibli	Ghibli
-GitHub couldn't be asked	Não foi possível consultar o GitHub
 Glass	Vidro
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook ou Todoist, pelo link secreto
 Graphite	Grafite
@@ -458,11 +460,14 @@ Until {}	Até {}
 Untitled window	Janela sem título
 Up to 8 calendars can be followed.	É possível seguir até 8 calendários.
 Update	Atualizar
+Update failed	Falha na atualização
 Update ready	Atualização pronta
+Update verification failed	Falha na verificação
 Updated	Atualizado
 Updates	Atualizações
 Updates come from the Microsoft Store	As atualizações vêm da Microsoft Store
 Use PixelPerch's taskbar	Usar a barra de tarefas do PixelPerch
+Verifying update…	Verificando atualização…
 Version {}	Versão {}
 Violet	Violeta
 Voice access	Acesso por voz

@@ -38,6 +38,9 @@ Bluetooth is off	蓝牙已关闭
 Bottom	底部
 Brightness	亮度
 Built-in screen	内置屏幕
+Downloading	正在下载
+Retry	重试
+Retrying…	正在重试…
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Busy	忙碌
@@ -132,7 +135,6 @@ General	常规
 Get LibreOffice	获取 LibreOffice
 Getting today's pictures…	正在获取今日图片…
 Ghibli	吉卜力
-GitHub couldn't be asked	无法连接 GitHub
 Glass	玻璃
 Google Calendar, Outlook or Todoist, by their secret link	通过私密链接添加 Google 日历、Outlook 或 Todoist
 Graphite	石墨
@@ -458,11 +460,14 @@ Until {}	直到 {}
 Untitled window	无标题窗口
 Up to 8 calendars can be followed.	最多可关注 8 个日历。
 Update	更新
+Update failed	更新失败
 Update ready	更新已就绪
+Update verification failed	更新校验失败
 Updated	已更新
 Updates	更新
 Updates come from the Microsoft Store	更新来自 Microsoft Store
 Use PixelPerch's taskbar	使用 PixelPerch 的任务栏
+Verifying update…	正在校验更新…
 Version {}	版本 {}
 Violet	紫罗兰
 Voice access	语音访问

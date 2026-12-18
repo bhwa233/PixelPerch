@@ -7,7 +7,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::config::data_dir;
 use crate::events::{AppEvent, EventSender};
@@ -36,15 +36,28 @@ pub enum Status {
     #[default]
     Unknown,
     Looking,
+    Downloading { version: String, bytes: u32, total: u32 },
+    Retrying(u8),
+    Verifying,
+    Invalid,
     Latest,
     /// Fetched and verified; it can be put in place.
     Ready(Offer),
     Trouble,
 }
 
+impl Status {
+    pub fn busy(&self) -> bool {
+        matches!(self, Self::Looking | Self::Downloading { .. } | Self::Retrying(_) | Self::Verifying)
+    }
+}
+
+#[derive(PartialEq)]
+enum Request { Check, Auto(bool) }
+
 thread_local! {
     /// The looking thread, and whether it looks by itself.
-    static THREAD: RefCell<Option<(bool, Sender<()>)>> = const { RefCell::new(None) };
+    static THREAD: RefCell<Option<(bool, Sender<Request>)>> = const { RefCell::new(None) };
     static TO_APP: RefCell<Option<EventSender>> = const { RefCell::new(None) };
     static STATUS: RefCell<Status> = const { RefCell::new(Status::Unknown) };
 }
@@ -63,10 +76,15 @@ pub fn sync(by_itself: bool, tx: &EventSender) {
         if t.as_ref().is_some_and(|(b, _)| *b == by_itself) {
             return;
         }
+        if let Some((auto, ask)) = t {
+            if ask.send(Request::Auto(by_itself)).is_ok() {
+                *auto = by_itself;
+                return;
+            }
+        }
         let (ask, asked) = channel();
         let tx = tx.clone();
         net::spawn("update", move || run(&tx, &asked, by_itself));
-        // The one before ends as its sender goes.
         *t = Some((by_itself, ask));
     });
 }
@@ -81,10 +99,9 @@ pub fn check_now() {
     if STORE {
         return crate::controls::system::open("ms-windows-store://downloadsandupdates");
     }
-    let sent = THREAD.with_borrow(|t| t.as_ref().is_some_and(|(_, ask)| ask.send(()).is_ok()));
-    if sent && !matches!(status(), Status::Ready(_)) {
-        STATUS.set(Status::Looking);
-    }
+    if status().busy() { return; }
+    let sent = THREAD.with_borrow(|t| t.as_ref().is_some_and(|(_, ask)| ask.send(Request::Check).is_ok()));
+    STATUS.set(if sent { Status::Looking } else { Status::Trouble });
 }
 
 /// From the Settings window: the app is to do it.
@@ -112,7 +129,7 @@ fn after(found: Option<Status>, ready: &Option<Offer>) -> Status {
     }
 }
 
-fn run(tx: &EventSender, asked: &Receiver<()>, by_itself: bool) {
+fn run(tx: &EventSender, asked: &Receiver<Request>, mut by_itself: bool) {
     let mut ready: Option<Offer> = None;
     let mut wait = FIRST;
     loop {
@@ -120,8 +137,17 @@ fn run(tx: &EventSender, asked: &Receiver<()>, by_itself: bool) {
         if next == Err(RecvTimeoutError::Disconnected) {
             return;
         }
+        if let Ok(Request::Auto(auto)) = next {
+            by_itself = auto;
+            wait = FIRST;
+            continue;
+        }
         wait = EVERY;
-        let found = look(&ready).inspect_err(|e| log::debug(&format!("update: {e}"))).ok();
+        ready = ready.filter(|o| fetched(o).is_some());
+        let quiet = ready.is_some() && next == Err(RecvTimeoutError::Timeout);
+        let report = |s| if !quiet { tx.send(AppEvent::Update(s)); };
+        report(Status::Looking);
+        let found = look(&ready, report).inspect_err(|e| log::debug(&format!("update: {e}"))).ok();
         let now = after(found, &ready);
         if let Status::Ready(o) = &now {
             ready = Some(o.clone());
@@ -135,14 +161,45 @@ fn fetched(offer: &Offer) -> Option<Vec<u8>> {
     std::fs::read(folder().join(PACKAGE)).ok().filter(|f| offer.matches(f))
 }
 
-fn look(ready: &Option<Offer>) -> Result<Status, String> {
-    let net = Net::new().map_err(|e| e.to_string())?;
-    let manifest = net.bytes_up_to(FEED_OVERRIDE.unwrap_or(MANIFEST), 16384)
-        .map_err(|e| e.to_string())?.ok_or("missing manifest")?;
+fn retry<T>(mut attempt: impl FnMut() -> Result<T, String>, report: &impl Fn(Status), delay: Duration) -> Result<T, String> {
+    for n in 1..=2 {
+        match attempt() {
+            Ok(value) => return Ok(value),
+            Err(e) => log::debug(&format!("update: {e}")),
+        }
+        report(Status::Retrying(n));
+        std::thread::sleep(delay * u32::from(n));
+    }
+    attempt()
+}
+
+fn download(url: &str, offer: Option<&Offer>, report: &impl Fn(Status)) -> Result<Vec<u8>, String> {
+    let limit = offer.map_or(16384, |o| o.size as u32);
+    retry(|| {
+        let mut last = Instant::now();
+        let progress = |bytes| match offer {
+            Some(o) => report(Status::Downloading { version: o.version.clone(), bytes, total: limit }),
+            None => report(Status::Looking),
+        };
+        progress(0);
+        let end = last + Duration::from_secs(if offer.is_some() { 600 } else { 45 });
+        Net::new().and_then(|net| net.download(url, limit, Some(end), |bytes| {
+            if offer.is_some() && last.elapsed() >= Duration::from_millis(250) {
+                progress(bytes);
+                last = Instant::now();
+            }
+        })).map_err(|e| e.to_string())?
+            .filter(|data| !data.is_empty() && (offer.is_none() || data.len() == limit as usize))
+            .ok_or_else(|| "missing or incomplete update".into())
+    }, report, Duration::from_secs(1))
+}
+
+fn look(ready: &Option<Offer>, report: impl Fn(Status)) -> Result<Status, String> {
+    let manifest = download(FEED_OVERRIDE.unwrap_or(MANIFEST), None, &report)?;
     let json = serde_json::from_slice(&manifest).map_err(|e| e.to_string())?;
     let offer = match offer::read(json, offer::current()) {
         Found::Latest => return Ok(Status::Latest),
-        Found::Refused => return Err("invalid update signature".into()),
+        Found::Refused => return Ok(Status::Invalid),
         Found::Newer(o) => o,
     };
     if ready.as_ref().is_some_and(|old| offer::version_of(&old.version) > offer::version_of(&offer.version)) {
@@ -150,10 +207,13 @@ fn look(ready: &Option<Offer>) -> Result<Status, String> {
     }
     if fetched(&offer).is_none() {
         let url = format!("{PAGE}/releases/download/v{}/{PACKAGE}", offer.version);
-        let file = net.bytes_up_to(&url, offer::MAX_SIZE as u32)
-            .map_err(|e| e.to_string())?.ok_or("missing installer")?;
-        if !offer.matches(&file) { return Err("installer hash mismatch".into()); }
-        std::fs::create_dir_all(folder()).and_then(|_| std::fs::write(folder().join(PACKAGE), file))
+        let file = download(&url, Some(&offer), &report)?;
+        report(Status::Verifying);
+        if !offer.matches(&file) { return Ok(Status::Invalid); }
+        let dir = folder();
+        let temp = dir.join("installer.part");
+        std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&temp, file))
+            .and_then(|_| std::fs::rename(temp, dir.join(PACKAGE)))
             .map_err(|e| e.to_string())?;
     }
     Ok(Status::Ready(offer))
@@ -166,7 +226,10 @@ pub fn install() -> Result<(), String> {
     let dir = exe.parent().ok_or("no folder")?;
     let path = folder().join(PACKAGE);
     // Deny writes and replacement between verification and CreateProcess.
-    let mut file = std::fs::OpenOptions::new().read(true).share_mode(1).open(&path).map_err(|e| e.to_string())?;
+    let mut file = std::fs::OpenOptions::new().read(true).share_mode(1).open(&path).map_err(|e| {
+        check_now();
+        e.to_string()
+    })?;
     let mut bytes = Vec::new();
     (&mut file).take(offer::MAX_SIZE + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
     if !offer.matches(&bytes) {
@@ -223,6 +286,43 @@ mod tests {
 
     fn offer() -> Offer {
         offer::sample_offer(b"spark-package-bytes")
+    }
+
+    #[test]
+    fn retries_stop_after_two_and_can_recover() {
+        let states = RefCell::new(Vec::new());
+        let report = |s| states.borrow_mut().push(s);
+        let mut count = 0;
+        let result = retry(|| {
+            count += 1;
+            Err::<(), _>("offline".into())
+        }, &report, Duration::ZERO);
+        assert!(result.is_err());
+        assert_eq!(count, 3);
+        assert_eq!(*states.borrow(), [Status::Retrying(1), Status::Retrying(2)]);
+        let mut replies = [Err("disconnect".into()), Ok(42)].into_iter();
+        assert_eq!(retry(|| replies.next().unwrap(), &report, Duration::ZERO), Ok(42));
+    }
+
+    #[test]
+    fn repeated_clicks_do_not_queue_downloads() {
+        if STORE { return; }
+        let (send, recv) = channel();
+        THREAD.set(Some((false, send)));
+        check_now();
+        assert!(matches!(recv.try_recv(), Ok(Request::Check)));
+        for state in [Status::Looking, Status::Retrying(1), Status::Downloading {
+            version: "test".into(), bytes: 10, total: 20,
+        }, Status::Verifying] {
+            note(state);
+            check_now();
+            assert!(recv.try_recv().is_err());
+        }
+        note(Status::Trouble);
+        check_now();
+        assert!(matches!(recv.try_recv(), Ok(Request::Check)));
+        THREAD.set(None);
+        STATUS.set(Status::Unknown);
     }
 
     #[test]

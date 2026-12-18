@@ -38,6 +38,9 @@ Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
+Downloading	डाउनलोड हो रहा है
+Retry	फिर कोशिश करें
+Retrying…	फिर से कोशिश…
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Busy	व्यस्त
@@ -132,7 +135,6 @@ General	सामान्य
 Get LibreOffice	LibreOffice पाएँ
 Getting today's pictures…	आज के चित्र लाए जा रहे हैं…
 Ghibli	Ghibli
-GitHub couldn't be asked	GitHub से पूछा नहीं जा सका
 Glass	ग्लास
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook या Todoist, उनके गुप्त लिंक से
 Graphite	ग्रेफ़ाइट
@@ -458,11 +460,14 @@ Until {}	{} तक
 Untitled window	बिना शीर्षक की विंडो
 Up to 8 calendars can be followed.	अधिकतम 8 कैलेंडर फ़ॉलो किए जा सकते हैं।
 Update	अपडेट
+Update failed	अपडेट विफल
 Update ready	अपडेट तैयार है
+Update verification failed	अपडेट का सत्यापन विफल
 Updated	अपडेट हो गया
 Updates	अपडेट
 Updates come from the Microsoft Store	अपडेट Microsoft Store से आते हैं
 Use PixelPerch's taskbar	PixelPerch का टास्कबार उपयोग करें
+Verifying update…	अपडेट की जाँच जारी है…
 Version {}	संस्करण {}
 Violet	बैंगनी
 Voice access	वॉइस एक्सेस

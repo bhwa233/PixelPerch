@@ -39,6 +39,9 @@ Bluetooth is off	Bluetooth kapalı
 Bottom	Alt
 Brightness	Parlaklık
 Built-in screen	Dahili ekran
+Downloading	İndiriliyor
+Retry	Tekrar dene
+Retrying…	Yeniden deneniyor…
 Screen {}	Ekran {}
 Brightness can't be changed on this screen	Bu ekranda parlaklık değiştirilemez
 Busy	Meşgul
@@ -140,7 +143,6 @@ General	Genel
 Get LibreOffice	LibreOffice'i edinin
 Getting today's pictures…	Bugünün resimleri alınıyor…
 Ghibli	Ghibli
-GitHub couldn't be asked	GitHub'a ulaşılamadı
 Glass	Cam
 Google Calendar, Outlook or Todoist, by their secret link	Gizli bağlantılarıyla Google Takvim, Outlook veya Todoist
 Graphite	Grafit
@@ -429,6 +431,9 @@ The Windows logo in your accent colour, or in Windows' blue	Vurgu renginizde vey
 The closed island stays a thin line; hover it to see the music	Kapalıyken ince bir çizgi görünür. Müzik bilgileri için işaretçiyi üzerine getirin
 Song title on the closed island	Kapalı adada şarkı adı
 Themes without an accent of their own use it, and follow when it changes	Kendi vurgusu olmayan temalar bunu kullanır ve değişince onu izler
+Update failed	Güncelleme başarısız
+Update verification failed	Doğrulama başarısız
+Verifying update…	Güncelleme doğrulanıyor…
 Wider while music plays, with the title and artist beside the cover	Müzik çalarken daha geniş; kapağın yanında şarkı adı ve sanatçı
 The dock sits in the middle of this edge	Dock bu kenarın ortasında durur
 The link didn't answer: check the internet connection, or copy it again.	Bağlantı yanıt vermedi: internet bağlantısını denetleyin veya yeniden kopyalayın.

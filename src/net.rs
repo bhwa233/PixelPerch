@@ -10,6 +10,30 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
 use windows::core::{HSTRING, Result};
 
 use crate::log;
+use std::time::{Duration, Instant};
+
+/// Only updater requests have a deadline. Convert the stream to an agile
+/// DataReader on the completion thread before crossing the channel.
+macro_rules! receive {
+    ($op:expr, $deadline:expr, $convert:expr) => {{
+        let op = $op?;
+        if let Some(end) = $deadline {
+            let (tx, rx) = std::sync::mpsc::channel();
+            op.when(move |result| { let _ = tx.send(result.and_then($convert)); })?;
+            let remaining = end.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                let _ = op.Cancel();
+                return Err(windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult().into());
+            }
+            rx.recv_timeout(remaining.min(Duration::from_secs(20))).map_err(|_| {
+                let _ = op.Cancel();
+                windows::core::Error::from(windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult())
+            })??
+        } else {
+            op.join().and_then($convert)?
+        }
+    }};
+}
 
 const USER_AGENT: &str = "PixelPerch";
 /// Larger answers are refused.
@@ -51,8 +75,12 @@ impl Net {
 
     /// The answer's bytes, when there are at most `most` of them.
     pub fn bytes_up_to(&self, url: &str, most: u32) -> Result<Option<Vec<u8>>> {
+        self.download(url, most, None, |_| {})
+    }
+
+    pub fn download(&self, url: &str, most: u32, deadline: Option<Instant>, mut progress: impl FnMut(u32)) -> Result<Option<Vec<u8>>> {
         // Only the headers first: the body is read below, a piece at a time.
-        let resp = self.0.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead)?.join()?;
+        let resp = receive!(self.0.GetWithOptionAsync(&Uri::CreateUri(&HSTRING::from(url))?, HttpCompletionOption::ResponseHeadersRead), deadline, Ok);
         if !resp.IsSuccessStatusCode()? {
             return Ok(None);
         }
@@ -61,13 +89,16 @@ impl Net {
         if said.is_some_and(|n| n > u64::from(most)) {
             return Ok(None);
         }
-        let reader = DataReader::CreateDataReader(&resp.Content()?.ReadAsInputStreamAsync()?.join()?)?;
+        let reader = receive!(resp.Content()?.ReadAsInputStreamAsync(), deadline, |stream| DataReader::CreateDataReader(&stream));
+        let mut received = 0;
         reader.SetInputStreamOptions(InputStreamOptions::Partial)?;
         read_capped(
             || {
-                let n = reader.LoadAsync(PIECE)?.join()?;
+                let n = receive!(reader.LoadAsync(PIECE), deadline, Ok);
                 let mut piece = vec![0u8; n as usize];
                 reader.ReadBytes(&mut piece)?;
+                received += n;
+                progress(received);
                 Ok(piece)
             },
             most,
@@ -121,6 +152,39 @@ pub fn url_encode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_stream_reports_bytes_and_cancels_a_stalled_read() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap(); }
+        let server = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", server.local_addr().unwrap());
+        let (done, wait) = std::sync::mpsc::channel::<()>();
+        let worker = std::thread::spawn(move || {
+            for stall in [false, true] {
+                let (mut socket, _) = server.accept().unwrap();
+                let mut request = [0; 4096];
+                let _ = socket.read(&mut request).unwrap();
+                socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc").unwrap();
+                if stall {
+                    let _ = wait.recv_timeout(Duration::from_secs(5));
+                } else {
+                    socket.write_all(b"def").unwrap();
+                }
+            }
+        });
+        let net = Net::new().unwrap();
+        let mut bytes = 0;
+        let end = || Some(Instant::now() + Duration::from_secs(2));
+        assert_eq!(net.download(&url, 6, end(), |n| bytes = n).unwrap().unwrap(), b"abcdef");
+        assert_eq!(bytes, 6);
+        let error = net.download(&url, 6, end(), |n| bytes = n).unwrap_err();
+        assert_eq!(error.code(), windows::Win32::Foundation::ERROR_TIMEOUT.to_hresult());
+        assert_eq!(bytes, 3);
+        drop(done);
+        worker.join().unwrap();
+    }
 
     #[test]
     fn an_answer_too_long_is_given_up_without_reading_the_rest() {
