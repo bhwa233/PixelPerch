@@ -13,7 +13,7 @@ use gpui_kit::component::empty::{Empty, EmptyDescription, EmptyHeader};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::kbd::Kbd;
 use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
-use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
+use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
 use gpui_kit::component::tag::Tag;
 use gpui_kit::component::{ActiveTheme, Icon, IndexPath, Sizable};
 use gpui_kit::prelude::*;
@@ -37,7 +37,6 @@ pub enum Command {
     ),
     SaveCopy(i64, String),
     Export(i64, PathBuf),
-    ImportGallery(Vec<PathBuf>, String),
     Merge(Vec<i64>),
     SetExclusions(Vec<String>),
     Paste {
@@ -48,7 +47,7 @@ pub enum Command {
     },
 }
 
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum CollectionFilter {
     #[default]
     History,
@@ -57,23 +56,6 @@ enum CollectionFilter {
     Images,
     Files,
     Pinned,
-    Collections,
-    Group(String),
-}
-
-impl CollectionFilter {
-    fn name(&self) -> &str {
-        match self {
-            Self::History => crate::i18n::tr("历史", "History"),
-            Self::Favorites => crate::i18n::tr("收藏", "Favorites"),
-            Self::Text => crate::i18n::tr("文本", "Text"),
-            Self::Images => crate::i18n::tr("图片", "Images"),
-            Self::Files => crate::i18n::tr("文件", "Files"),
-            Self::Pinned => crate::i18n::tr("已固定", "Pinned"),
-            Self::Collections => crate::i18n::tr("全部收藏集", "All collections"),
-            Self::Group(name) => name,
-        }
-    }
 }
 
 struct Entries {
@@ -83,10 +65,10 @@ struct Entries {
     hidden_pins: usize,
     query: String,
     collection: CollectionFilter,
-    gallery_images: bool,
     merge_selection: Option<Vec<i64>>,
     selected: Option<IndexPath>,
     commands: async_channel::Sender<Command>,
+    panel: WeakEntity<HistoryPanel>,
     request: u64,
     pending_paste: Option<(u64, i64)>,
     paste_on_release: Option<(i64, bool)>,
@@ -100,22 +82,15 @@ impl Entries {
         let today_threshold =
             chrono::Utc::now().timestamp() - chrono::Duration::days(1).num_seconds();
         for (index, item) in self.entries.iter().enumerate() {
-            let matches_collection = match &self.collection {
+            let matches_collection = match self.collection {
                 CollectionFilter::History => !item.archived,
                 CollectionFilter::Favorites => item.favorite,
                 CollectionFilter::Text => !item.archived && !item.files && item.image.is_none(),
                 CollectionFilter::Images => !item.archived && item.image.is_some(),
                 CollectionFilter::Files => !item.archived && item.files,
                 CollectionFilter::Pinned => !item.archived && item.pinned,
-                CollectionFilter::Collections => item.favorite || !item.details.groups.is_empty(),
-                CollectionFilter::Group(group) => item
-                    .details
-                    .groups
-                    .iter()
-                    .any(|name| name.eq_ignore_ascii_case(group)),
             };
             if matches_collection
-                && (!self.gallery_images || item.image.is_some())
                 && (item.text.to_lowercase().contains(&query)
                     || item.details.note.to_lowercase().contains(&query)
                     || item
@@ -248,11 +223,12 @@ impl ListDelegate for Entries {
                 .id(("clipboard-section", section))
                 .role(Role::Heading)
                 .aria_label(label)
-                .h(px(24.))
-                .px(px(12.))
+                .h(px(22.))
+                .px(px(4.))
                 .flex()
                 .items_center()
-                .text_xs()
+                .text_size(px(11.))
+                .font_weight(FontWeight::MEDIUM)
                 .text_color(cx.theme().muted_foreground)
                 .child(label),
         )
@@ -290,8 +266,9 @@ impl ListDelegate for Entries {
             };
             return Some(
                 ListItem::new(index)
-                    .h(px(104.))
-                    .rounded(cx.theme().radius_lg)
+                    .h(px(84.))
+                    .mb(px(5.))
+                    .rounded(px(6.))
                     .accessibility_label(label.clone())
                     .child(
                         div()
@@ -300,7 +277,7 @@ impl ListDelegate for Entries {
                             .gap_2()
                             .text_xs()
                             .text_color(cx.theme().muted_foreground)
-                            .child(Icon::new(IconName::ChevronDown).size(px(15.)))
+                            .child(Icon::new(IconName::ChevronDown).size(px(14.)))
                             .child(label),
                     ),
             );
@@ -308,6 +285,8 @@ impl ListDelegate for Entries {
         let id = entry.id;
         let pinned = entry.pinned;
         let favorite = entry.favorite;
+        let archived = entry.archived;
+        let is_selected = self.selected == Some(index);
         let number = self.number(index);
         let color_swatch = (!entry.files && entry.image.is_none())
             .then(|| parse_clip_color(&entry.text))
@@ -316,6 +295,9 @@ impl ListDelegate for Entries {
             && entry.image.is_none()
             && color_swatch.is_none()
             && looks_like_code(&entry.text);
+        let is_link = !entry.files
+            && entry.image.is_none()
+            && (entry.text.starts_with("https://") || entry.text.starts_with("http://"));
         let type_icon = if entry.image.is_some() {
             IconName::Image
         } else if entry.files {
@@ -324,7 +306,7 @@ impl ListDelegate for Entries {
             IconName::Droplet
         } else if is_code {
             IconName::Code
-        } else if entry.text.starts_with("https://") || entry.text.starts_with("http://") {
+        } else if is_link {
             IconName::Link
         } else {
             IconName::Type
@@ -364,81 +346,506 @@ impl ListDelegate for Entries {
         };
         let commands = self.commands.clone();
         let pin_commands = self.commands.clone();
-        let preview = if let Some(path) = entry.image.clone() {
-            div().flex().items_center().child(
-                div()
-                    .rounded(px(8.))
-                    .border_1()
-                    .border_color(cx.theme().border)
-                    .overflow_hidden()
-                    .child(
-                        img(path)
-                            .max_w(px(290.))
-                            .h(px(48.))
-                            .object_fit(ObjectFit::Contain),
-                    ),
+        let menu_panel = self.panel.clone();
+        let menu_commands = self.commands.clone();
+        let menu_details = entry.details.clone();
+        let menu_image = entry.image.clone();
+        let menu_editable = (!entry.files && entry.image.is_none()).then(|| {
+            (
+                clipboard::normalize_text(&entry.text),
+                entry.draft.clone(),
             )
+        });
+        let menu_export = (!entry.files).then_some(if entry.image.is_some() {
+            "Clipboard image.png"
+        } else {
+            "Clipboard text.txt"
+        });
+        let menu_for_launcher = app::clipboard_over_launcher(cx);
+        let menu_launcher_entry = (!menu_for_launcher
+            && app::host_settings(cx).module_enabled(crate::settings::ModuleId::Launcher))
+        .then(|| entry.clone());
+
+        let (
+            primary,
+            border,
+            group_box,
+            list_active,
+            list_hover,
+            foreground,
+            muted,
+            secondary,
+            success,
+            warning,
+            mono_font,
+        ) = {
+            let t = cx.theme();
+            (
+                t.primary,
+                t.border,
+                t.group_box,
+                t.list_active,
+                t.list_hover,
+                t.foreground,
+                t.muted_foreground,
+                t.secondary,
+                t.success,
+                t.warning,
+                t.mono_font_family.clone(),
+            )
+        };
+
+        let note = entry.details.note.clone();
+        let tag_items: Vec<String> = entry.details.tags.clone();
+        let preview = if let Some(path) = entry.image.clone() {
+            div()
+                .w_full()
+                .flex()
+                .items_center()
+                .gap(px(8.))
+                .child(
+                    div()
+                        .w(px(56.))
+                        .h(px(34.))
+                        .flex_shrink_0()
+                        .rounded(px(4.))
+                        .border_1()
+                        .border_color(border)
+                        .bg(secondary)
+                        .overflow_hidden()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(img(path).size_full().object_fit(ObjectFit::Contain)),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(
+                            div()
+                                .font_family(mono_font.clone())
+                                .text_size(px(12.))
+                                .text_color(foreground)
+                                .truncate()
+                                .child(entry.text.clone()),
+                        )
+                        .child(
+                            div()
+                                .px(px(5.))
+                                .py(px(1.))
+                                .rounded(px(4.))
+                                .bg(secondary)
+                                .text_size(px(10.))
+                                .text_color(success)
+                                .child("OCR"),
+                        ),
+                )
         } else if let Some(swatch) = color_swatch {
             div()
                 .w_full()
                 .flex()
                 .items_center()
-                .gap_2()
+                .gap(px(8.))
                 .child(
                     div()
-                        .size(px(16.))
+                        .size(px(20.))
                         .flex_shrink_0()
-                        .rounded(px(5.))
+                        .rounded(px(4.))
                         .border_1()
-                        .border_color(cx.theme().border)
+                        .border_color(border)
                         .bg(swatch),
                 )
                 .child(
                     div()
-                        .font_family(cx.theme().mono_font_family.clone())
-                        .text_size(px(13.))
+                        .font_family(mono_font.clone())
+                        .text_size(px(12.5))
+                        .text_color(foreground)
                         .truncate()
                         .child(entry.text.trim().to_owned()),
                 )
-        } else {
-            let text = if entry.files {
-                entry
-                    .text
-                    .lines()
-                    .map(|path| {
-                        Path::new(path)
-                            .file_name()
-                            .and_then(|name| name.to_str())
-                            .unwrap_or(path)
-                    })
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            } else {
-                entry.text.clone()
-            };
+                .when(!note.is_empty(), |row| {
+                    row.child(
+                        div()
+                            .px(px(5.))
+                            .py(px(1.))
+                            .rounded(px(4.))
+                            .bg(secondary)
+                            .text_size(px(10.5))
+                            .text_color(muted)
+                            .truncate()
+                            .child(note.clone()),
+                    )
+                })
+        } else if entry.files {
+            let files: Vec<&str> = entry
+                .text
+                .lines()
+                .filter(|line| !line.trim().is_empty())
+                .collect();
+            let first = files.first().copied().unwrap_or(entry.text.as_str());
+            let count_label = crate::i18n::tr_format!("{} 个文件", "{} files", files.len().max(1));
             div()
                 .w_full()
-                .when(is_code, |el| {
-                    el.font_family(cx.theme().mono_font_family.clone())
+                .flex()
+                .items_center()
+                .gap(px(6.))
+                .min_w_0()
+                .child(
+                    div()
                         .text_size(px(12.5))
-                        .line_height(px(19.))
+                        .font_weight(FontWeight::MEDIUM)
+                        .text_color(foreground)
+                        .flex_shrink_0()
+                        .child(count_label),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .font_family(mono_font.clone())
+                        .text_size(px(11.5))
+                        .text_color(muted)
+                        .truncate()
+                        .child(first.to_owned()),
+                )
+        } else {
+            div()
+                .w_full()
+                .when(is_code || is_link, |el| {
+                    el.font_family(mono_font.clone())
+                        .text_size(px(12.))
+                        .line_height(px(17.))
                 })
-                .when(!is_code, |el| el.text_size(px(14.)).line_height(px(20.)))
+                .when(!is_code && !is_link, |el| {
+                    el.text_size(px(13.)).line_height(px(18.))
+                })
+                .text_color(foreground)
                 .line_clamp(2)
-                .child(text)
+                .child(entry.text.clone())
         };
-        let note = entry.details.note.clone();
-        let tag_items: Vec<String> = entry.details.tags.clone();
+        let show_meta_tags = color_swatch.is_none() && (!note.is_empty() || !tag_items.is_empty());
+
+        let card_body = div()
+            .id(("clip-card", id as usize))
+            .w_full()
+            .h(px(84.))
+            .px(px(10.))
+            .py(px(7.))
+            .rounded(px(6.))
+            .bg(if is_selected { list_active } else { group_box })
+            .border_1()
+            .border_color(if is_selected { primary } else { border })
+            .when(!is_selected, |el| el.hover(move |s| s.bg(list_hover)))
+            .flex()
+            .flex_col()
+            .justify_between()
+            .gap(px(4.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(4.))
+                    .h(px(20.))
+                    .child(if let Some(icon) = source_icon {
+                        img(icon)
+                            .size(px(13.))
+                            .object_fit(ObjectFit::Contain)
+                            .into_any_element()
+                    } else {
+                        Icon::new(IconName::AppWindow)
+                            .size(px(13.))
+                            .text_color(muted)
+                            .into_any_element()
+                    })
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .truncate()
+                            .text_size(px(11.))
+                            .text_color(muted)
+                            .child(meta),
+                    )
+                    .when_some(self.merge_selection.as_ref(), |row, selected| {
+                        row.child(
+                            Checkbox::new(("merge-item", id as usize))
+                                .checked(selected.contains(&id))
+                                .accessibility_label(crate::i18n::tr_format!(
+                                    "选择条目 {}",
+                                    "Select item {}",
+                                    index.row + 1
+                                ))
+                                .on_change(cx.listener(move |list, checked, _, cx| {
+                                    if let Some(selected) =
+                                        &mut list.delegate_mut().merge_selection
+                                    {
+                                        if *checked {
+                                            if !selected.contains(&id) {
+                                                selected.push(id);
+                                            }
+                                        } else {
+                                            selected.retain(|&selected_id| selected_id != id);
+                                        }
+                                        cx.notify();
+                                    }
+                                })),
+                        )
+                    })
+                    .child(
+                        Button::new(("clip-favorite", id as usize))
+                            .icon(IconName::Bookmark)
+                            .ghost()
+                            .w(px(20.))
+                            .h(px(20.))
+                            .when(favorite, |b| b.text_color(warning))
+                            .when(!favorite, |b| b.opacity(0.45))
+                            .selected(favorite)
+                            .tooltip(if favorite {
+                                crate::i18n::tr("取消收藏", "Remove favorite")
+                            } else {
+                                crate::i18n::tr("添加收藏", "Add favorite")
+                            })
+                            .accessibility_label(if favorite {
+                                crate::i18n::tr("取消收藏", "Remove favorite")
+                            } else {
+                                crate::i18n::tr("添加收藏", "Add favorite")
+                            })
+                            .on_click(move |_, _, cx| {
+                                cx.stop_propagation();
+                                let _ = commands.try_send(Command::Favorite(id, !favorite));
+                            }),
+                    )
+                    .child(
+                        Button::new(("clip-pin", id as usize))
+                            .icon(IconName::Pin)
+                            .ghost()
+                            .w(px(20.))
+                            .h(px(20.))
+                            .when(pinned, |b| b.text_color(primary))
+                            .when(!pinned, |b| b.opacity(0.45))
+                            .selected(pinned)
+                            .tooltip(if pinned {
+                                crate::i18n::tr("取消固定", "Unpin")
+                            } else {
+                                crate::i18n::tr("固定", "Pin")
+                            })
+                            .accessibility_label(if pinned {
+                                crate::i18n::tr("取消固定", "Unpin")
+                            } else {
+                                crate::i18n::tr("固定", "Pin")
+                            })
+                            .on_click(move |_, _, cx| {
+                                cx.stop_propagation();
+                                let _ = pin_commands.try_send(Command::Pin(id, !pinned));
+                            }),
+                    )
+                    .when_some(number, |row, number| {
+                        row.child(Kbd::label(format!("Alt {number}")))
+                    })
+                    .child(
+                        div()
+                            .size(px(18.))
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .rounded(px(4.))
+                            .border_1()
+                            .border_color(border)
+                            .child(Icon::new(type_icon).size(px(12.)).text_color(muted)),
+                    ),
+            )
+            .child(preview)
+            .when(show_meta_tags, |row| {
+                row.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .overflow_hidden()
+                        .when(!note.is_empty(), |el| {
+                            el.child(
+                                div()
+                                    .text_size(px(10.5))
+                                    .text_color(muted)
+                                    .truncate()
+                                    .child(note),
+                            )
+                        })
+                        .children(tag_items.into_iter().map(|tag| {
+                            Tag::secondary()
+                                .small()
+                                .outline()
+                                .rounded_full()
+                                .child(format!("#{tag}"))
+                        })),
+                )
+            })
+            .context_menu(move |menu, _, _| {
+                let mut menu = menu
+                    .item(
+                        PopupMenuItem::new(if menu_for_launcher {
+                            tr("填充启动器", "Fill launcher")
+                        } else {
+                            tr("粘贴", "Paste")
+                        })
+                        .icon(Icon::new(IconName::Clipboard))
+                        .on_click({
+                            let panel = menu_panel.clone();
+                            move |_, window, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.paste_entry(index, false, window, cx);
+                                });
+                            }
+                        }),
+                    );
+                if !menu_for_launcher {
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("纯文本粘贴", "Paste as plain text"))
+                            .icon(Icon::new(IconName::Type))
+                            .on_click({
+                                let panel = menu_panel.clone();
+                                move |_, window, cx| {
+                                    let _ = panel.update(cx, |panel, cx| {
+                                        panel.paste_entry(index, true, window, cx);
+                                    });
+                                }
+                            }),
+                    );
+                }
+                menu = menu
+                    .separator()
+                    .item(
+                        PopupMenuItem::new(if pinned {
+                            tr("取消固定", "Unpin")
+                        } else {
+                            tr("固定", "Pin")
+                        })
+                        .icon(Icon::new(IconName::Pin))
+                        .on_click({
+                            let commands = menu_commands.clone();
+                            move |_, _, _| {
+                                let _ = commands.try_send(Command::Pin(id, !pinned));
+                            }
+                        }),
+                    )
+                    .item(
+                        PopupMenuItem::new(if favorite {
+                            tr("取消收藏", "Remove favorite")
+                        } else {
+                            tr("添加收藏", "Add favorite")
+                        })
+                        .icon(Icon::new(IconName::Bookmark))
+                        .on_click({
+                            let commands = menu_commands.clone();
+                            move |_, _, _| {
+                                let _ = commands.try_send(Command::Favorite(id, !favorite));
+                            }
+                        }),
+                    );
+                if let Some((original, draft)) = &menu_editable {
+                    let original = original.clone();
+                    let draft = draft.clone();
+                    let panel = menu_panel.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("编辑文字", "Edit text"))
+                            .icon(Icon::new(IconName::FilePen))
+                            .on_click(move |_, window, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.open_text_editor(
+                                        id,
+                                        original.clone(),
+                                        draft.clone(),
+                                        window,
+                                        cx,
+                                    );
+                                });
+                            }),
+                    );
+                }
+                {
+                    let details = menu_details.clone();
+                    let panel = menu_panel.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("编辑详情", "Edit details"))
+                            .icon(Icon::new(IconName::Pencil))
+                            .on_click(move |_, window, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.open_details(id, &details, window, cx);
+                                });
+                            }),
+                    );
+                }
+                if let Some(path) = &menu_image {
+                    let path = path.clone();
+                    let panel = menu_panel.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("OCR 识字", "Recognize text"))
+                            .icon(Icon::new(IconName::FileText))
+                            .on_click(move |_, window, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.cancel_paste(cx);
+                                });
+                                app::recognize_clipboard_image(path.clone(), window, cx);
+                            }),
+                    );
+                }
+                if let Some(launcher_item) = &menu_launcher_entry {
+                    let launcher_item = launcher_item.clone();
+                    let panel = menu_panel.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("发送到启动器", "Send to Launcher"))
+                            .icon(Icon::new(IconName::Search))
+                            .on_click(move |_, window, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.cancel_paste(cx);
+                                });
+                                app::use_launcher_clipboard_entry(
+                                    launcher_item.clone(),
+                                    window,
+                                    cx,
+                                );
+                            }),
+                    );
+                }
+                if let Some(filename) = menu_export {
+                    let panel = menu_panel.clone();
+                    menu = menu.item(
+                        PopupMenuItem::new(tr("导出条目", "Export entry"))
+                            .icon(Icon::new(IconName::Download))
+                            .on_click(move |_, _, cx| {
+                                let _ = panel.update(cx, |panel, cx| {
+                                    panel.export_entry(id, filename, cx);
+                                });
+                            }),
+                    );
+                }
+                menu.separator().item(
+                    PopupMenuItem::new(if archived {
+                        tr("永久删除", "Delete permanently")
+                    } else {
+                        tr("删除", "Delete")
+                    })
+                    .icon(Icon::new(IconName::Trash))
+                    .danger()
+                    .on_click({
+                        let commands = menu_commands.clone();
+                        move |_, _, _| {
+                            let _ = commands.try_send(Command::Remove(id));
+                        }
+                    }),
+                )
+            });
+
         Some(
             ListItem::new(index)
-                .h(px(100.))
-                .px(px(10.))
-                .py(px(8.))
-                .mb(px(6.))
+                .h(px(84.))
+                .p_0()
+                .mb(px(5.))
                 .rounded(px(6.))
-                .bg(cx.theme().group_box)
-                .border_1()
-                .border_color(cx.theme().border)
                 .on_mouse_enter(
                     cx.listener(move |list, event: &MouseMoveEvent, window, cx| {
                         if event.pressed_button.is_none() && list.selected_index() != Some(index) {
@@ -449,152 +856,7 @@ impl ListDelegate for Entries {
                 )
                 .role(Role::Group)
                 .accessibility_label(entry.text.clone())
-                .child(
-                    div()
-                        .w_full()
-                        .flex()
-                        .flex_col()
-                        .gap(px(4.))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(4.))
-                                .h(px(24.))
-                                .child(if let Some(icon) = source_icon {
-                                    img(icon)
-                                        .size(px(14.))
-                                        .object_fit(ObjectFit::Contain)
-                                        .into_any_element()
-                                } else {
-                                    Icon::new(IconName::AppWindow)
-                                        .size(px(14.))
-                                        .text_color(cx.theme().muted_foreground)
-                                        .into_any_element()
-                                })
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .text_size(px(11.))
-                                        .text_color(cx.theme().muted_foreground)
-                                        .child(meta),
-                                )
-                                .when_some(self.merge_selection.as_ref(), |row, selected| {
-                                    row.child(
-                                        Checkbox::new(("merge-item", id as usize))
-                                            .checked(selected.contains(&id))
-                                            .accessibility_label(crate::i18n::tr_format!(
-                                                "选择条目 {}",
-                                                "Select item {}",
-                                                index.row + 1
-                                            ))
-                                            .on_change(cx.listener(move |list, checked, _, cx| {
-                                                if let Some(selected) =
-                                                    &mut list.delegate_mut().merge_selection
-                                                {
-                                                    if *checked {
-                                                        if !selected.contains(&id) {
-                                                            selected.push(id);
-                                                        }
-                                                    } else {
-                                                        selected.retain(|&selected_id| {
-                                                            selected_id != id
-                                                        });
-                                                    }
-                                                    cx.notify();
-                                                }
-                                            })),
-                                    )
-                                })
-                                .child(
-                                    Button::new(("clip-favorite", id as usize))
-                                        .icon(IconName::Bookmark)
-                                        .ghost()
-                                        .w(px(24.))
-                                        .h(px(24.))
-                                        .selected(favorite)
-                                        .tooltip(if favorite {
-                                            crate::i18n::tr("取消收藏", "Remove favorite")
-                                        } else {
-                                            crate::i18n::tr("添加收藏", "Add favorite")
-                                        })
-                                        .accessibility_label(if favorite {
-                                            crate::i18n::tr("取消收藏", "Remove favorite")
-                                        } else {
-                                            crate::i18n::tr("添加收藏", "Add favorite")
-                                        })
-                                        .on_click(move |_, _, cx| {
-                                            cx.stop_propagation();
-                                            let _ =
-                                                commands.try_send(Command::Favorite(id, !favorite));
-                                        }),
-                                )
-                                .child(
-                                    Button::new(("clip-pin", id as usize))
-                                        .icon(IconName::Pin)
-                                        .ghost()
-                                        .w(px(24.))
-                                        .h(px(24.))
-                                        .selected(pinned)
-                                        .tooltip(if pinned {
-                                            crate::i18n::tr("取消固定", "Unpin")
-                                        } else {
-                                            crate::i18n::tr("固定", "Pin")
-                                        })
-                                        .accessibility_label(if pinned {
-                                            crate::i18n::tr("取消固定", "Unpin")
-                                        } else {
-                                            crate::i18n::tr("固定", "Pin")
-                                        })
-                                        .on_click(move |_, _, cx| {
-                                            cx.stop_propagation();
-                                            let _ =
-                                                pin_commands.try_send(Command::Pin(id, !pinned));
-                                        }),
-                                )
-                                .when_some(number, |row, number| {
-                                    row.child(Kbd::label(format!("Alt {number}")))
-                                })
-                                .child(
-                                    div()
-                                        .size(px(20.))
-                                        .flex()
-                                        .items_center()
-                                        .justify_center()
-                                        .rounded(px(5.))
-                                        .border_1()
-                                        .border_color(cx.theme().border)
-                                        .child(Icon::new(type_icon).size(px(13.))),
-                                ),
-                        )
-                        .child(preview)
-                        .when(!note.is_empty() || !tag_items.is_empty(), |row| {
-                            row.child(
-                                div()
-                                    .flex()
-                                    .items_center()
-                                    .gap_1()
-                                    .overflow_hidden()
-                                    .when(!note.is_empty(), |el| {
-                                        el.child(
-                                            div()
-                                                .text_xs()
-                                                .text_color(cx.theme().muted_foreground)
-                                                .truncate()
-                                                .child(note),
-                                        )
-                                    })
-                                    .children(tag_items.into_iter().map(|tag| {
-                                        Tag::secondary()
-                                            .outline()
-                                            .rounded_full()
-                                            .child(format!("#{tag}"))
-                                    })),
-                            )
-                        }),
-                ),
+                .child(card_body),
         )
     }
 
@@ -655,7 +917,6 @@ impl ListDelegate for Entries {
 pub struct HistoryPanel {
     entries: Entity<ListState<Entries>>,
     search: Entity<InputState>,
-    actions_open: bool,
     _search_changes: Subscription,
     _history_keys: Subscription,
     _activation: Subscription,
@@ -665,18 +926,15 @@ pub struct HistoryPanel {
     exclusion_editor: Entity<TextareaState>,
     editing_exclusions: bool,
     saving_exclusions: bool,
-    editing_details: Option<i64>,
+    editing_details: Option<(i64, Vec<String>)>,
     saving_details: bool,
     note_editor: Entity<TextareaState>,
     tag_editor: Entity<InputState>,
-    group_editor: Entity<InputState>,
     text_editor: Entity<TextareaState>,
     editing_text: Option<(i64, String)>,
     saving_copy: bool,
     draft_task: Option<Task<()>>,
     exporting: bool,
-    importing_gallery: bool,
-    gallery_status: Option<String>,
     win_v: Option<async_channel::Sender<win_v::Action>>,
     win_v_state: win_v::State,
     win_v_registered: bool,
@@ -696,6 +954,7 @@ impl HistoryPanel {
         probe: bool,
         cx: &mut Context<Self>,
     ) -> Self {
+        let panel_handle = cx.weak_entity();
         let entries = cx.new(|cx| {
             ListState::new(
                 Entries {
@@ -705,10 +964,10 @@ impl HistoryPanel {
                     hidden_pins: 0,
                     query: String::new(),
                     collection: CollectionFilter::History,
-                    gallery_images: false,
                     merge_selection: None,
                     selected: None,
                     commands: commands.clone(),
+                    panel: panel_handle,
                     request: 0,
                     pending_paste: None,
                     paste_on_release: None,
@@ -753,7 +1012,6 @@ impl HistoryPanel {
                 && !window.is_window_active()
                 && platform::visible(window)
                 && !panel.exporting
-                && !panel.importing_gallery
                 && !finishing_paste
             {
                 let over_launcher = app::clipboard_over_launcher(cx);
@@ -776,9 +1034,6 @@ impl HistoryPanel {
         });
         let tag_editor =
             cx.new(|cx| InputState::new(window, cx).placeholder(crate::i18n::tr("标签", "Tags")));
-        let group_editor = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(crate::i18n::tr("收藏集", "Collections"))
-        });
         let text_editor = cx.new(|cx| TextareaState::new(window, cx));
         let draft_changes = cx.subscribe(&text_editor, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) && this.editing_text.is_some() {
@@ -793,7 +1048,6 @@ impl HistoryPanel {
         Self {
             entries,
             search,
-            actions_open: false,
             _search_changes: search_changes,
             _history_keys: history_keys,
             _activation: activation,
@@ -807,14 +1061,11 @@ impl HistoryPanel {
             saving_details: false,
             note_editor,
             tag_editor,
-            group_editor,
             text_editor,
             editing_text: None,
             saving_copy: false,
             draft_task: None,
             exporting: false,
-            importing_gallery: false,
-            gallery_status: None,
             win_v,
             win_v_state: win_v::State::default(),
             win_v_registered: false,
@@ -944,91 +1195,6 @@ impl HistoryPanel {
         cx.notify();
     }
 
-    fn choose_gallery(&mut self, cx: &mut Context<Self>) {
-        self.cancel_paste(cx);
-        self.importing_gallery = true;
-        self.gallery_status = None;
-        self.error = None;
-        let group = match &self.entries.read(cx).delegate().collection {
-            CollectionFilter::Group(group) => group.clone(),
-            _ => crate::i18n::tr("图库", "Gallery").to_owned(),
-        };
-        let pick = cx.prompt_for_paths(PathPromptOptions {
-            files: true,
-            directories: false,
-            multiple: true,
-            prompt: Some(
-                crate::i18n::tr(
-                    "导入 PNG、JPEG 或 BMP 图片",
-                    "Import PNG, JPEG or BMP images",
-                )
-                .into(),
-            ),
-        });
-        cx.spawn(async move |view, cx| {
-            let chosen = pick
-                .await
-                .map_err(|error| error.to_string())
-                .and_then(|result| result.map_err(|error| error.to_string()));
-            let _ = view.update(cx, |view, cx| {
-                let queued = chosen.and_then(|paths| {
-                    if let Some(paths) = paths
-                        && !paths.is_empty()
-                    {
-                        view.commands
-                            .try_send(Command::ImportGallery(paths, group))
-                            .map_err(|error| error.to_string())?;
-                        return Ok(true);
-                    }
-                    Ok(false)
-                });
-                match queued {
-                    Ok(busy) => view.importing_gallery = busy,
-                    Err(error) => {
-                        view.importing_gallery = false;
-                        view.error = Some(error);
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-        cx.notify();
-    }
-
-    pub fn finish_gallery(
-        &mut self,
-        result: crate::storage::Result<(clipboard::GalleryReport, Vec<Entry>)>,
-        group: String,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
-        self.importing_gallery = false;
-        match result {
-            Ok((report, entries)) => {
-                self.set_entries(Ok(entries), None, window, cx);
-                if report.added + report.existing > 0 {
-                    self.search
-                        .update(cx, |search, cx| search.set_value("", window, cx));
-                    self.change_query(String::new(), window, cx);
-                    self.change_collection(CollectionFilter::Group(group), true, window, cx);
-                }
-                self.gallery_status = Some(crate::i18n::tr_format!(
-                    "新增 {} 个，已存在 {} 个，失败 {} 个",
-                    "{} added, {} already present, {} failed",
-                    report.added,
-                    report.existing,
-                    report.failures.len()
-                ));
-                if !report.failures.is_empty() {
-                    self.error = Some(report.failures.join("\n"));
-                }
-            }
-            Err(error) => self.error = Some(error.to_string()),
-        }
-        cx.notify();
-    }
-
     pub fn finish_merge(&mut self, success: bool, cx: &mut Context<Self>) {
         self.merging = false;
         if success {
@@ -1040,14 +1206,80 @@ impl HistoryPanel {
         cx.notify();
     }
 
+    fn paste_entry(
+        &mut self,
+        index: IndexPath,
+        plain_only: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.entries.update(cx, |list, cx| {
+            list.set_selected_index(Some(index), window, cx);
+            let entries = list.delegate_mut();
+            entries.cancel_paste();
+            entries.request_paste(plain_only, window, cx);
+            cx.notify();
+        });
+    }
+
+    fn open_text_editor(
+        &mut self,
+        id: i64,
+        original: String,
+        draft: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.cancel_paste(cx);
+        self.text_editor.update(cx, |editor, cx| {
+            editor.set_value(draft.unwrap_or_else(|| original.clone()), window, cx);
+            editor.focus(window, cx);
+        });
+        self.editing_text = Some((id, original));
+        self.error = None;
+        cx.notify();
+    }
+
+    fn export_entry(&mut self, id: i64, name: &'static str, cx: &mut Context<Self>) {
+        if self.exporting {
+            return;
+        }
+        self.cancel_paste(cx);
+        let pick = cx.prompt_for_new_path(Path::new(""), Some(name));
+        self.exporting = true;
+        cx.spawn(async move |view, cx| {
+            let selection = pick
+                .await
+                .map_err(|error| error.to_string())
+                .and_then(|result| result.map_err(|error| error.to_string()));
+            let _ = view.update(cx, |view, cx| {
+                match selection {
+                    Ok(Some(path)) => {
+                        if let Err(error) = view.commands.try_send(Command::Export(id, path)) {
+                            view.exporting = false;
+                            view.error = Some(error.to_string());
+                        }
+                    }
+                    Ok(None) => view.exporting = false,
+                    Err(error) => {
+                        view.exporting = false;
+                        view.error = Some(error);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     pub(crate) fn reset_on_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search
             .update(cx, |search, cx| search.set_value("", window, cx));
         self.entries
             .update(cx, |list, _| list.delegate_mut().query.clear());
-        self.actions_open = false;
         self.search.read(cx).focus_handle(cx).focus(window, cx);
-        self.change_collection(CollectionFilter::History, false, window, cx);
+        self.change_collection(CollectionFilter::History, window, cx);
     }
 
     pub(crate) fn handle_routed_key(
@@ -1142,10 +1374,6 @@ impl HistoryPanel {
                     self.search
                         .update(cx, |search, cx| search.set_value("", window, cx));
                     self.change_query(String::new(), window, cx);
-                } else if let CollectionFilter::Collections | CollectionFilter::Group(_) =
-                    self.entries.read(cx).delegate().collection
-                {
-                    self.change_collection(CollectionFilter::History, false, window, cx);
                 } else {
                     self.cancel_paste(cx);
                     if self.probe {
@@ -1258,7 +1486,6 @@ impl HistoryPanel {
     fn change_collection(
         &mut self,
         collection: CollectionFilter,
-        gallery_images: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -1266,7 +1493,6 @@ impl HistoryPanel {
             let entries = list.delegate_mut();
             entries.cancel_paste();
             entries.collection = collection;
-            entries.gallery_images = gallery_images;
             entries.pinned_expanded = false;
             entries.filter();
             let selection = entries.index_paths().next();
@@ -1293,10 +1519,7 @@ impl HistoryPanel {
         self.tag_editor.update(cx, |editor, cx| {
             editor.set_value(details.tags.join(", "), window, cx);
         });
-        self.group_editor.update(cx, |editor, cx| {
-            editor.set_value(details.groups.join(", "), window, cx);
-        });
-        self.editing_details = Some(id);
+        self.editing_details = Some((id, details.groups.clone()));
         self.error = None;
         cx.notify();
     }
@@ -1481,12 +1704,6 @@ impl Render for HistoryPanel {
             window,
             cx
         );
-        crate::i18n::refresh_placeholder!(
-            self.group_editor,
-            crate::i18n::tr("收藏集", "Collections"),
-            window,
-            cx
-        );
 
         if let Some((id, original)) = &self.editing_text {
             let draft = self.text_editor.read(cx).value().to_string();
@@ -1562,7 +1779,7 @@ impl Render for HistoryPanel {
                     panel.child(div().text_sm().child(error))
                 });
         }
-        if let Some(id) = self.editing_details {
+        if let Some((id, preserved_groups)) = self.editing_details.clone() {
             return crate::ui::form_with_tab_navigation()
                 .id("clipboard-details")
                 .size_full()
@@ -1573,7 +1790,6 @@ impl Render for HistoryPanel {
                 .p_3()
                 .child(crate::i18n::tr("剪贴板详情", "Clipboard details"))
                 .child(crate::field_style::hover(&self.tag_editor, Input::new(&self.tag_editor).disabled(self.saving_details)))
-                .child(crate::field_style::hover(&self.group_editor, Input::new(&self.group_editor).disabled(self.saving_details)))
                 .child(
                     div().flex_1().min_h_0().child(
                         crate::field_style::hover(&self.note_editor, Textarea::new(&self.note_editor)
@@ -1596,6 +1812,7 @@ impl Render for HistoryPanel {
                         )
                         .child(
                             Button::new("save-details")
+                                .primary()
                                 .label(crate::i18n::tr("保存详情", "Save details"))
                                 .disabled(self.saving_details)
                                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -1619,7 +1836,7 @@ impl Render for HistoryPanel {
                                     let details = Details {
                                         note: this.note_editor.read(cx).value().to_string(),
                                         tags: parse(this.tag_editor.read(cx)),
-                                        groups: parse(this.group_editor.read(cx)),
+                                        groups: preserved_groups.clone(),
                                     };
                                     match this.commands.try_send(Command::SetDetails(id, details)) {
                                         Ok(()) => this.saving_details = true,
@@ -1691,106 +1908,47 @@ impl Render for HistoryPanel {
                     panel.child(div().text_sm().child(error))
                 });
         }
-        let list = self.entries.read(cx);
-        let merging_selection = list.delegate().merge_selection.clone();
-        let selected = list
-            .selected_index()
-            .and_then(|index| list.delegate().entry(index));
-        let entry = selected.map(|entry| (entry.id, entry.pinned));
-        let metadata = selected.map(|entry| (entry.id, entry.details.clone()));
-        let image_for_ocr = selected.and_then(|entry| entry.image.clone());
-        let editable = selected
-            .filter(|entry| !entry.files && entry.image.is_none())
-            .map(|entry| {
-                (
-                    entry.id,
-                    clipboard::normalize_text(&entry.text),
-                    entry.draft.clone(),
-                )
-            });
-        let exportable = selected.filter(|entry| !entry.files).map(|entry| {
+        let (merging_selection, has_selected, collection, paste_error) = {
+            let list = self.entries.read(cx);
+            let delegate = list.delegate();
+            let selected = list
+                .selected_index()
+                .and_then(|index| delegate.entry(index))
+                .is_some();
             (
-                entry.id,
-                if entry.image.is_some() {
-                    "Clipboard image.png"
-                } else {
-                    "Clipboard text.txt"
-                },
+                delegate.merge_selection.clone(),
+                selected,
+                delegate.collection,
+                delegate.paste_error.clone(),
             )
-        });
-        let favorite = selected.map(|entry| (entry.id, entry.favorite));
-        let favorite_label = if favorite.is_some_and(|(_, favorite)| favorite) {
-            crate::i18n::tr("取消收藏", "Remove favorite")
-        } else {
-            crate::i18n::tr("添加收藏", "Add favorite")
         };
-        let delete_label = if selected.is_some_and(|entry| entry.archived) {
-            crate::i18n::tr("永久删除", "Delete permanently")
-        } else {
-            crate::i18n::tr("从历史中移除", "Remove from history")
-        };
-        let pin_label = if entry.is_some_and(|(_, pinned)| pinned) {
-            crate::i18n::tr("取消固定", "Unpin")
-        } else {
-            crate::i18n::tr("固定", "Pin")
-        };
-        let commands = self.commands.clone();
-        let remove = self.commands.clone();
-        let favorite_commands = self.commands.clone();
         let probe = self.probe;
         let panel = cx.weak_entity();
-        let collection = list.delegate().collection.clone();
-        let show_actions = self.actions_open || merging_selection.is_some();
         let for_launcher = app::clipboard_over_launcher(cx);
-        let launcher_entry = selected
-            .filter(|entry| {
-                entry.image.is_none()
-                    || for_launcher
-                    || app::host_settings(cx).module_enabled(crate::settings::ModuleId::Launcher)
-            })
-            .cloned();
+        let show_win_v = self.win_v.is_some()
+            && (self.win_v_state.restoring
+                || app::host_settings(cx).module_enabled(crate::settings::ModuleId::Clipboard));
+        let win_v_state = self.win_v_state;
+        let win_v_registered = self.win_v_registered;
+        let merging_active = merging_selection.is_some();
+        let is_merging = self.merging;
+        let changing_win_v = self.changing_win_v;
+        let (background, border, group_box, muted) = {
+            let t = cx.theme();
+            (t.background, t.border, t.group_box, t.muted_foreground)
+        };
         let filters = [
-            (
-                CollectionFilter::History,
-                IconName::Clipboard,
-                "All",
-                tr("全部", "All"),
-            ),
-            (
-                CollectionFilter::Favorites,
-                IconName::Bookmark,
-                "Favorites",
-                tr("收藏", "Favorites"),
-            ),
-            (
-                CollectionFilter::Text,
-                IconName::Type,
-                "Text",
-                tr("文本", "Text"),
-            ),
-            (
-                CollectionFilter::Images,
-                IconName::Image,
-                "Images",
-                tr("图片", "Images"),
-            ),
-            (
-                CollectionFilter::Files,
-                IconName::Folder,
-                "Files",
-                tr("文件", "Files"),
-            ),
-            (
-                CollectionFilter::Pinned,
-                IconName::Pin,
-                "Pinned",
-                tr("已固定", "Pinned"),
-            ),
+            (CollectionFilter::History, "All", tr("全部", "All")),
+            (CollectionFilter::Favorites, "Favorites", tr("收藏", "Fav")),
+            (CollectionFilter::Text, "Text", tr("文本", "Text")),
+            (CollectionFilter::Images, "Images", tr("图片", "Img")),
+            (CollectionFilter::Files, "Files", tr("文件", "Files")),
+            (CollectionFilter::Pinned, "Pinned", tr("已固定", "Pin")),
         ];
         div()
             .id("clipboard-panel")
             .size_full()
-            .bg(cx.theme().background)
+            .bg(background)
             .flex()
             .flex_col()
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
@@ -1838,9 +1996,9 @@ impl Render for HistoryPanel {
             )
             .child(
                 div()
-                    .pt(px(16.))
+                    .pt(px(12.))
                     .pb(px(8.))
-                    .px(px(16.))
+                    .px(px(12.))
                     .relative()
                     .child(
                         div()
@@ -1868,472 +2026,90 @@ impl Render for HistoryPanel {
             )
             .child(
                 div()
+                    .w_full()
                     .flex()
                     .items_center()
-                    .justify_between()
-                    .px(px(16.))
+                    .gap(px(4.))
+                    .px(px(12.))
                     .pb(px(8.))
-                    .child(div().flex().items_center().gap(px(4.)).children(
-                        filters.into_iter().map(|(filter, icon, id, label)| {
-                            let selected = filter == collection;
-                            Button::new(ElementId::Name(format!("clipboard-kind-{id}").into()))
-                                .icon(icon)
-                                .when(selected, |b| b.primary())
-                                .when(!selected, |b| b.ghost())
-                                .w(px(32.))
-                                .h(px(28.))
-                                .selected(selected)
-                                .toggled(selected)
-                                .tooltip(label)
-                                .accessibility_label(label)
-                                .on_click(cx.listener(move |view, _, window, cx| {
-                                    view.change_collection(filter.clone(), false, window, cx);
-                                }))
-                        }),
-                    ))
-                    .when(!for_launcher, |bar| {
-                        bar.child(
-                            Button::new("collection-filter")
-                                .icon(IconName::FolderOpen)
-                                .w(px(28.))
-                                .h(px(28.))
-                                .ghost()
-                                .selected(matches!(
-                                    &collection,
-                                    CollectionFilter::Collections | CollectionFilter::Group(_)
-                                ))
-                                .tooltip(
-                                    if matches!(&collection, CollectionFilter::Group(_)) {
-                                        collection.name()
-                                    } else {
-                                        crate::i18n::tr("收藏集", "Collections")
-                                    }
-                                    .to_owned(),
-                                )
-                                .accessibility_label(crate::i18n::tr(
-                                    "筛选剪贴板历史",
-                                    "Filter clipboard history",
-                                ))
-                                .dropdown_menu(move |menu, _, cx| {
-                                    let Some(view) = panel.upgrade() else {
-                                        return menu;
-                                    };
-                                    let view = view.read(cx);
-                                    let mut groups: Vec<_> = view
-                                        .entries
-                                        .read(cx)
-                                        .delegate()
-                                        .entries
-                                        .iter()
-                                        .flat_map(|entry| entry.details.groups.clone())
-                                        .collect();
-                                    groups.sort_by_key(|name| name.to_lowercase());
-                                    groups.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
-                                    [CollectionFilter::History, CollectionFilter::Collections]
-                                        .into_iter()
-                                        .chain(groups.into_iter().map(CollectionFilter::Group))
-                                        .fold(menu, |menu, choice| {
-                                            let panel = panel.clone();
-                                            menu.item(
-                                                PopupMenuItem::new(choice.name().to_owned())
-                                                    .on_click(move |_, window, cx| {
-                                                        let _ = panel.update(cx, |panel, cx| {
-                                                            panel.change_collection(
-                                                                choice.clone(),
-                                                                false,
-                                                                window,
-                                                                cx,
-                                                            );
-                                                        });
-                                                    }),
-                                            )
-                                        })
-                                }),
-                        )
-                    }),
+                    .children(filters.into_iter().map(|(filter, id, label)| {
+                        let selected = filter == collection;
+                        Button::new(ElementId::Name(format!("clipboard-kind-{id}").into()))
+                            .flex_1()
+                            .xsmall()
+                            .h(px(26.))
+                            .label(label)
+                            .when(selected, |b| b.primary())
+                            .when(!selected, |b| b.ghost())
+                            .selected(selected)
+                            .toggled(selected)
+                            .tooltip(label)
+                            .accessibility_label(label)
+                            .on_click(cx.listener(move |view, _, window, cx| {
+                                view.change_collection(filter, window, cx);
+                            }))
+                    })),
             )
-            .when(show_actions, |panel| {
+            .when_some(merging_selection, |panel, selection| {
+                let count = selection.len();
                 panel.child(
                     div()
+                        .h(px(34.))
+                        .flex_shrink_0()
+                        .px(px(12.))
+                        .border_t_1()
+                        .border_color(border)
+                        .bg(group_box)
                         .flex()
-                        .items_start()
-                        .px(px(8.))
-                        .gap_1()
-                        .when_some(merging_selection.clone(), |header, selection| {
-                            header.child(
-                                Button::new("merge-entries")
-                                    .label(crate::i18n::tr("合并", "Merge"))
-                                    .disabled(selection.len() < 2 || self.merging)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        match this
-                                            .commands
-                                            .try_send(Command::Merge(selection.clone()))
-                                        {
-                                            Ok(()) => this.merging = true,
-                                            Err(error) => this.error = Some(error.to_string()),
-                                        }
-                                        cx.notify();
-                                    })),
-                            )
-                        })
+                        .items_center()
+                        .justify_between()
+                        .gap_2()
                         .child(
                             div()
-                                .flex_1()
-                                .min_w_0()
+                                .text_xs()
+                                .text_color(muted)
+                                .child(crate::i18n::tr_format!(
+                                    "已选 {} 条",
+                                    "{} selected",
+                                    count
+                                )),
+                        )
+                        .child(
+                            div()
                                 .flex()
-                                .flex_wrap()
-                                .justify_end()
+                                .items_center()
                                 .gap_1()
-                                .when(
-                                    self.win_v.is_some()
-                                        && (self.win_v_state.restoring
-                                            || app::host_settings(cx).module_enabled(
-                                                crate::settings::ModuleId::Clipboard,
-                                            )),
-                                    |buttons| {
-                                        let panel = cx.weak_entity();
-                                        let state = self.win_v_state;
-                                        let status = if state.restoring {
-                                            crate::i18n::tr("Win+V 等待恢复", "Win+V restoration pending")
-                                        } else if self.win_v_registered {
-                                            crate::i18n::tr("Win+V 打开 spark233", "Win+V opens spark233")
-                                        } else if state.enabled {
-                                            crate::i18n::tr("Win+V 等待注册", "Win+V registration pending")
-                                        } else {
-                                            "Windows Win+V"
-                                        };
-                                        buttons.child(
-                                            Button::new("win-v-settings")
-                                                .icon(IconName::Keyboard)
-                                                .ghost()
-                                                .tooltip(status)
-                                                .accessibility_label(status)
-                                                .disabled(self.changing_win_v)
-                                                .dropdown_menu(move |menu, _, _| {
-                                                    let actions = if state.restoring {
-                                                        vec![
-                                                            (
-                                                                crate::i18n::tr("重启资源管理器以恢复 Win+V", "Restart Explorer to restore Win+V"),
-                                                                win_v::Action::Restart,
-                                                            ),
-                                                            (
-                                                                crate::i18n::tr("刷新 Win+V 状态", "Refresh Win+V status"),
-                                                                win_v::Action::Refresh,
-                                                            ),
-                                                        ]
-                                                    } else if state.enabled {
-                                                        let history =
-                                                            if state.system_history_disabled {
-                                                                crate::i18n::tr("恢复 Windows 剪贴板历史", "Restore Windows clipboard history")
-                                                            } else {
-                                                                crate::i18n::tr("禁用 Windows 剪贴板历史", "Disable Windows clipboard history")
-                                                            };
-                                                        vec![
-                                                            (
-                                                                crate::i18n::tr("恢复 Windows Win+V", "Restore Windows Win+V"),
-                                                                win_v::Action::Disable,
-                                                            ),
-                                                            (
-                                                                history,
-                                                                win_v::Action::SystemHistory(
-                                                                    !state.system_history_disabled,
-                                                                ),
-                                                            ),
-                                                            (
-                                                                crate::i18n::tr("重启资源管理器", "Restart Explorer"),
-                                                                win_v::Action::Restart,
-                                                            ),
-                                                            (
-                                                                crate::i18n::tr("刷新 Win+V 状态", "Refresh Win+V status"),
-                                                                win_v::Action::Refresh,
-                                                            ),
-                                                        ]
-                                                    } else {
-                                                        vec![(
-                                                            crate::i18n::tr("使用 Win+V 打开 spark233", "Open spark233 with Win+V"),
-                                                            win_v::Action::Enable,
-                                                        )]
-                                                    };
-                                                    actions.into_iter().fold(
-                                                        menu,
-                                                        |menu, (label, action)| {
-                                                            let panel = panel.clone();
-                                                            menu.item(
-                                                                PopupMenuItem::new(label).on_click(
-                                                                    move |_, _, cx| {
-                                                                        let _ = panel.update(
-                                                                        cx,
-                                                                        |panel, cx| {
-                                                                            panel.configure_win_v(
-                                                                                action, cx,
-                                                                            )
-                                                                        },
-                                                                    );
-                                                                    },
-                                                                ),
-                                                            )
-                                                        },
-                                                    )
-                                                }),
-                                        )
-                                    },
-                                )
                                 .child(
-                                    Button::new("import-gallery")
-                                        .icon(IconName::Upload)
+                                    Button::new("cancel-merge")
+                                        .xsmall()
                                         .ghost()
-                                        .tooltip(crate::i18n::tr(
-                                            "将图片导入收藏集",
-                                            "Import images into a collection",
-                                        ))
-                                        .accessibility_label(crate::i18n::tr(
-                                            "将图片导入收藏集",
-                                            "Import images into a collection",
-                                        ))
-                                        .disabled(
-                                            for_launcher
-                                                || self.importing_gallery
-                                                || self.exporting,
-                                        )
-                                        .on_click(
-                                            cx.listener(|view, _, _, cx| view.choose_gallery(cx)),
-                                        ),
-                                )
-                                .child(
-                                    Button::new("merge-selection")
-                                        .icon(IconName::ListChecks)
-                                        .ghost()
-                                        .tooltip(if merging_selection.is_some() {
-                                            crate::i18n::tr("取消选择", "Cancel selection")
-                                        } else {
-                                            crate::i18n::tr("选择要合并的条目", "Select entries to merge")
-                                        })
-                                        .accessibility_label(if merging_selection.is_some() {
-                                            crate::i18n::tr("取消选择", "Cancel selection")
-                                        } else {
-                                            crate::i18n::tr("选择要合并的条目", "Select entries to merge")
-                                        })
-                                        .disabled(self.merging)
+                                        .label(crate::i18n::tr("取消", "Cancel"))
+                                        .disabled(is_merging)
                                         .on_click(cx.listener(|this, _, _, cx| {
                                             this.entries.update(cx, |list, cx| {
-                                                let entries = list.delegate_mut();
-                                                entries.cancel_paste();
-                                                entries.merge_selection = entries
-                                                    .merge_selection
-                                                    .is_none()
-                                                    .then(Vec::new);
+                                                list.delegate_mut().merge_selection = None;
                                                 cx.notify();
                                             });
                                         })),
                                 )
                                 .child(
-                                    Button::new("exclusions")
-                                        .icon(IconName::Shield)
-                                        .ghost()
-                                        .tooltip(crate::i18n::tr("排除程序", "Excluded programs"))
-                                        .accessibility_label(crate::i18n::tr(
-                                            "排除程序",
-                                            "Excluded programs",
-                                        ))
-                                        .on_click(cx.listener(|this, _, window, cx| {
-                                            this.cancel_paste(cx);
-                                            let exclusions = this.exclusions.join("\n");
-                                            this.exclusion_editor.update(cx, |editor, cx| {
-                                                editor.set_value(exclusions, window, cx);
-                                                editor.focus(window, cx);
-                                            });
-                                            this.editing_exclusions = true;
+                                    Button::new("merge-entries")
+                                        .xsmall()
+                                        .primary()
+                                        .label(crate::i18n::tr("合并", "Merge"))
+                                        .disabled(count < 2 || is_merging)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            match this
+                                                .commands
+                                                .try_send(Command::Merge(selection.clone()))
+                                            {
+                                                Ok(()) => this.merging = true,
+                                                Err(error) => {
+                                                    this.error = Some(error.to_string())
+                                                }
+                                            }
                                             cx.notify();
                                         })),
-                                )
-                                .child(
-                                    Button::new("pin")
-                                        .icon(IconName::Pin)
-                                        .ghost()
-                                        .accessibility_label(pin_label)
-                                        .tooltip(pin_label)
-                                        .disabled(entry.is_none())
-                                        .on_click(move |_, _, _| {
-                                            if let Some((id, pinned)) = entry {
-                                                let _ =
-                                                    commands.try_send(Command::Pin(id, !pinned));
-                                            }
-                                        }),
-                                )
-                                .child(
-                                    Button::new("favorite")
-                                        .icon(IconName::Bookmark)
-                                        .ghost()
-                                        .accessibility_label(favorite_label)
-                                        .tooltip(favorite_label)
-                                        .disabled(favorite.is_none())
-                                        .on_click(move |_, _, _| {
-                                            if let Some((id, favorite)) = favorite {
-                                                let _ = favorite_commands
-                                                    .try_send(Command::Favorite(id, !favorite));
-                                            }
-                                        }),
-                                )
-                                .child(
-                                    Button::new("clipboard-send-launcher")
-                                        .icon(IconName::Search)
-                                        .ghost()
-                                        .tooltip(if for_launcher {
-                                            crate::i18n::tr("填充启动器", "Fill launcher")
-                                        } else {
-                                            crate::i18n::tr("发送到启动器", "Send to Launcher")
-                                        })
-                                        .accessibility_label(if for_launcher {
-                                            crate::i18n::tr("填充启动器", "Fill launcher")
-                                        } else {
-                                            crate::i18n::tr("发送到启动器", "Send to Launcher")
-                                        })
-                                        .disabled(launcher_entry.is_none())
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            this.cancel_paste(cx);
-                                            if let Some(entry) = &launcher_entry {
-                                                app::use_launcher_clipboard_entry(
-                                                    entry.clone(),
-                                                    window,
-                                                    cx,
-                                                );
-                                            }
-                                        })),
-                                )
-                                .child(
-                                    Button::new("ocr-image")
-                                        .icon(IconName::FileText)
-                                        .ghost()
-                                        .tooltip(crate::i18n::tr(
-                                            "识别剪贴板图片文字",
-                                            "Recognize text in clipboard image",
-                                        ))
-                                        .accessibility_label(crate::i18n::tr(
-                                            "识别剪贴板图片文字",
-                                            "Recognize text in clipboard image",
-                                        ))
-                                        .disabled(image_for_ocr.is_none())
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            if let Some(path) = &image_for_ocr {
-                                                this.cancel_paste(cx);
-                                                app::recognize_clipboard_image(
-                                                    path.clone(),
-                                                    window,
-                                                    cx,
-                                                );
-                                            }
-                                        })),
-                                )
-                                .child(
-                                    Button::new("edit-text")
-                                        .icon(IconName::FilePen)
-                                        .ghost()
-                                        .tooltip(crate::i18n::tr("编辑文字", "Edit text"))
-                                        .accessibility_label(crate::i18n::tr(
-                                            "编辑文字",
-                                            "Edit text",
-                                        ))
-                                        .disabled(editable.is_none())
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            if let Some((id, original, draft)) = &editable {
-                                                this.cancel_paste(cx);
-                                                this.text_editor.update(cx, |editor, cx| {
-                                                    editor.set_value(
-                                                        draft.as_ref().unwrap_or(original).clone(),
-                                                        window,
-                                                        cx,
-                                                    );
-                                                    editor.focus(window, cx);
-                                                });
-                                                this.editing_text = Some((*id, original.clone()));
-                                                this.error = None;
-                                                cx.notify();
-                                            }
-                                        })),
-                                )
-                                .child(
-                                    Button::new("export-entry")
-                                        .icon(IconName::Download)
-                                        .ghost()
-                                        .tooltip(crate::i18n::tr("导出条目", "Export entry"))
-                                        .accessibility_label(crate::i18n::tr(
-                                            "导出条目",
-                                            "Export entry",
-                                        ))
-                                        .disabled(
-                                            exportable.is_none()
-                                                || self.exporting
-                                                || self.importing_gallery,
-                                        )
-                                        .on_click(cx.listener(move |this, _, _, cx| {
-                                            if let Some((id, name)) = exportable {
-                                                this.cancel_paste(cx);
-                                                let pick = cx
-                                                    .prompt_for_new_path(Path::new(""), Some(name));
-                                                this.exporting = true;
-                                                cx.spawn(async move |view, cx| {
-                                                    let selection = pick
-                                                        .await
-                                                        .map_err(|error| error.to_string())
-                                                        .and_then(|result| {
-                                                            result
-                                                                .map_err(|error| error.to_string())
-                                                        });
-                                                    let _ = view.update(cx, |view, cx| {
-                                                        match selection {
-                                                            Ok(Some(path)) => {
-                                                                if let Err(error) =
-                                                                    view.commands.try_send(
-                                                                        Command::Export(id, path),
-                                                                    )
-                                                                {
-                                                                    view.exporting = false;
-                                                                    view.error =
-                                                                        Some(error.to_string());
-                                                                }
-                                                            }
-                                                            Ok(None) => view.exporting = false,
-                                                            Err(error) => {
-                                                                view.exporting = false;
-                                                                view.error = Some(error);
-                                                            }
-                                                        }
-                                                        cx.notify();
-                                                    });
-                                                })
-                                                .detach();
-                                                cx.notify();
-                                            }
-                                        })),
-                                )
-                                .child(
-                                    Button::new("details")
-                                        .icon(IconName::Pencil)
-                                        .ghost()
-                                        .accessibility_label(crate::i18n::tr(
-                                            "编辑详情",
-                                            "Edit details",
-                                        ))
-                                        .tooltip(crate::i18n::tr("编辑详情", "Edit details"))
-                                        .disabled(metadata.is_none())
-                                        .on_click(cx.listener(move |this, _, window, cx| {
-                                            if let Some((id, details)) = &metadata {
-                                                this.open_details(*id, details, window, cx);
-                                            }
-                                        })),
-                                )
-                                .child(
-                                    Button::new("delete")
-                                        .icon(IconName::Trash)
-                                        .ghost()
-                                        .accessibility_label(delete_label)
-                                        .tooltip(delete_label)
-                                        .disabled(entry.is_none())
-                                        .on_click(move |_, _, _| {
-                                            if let Some((id, _)) = entry {
-                                                let _ = remove.try_send(Command::Remove(id));
-                                            }
-                                        }),
                                 ),
                         ),
                 )
@@ -2344,22 +2120,22 @@ impl Render for HistoryPanel {
                     .flex_1()
                     .min_h_0()
                     .border_t_1()
-                    .border_color(cx.theme().border)
-                    .px(px(12.))
-                    .pt(px(8.))
+                    .border_color(border)
+                    .px(px(10.))
+                    .pt(px(6.))
                     .child(List::new(&self.entries).scrollbar_visible(false)),
             )
             .child(
                 div()
-                    .h(px(38.))
+                    .h(px(36.))
                     .flex_shrink_0()
-                    .bg(cx.theme().group_box)
+                    .bg(group_box)
                     .flex()
                     .items_center()
                     .justify_between()
                     .border_t_1()
-                    .border_color(cx.theme().border)
-                    .px(px(16.))
+                    .border_color(border)
+                    .px(px(12.))
                     .child(
                         div()
                             .id("clipboard-key-hints")
@@ -2367,15 +2143,21 @@ impl Render for HistoryPanel {
                             .flex_wrap()
                             .gap_2()
                             .text_xs()
-                            .text_color(cx.theme().muted_foreground)
+                            .text_color(muted)
                             .when(for_launcher, |bar| {
-                                bar.role(Role::Group).aria_label(if entry.is_some() {
-                                    crate::i18n::tr("按 Enter 填入启动器，按 Esc 返回启动器。", "Enter to fill launcher. Escape to return to launcher.")
+                                bar.role(Role::Group).aria_label(if has_selected {
+                                    crate::i18n::tr(
+                                        "按 Enter 填入启动器，按 Esc 返回启动器。",
+                                        "Enter to fill launcher. Escape to return to launcher.",
+                                    )
                                 } else {
-                                    crate::i18n::tr("按 Esc 返回启动器。", "Escape to return to launcher.")
+                                    crate::i18n::tr(
+                                        "按 Esc 返回启动器。",
+                                        "Escape to return to launcher.",
+                                    )
                                 })
                             })
-                            .when(entry.is_some(), |bar| {
+                            .when(has_selected, |bar| {
                                 if for_launcher {
                                     bar.child(
                                         div()
@@ -2418,46 +2200,217 @@ impl Render for HistoryPanel {
                             ),
                     )
                     .child(
-                        Button::new("clipboard-actions")
-                            .icon(IconName::Ellipsis)
-                            .ghost()
-                            .small()
-                            .tooltip(crate::i18n::tr("剪贴板操作", "Clipboard actions"))
-                            .accessibility_label(crate::i18n::tr("剪贴板操作", "Clipboard actions"))
-                            .toggled(show_actions)
-                            .on_click(cx.listener(|view, _, _, cx| {
-                                view.actions_open = !view.actions_open;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new("close")
-                            .icon(IconName::X)
-                            .ghost()
-                            .small()
-                            .tooltip(crate::i18n::tr("关闭", "Close"))
-                            .accessibility_label(crate::i18n::tr("关闭", "Close"))
-                            .on_click(cx.listener(move |view, _, window, cx| {
-                                view.cancel_paste(cx);
-                                if probe {
-                                    app::close_probe(window, cx);
-                                } else {
-                                    app::dismiss(window, cx, true);
-                                }
-                            })),
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap_1()
+                            .flex_shrink_0()
+                            .child(
+                                Button::new("clipboard-actions")
+                                    .icon(IconName::Ellipsis)
+                                    .ghost()
+                                    .xsmall()
+                                    .tooltip(crate::i18n::tr("更多选项", "More options"))
+                                    .accessibility_label(crate::i18n::tr(
+                                        "更多选项",
+                                        "More options",
+                                    ))
+                                    .dropdown_menu(move |menu, _, _| {
+                                        let mut menu = menu
+                                            .item(
+                                                PopupMenuItem::new(if merging_active {
+                                                    crate::i18n::tr(
+                                                        "取消多选合并",
+                                                        "Cancel merge selection",
+                                                    )
+                                                } else {
+                                                    crate::i18n::tr(
+                                                        "多选合并条目",
+                                                        "Select entries to merge",
+                                                    )
+                                                })
+                                                .icon(Icon::new(IconName::ListChecks))
+                                                .disabled(is_merging)
+                                                .on_click({
+                                                    let panel = panel.clone();
+                                                    move |_, _, cx| {
+                                                        let _ = panel.update(cx, |this, cx| {
+                                                            this.entries.update(cx, |list, cx| {
+                                                                let entries = list.delegate_mut();
+                                                                entries.cancel_paste();
+                                                                entries.merge_selection = entries
+                                                                    .merge_selection
+                                                                    .is_none()
+                                                                    .then(Vec::new);
+                                                                cx.notify();
+                                                            });
+                                                        });
+                                                    }
+                                                }),
+                                            )
+                                            .item(
+                                                PopupMenuItem::new(crate::i18n::tr(
+                                                    "排除程序",
+                                                    "Excluded programs",
+                                                ))
+                                                .icon(Icon::new(IconName::Shield))
+                                                .on_click({
+                                                    let panel = panel.clone();
+                                                    move |_, window, cx| {
+                                                        let _ = panel.update(cx, |this, cx| {
+                                                            this.cancel_paste(cx);
+                                                            let exclusions =
+                                                                this.exclusions.join("\n");
+                                                            this.exclusion_editor.update(
+                                                                cx,
+                                                                |editor, cx| {
+                                                                    editor.set_value(
+                                                                        exclusions, window, cx,
+                                                                    );
+                                                                    editor.focus(window, cx);
+                                                                },
+                                                            );
+                                                            this.editing_exclusions = true;
+                                                            cx.notify();
+                                                        });
+                                                    }
+                                                }),
+                                            );
+                                        if show_win_v {
+                                            let win_v_status = if win_v_state.restoring {
+                                                crate::i18n::tr(
+                                                    "Win+V：正在恢复系统快捷键",
+                                                    "Win+V: restoring system shortcut",
+                                                )
+                                            } else if win_v_state.enabled {
+                                                if win_v_registered {
+                                                    crate::i18n::tr(
+                                                        "Win+V：已接管并生效",
+                                                        "Win+V: active",
+                                                    )
+                                                } else {
+                                                    crate::i18n::tr(
+                                                        "Win+V：需重启资源管理器生效",
+                                                        "Win+V: restart Explorer to apply",
+                                                    )
+                                                }
+                                            } else {
+                                                crate::i18n::tr(
+                                                    "Win+V：使用系统默认",
+                                                    "Win+V: system default",
+                                                )
+                                            };
+                                            menu = menu
+                                                .separator()
+                                                .item(PopupMenuItem::label(win_v_status));
+                                            let actions = if win_v_state.restoring {
+                                                vec![
+                                                    (
+                                                        crate::i18n::tr(
+                                                            "重启资源管理器以恢复 Win+V",
+                                                            "Restart Explorer to restore Win+V",
+                                                        ),
+                                                        win_v::Action::Restart,
+                                                    ),
+                                                    (
+                                                        crate::i18n::tr(
+                                                            "刷新 Win+V 状态",
+                                                            "Refresh Win+V status",
+                                                        ),
+                                                        win_v::Action::Refresh,
+                                                    ),
+                                                ]
+                                            } else if win_v_state.enabled {
+                                                let history =
+                                                    if win_v_state.system_history_disabled {
+                                                        crate::i18n::tr(
+                                                            "恢复 Windows 剪贴板历史",
+                                                            "Restore Windows clipboard history",
+                                                        )
+                                                    } else {
+                                                        crate::i18n::tr(
+                                                            "禁用 Windows 剪贴板历史",
+                                                            "Disable Windows clipboard history",
+                                                        )
+                                                    };
+                                                vec![
+                                                    (
+                                                        crate::i18n::tr(
+                                                            "恢复 Windows Win+V",
+                                                            "Restore Windows Win+V",
+                                                        ),
+                                                        win_v::Action::Disable,
+                                                    ),
+                                                    (
+                                                        history,
+                                                        win_v::Action::SystemHistory(
+                                                            !win_v_state.system_history_disabled,
+                                                        ),
+                                                    ),
+                                                    (
+                                                        crate::i18n::tr(
+                                                            "重启资源管理器",
+                                                            "Restart Explorer",
+                                                        ),
+                                                        win_v::Action::Restart,
+                                                    ),
+                                                    (
+                                                        crate::i18n::tr(
+                                                            "刷新 Win+V 状态",
+                                                            "Refresh Win+V status",
+                                                        ),
+                                                        win_v::Action::Refresh,
+                                                    ),
+                                                ]
+                                            } else {
+                                                vec![(
+                                                    crate::i18n::tr(
+                                                        "使用 Win+V 打开 spark233",
+                                                        "Open spark233 with Win+V",
+                                                    ),
+                                                    win_v::Action::Enable,
+                                                )]
+                                            };
+                                            for (label, action) in actions {
+                                                let panel = panel.clone();
+                                                menu = menu.item(
+                                                    PopupMenuItem::new(label)
+                                                        .icon(Icon::new(IconName::Keyboard))
+                                                        .disabled(changing_win_v)
+                                                        .on_click(move |_, _, cx| {
+                                                            let _ = panel.update(cx, |this, cx| {
+                                                                this.configure_win_v(action, cx);
+                                                            });
+                                                        }),
+                                                );
+                                            }
+                                        }
+                                        menu
+                                    }),
+                            )
+                            .child(
+                                Button::new("close")
+                                    .icon(IconName::X)
+                                    .ghost()
+                                    .xsmall()
+                                    .tooltip(crate::i18n::tr("关闭", "Close"))
+                                    .accessibility_label(crate::i18n::tr("关闭", "Close"))
+                                    .on_click(cx.listener(move |view, _, window, cx| {
+                                        view.cancel_paste(cx);
+                                        if probe {
+                                            app::close_probe(window, cx);
+                                        } else {
+                                            app::dismiss(window, cx, true);
+                                        }
+                                    })),
+                            ),
                     ),
             )
-            .when_some(
-                self.error
-                    .clone()
-                    .or_else(|| list.delegate().paste_error.clone()),
-                |panel, error| panel.child(div().text_sm().child(error)),
-            )
-            .when_some(self.gallery_status.clone(), |panel, status| {
-                panel.child(div().text_sm().child(status))
+            .when_some(self.error.clone().or(paste_error), |panel, error| {
+                panel.child(div().px_3().pb_1().text_xs().child(error))
             })
             .when_some(self.win_v_error.clone(), |panel, error| {
-                panel.child(div().text_sm().child(error))
+                panel.child(div().px_3().pb_1().text_xs().child(error))
             })
     }
 }

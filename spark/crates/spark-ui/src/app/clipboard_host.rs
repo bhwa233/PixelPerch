@@ -10,10 +10,10 @@ pub(super) fn start_clipboard(
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None,
-            size(px(372.), px(640.)),
+            size(px(384.), px(660.)),
             cx,
         ))),
-        window_min_size: Some(size(px(320.), px(420.))),
+        window_min_size: Some(size(px(340.), px(440.))),
         titlebar: None,
         kind: WindowKind::PopUp,
         is_resizable: true,
@@ -225,26 +225,6 @@ pub(super) fn start_clipboard(
                 }
                 continue;
             }
-            if let Command::ImportGallery(paths, group) = command {
-                let import_group = group.clone();
-                let result = cx
-                    .background_spawn(async move {
-                        let report = history.import_gallery(&paths, &import_group)?;
-                        history.entries().map(|entries| (report, entries))
-                    })
-                    .await;
-                if window
-                    .update(cx, |_, window, cx| {
-                        view.update(cx, |view, cx| {
-                            view.finish_gallery(result, group, window, cx)
-                        });
-                    })
-                    .is_err()
-                {
-                    break;
-                }
-                continue;
-            }
             let editing_details = matches!(&command, Command::SetDetails(..));
             let saving_copy = matches!(&command, Command::SaveCopy(..));
             let merging = matches!(&command, Command::Merge(..));
@@ -345,7 +325,6 @@ pub(super) fn start_clipboard(
                         Command::Paste { .. }
                         | Command::SetExclusions(_)
                         | Command::Export(..)
-                        | Command::ImportGallery(..)
                         | Command::QuitDraft(..) => {
                             unreachable!()
                         }

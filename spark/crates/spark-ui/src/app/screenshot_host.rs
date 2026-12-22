@@ -86,7 +86,7 @@ pub(super) fn ensure_screenshots_window(
                 .find(|display| display.id() == monitor.display)
         })
         .or_else(|| cx.primary_display());
-    let preferred = size(px(620.), px(430.));
+    let preferred = size(px(700.), px(480.));
     let bounds = display.as_ref().map_or_else(
         || Bounds::centered(None, preferred, cx),
         |display| {
@@ -103,7 +103,7 @@ pub(super) fn ensure_screenshots_window(
     let options = WindowOptions {
         display_id: display.map(|display| display.id()),
         window_bounds: Some(WindowBounds::Windowed(bounds)),
-        window_min_size: Some(size(px(480.), px(320.))),
+        window_min_size: Some(size(px(520.), px(360.))),
         titlebar: None,
         kind: WindowKind::Normal,
         is_resizable: true,

@@ -80,6 +80,8 @@ fn start(config: SessionConfig, cx: &mut App) -> anyhow::Result<()> {
     let handle = cx.global::<Engine>().window;
     handle.update(cx, |_, window, cx| {
         let hwnd = window_win32::hwnd_from_window(window).expect("Win32 overlay");
+        window_win32::prepare_fullscreen_overlay(hwnd, x, y, w as i32, h as i32);
+        window.bounds_changed(cx);
         window.replace_root(cx, |window, cx| {
             CaptureApp::new(
                 config,
@@ -89,11 +91,9 @@ fn start(config: SessionConfig, cx: &mut App) -> anyhow::Result<()> {
                 cx,
             )
         });
-        window_win32::configure_fullscreen_overlay(hwnd, x, y, w as i32, h as i32);
-        window.bounds_changed(cx);
         window.draw(cx).clear(cx);
         window.refresh();
-        window.activate_window();
+        window_win32::show_and_activate_overlay(hwnd);
     })?;
     eprintln!(
         "capture: desktop={}ms scene_ready={}ms",

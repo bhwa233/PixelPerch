@@ -2,17 +2,20 @@ use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::ffi::OsStr;
 use std::os::windows::ffi::OsStrExt;
 use windows::Win32::{
-    Foundation::HWND,
+    Foundation::{HWND, RECT},
     UI::{
         Input::KeyboardAndMouse::{
-            INPUT, INPUT_0, INPUT_MOUSE, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput,
+            INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
+            KEYEVENTF_KEYUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, SendInput, SetActiveWindow, SetFocus,
+            VK_MENU,
         },
         Shell::ShellExecuteW,
         WindowsAndMessaging::{
-            GWL_EXSTYLE, GWL_STYLE, GetWindowLongW, HWND_TOPMOST, SW_SHOW, SWP_FRAMECHANGED,
-            SWP_NOACTIVATE, SWP_SHOWWINDOW, SetCursorPos, SetForegroundWindow,
-            SetWindowDisplayAffinity, SetWindowLongW, SetWindowPos, WDA_EXCLUDEFROMCAPTURE,
-            WS_BORDER, WS_CAPTION, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
+            GWL_EXSTYLE, GWL_STYLE, GetWindowLongW, GetWindowRect, HWND_TOPMOST, IsIconic,
+            SW_RESTORE, SW_SHOW, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+            SWP_SHOWWINDOW, SetCursorPos, SetForegroundWindow, SetWindowDisplayAffinity,
+            SetWindowLongW, SetWindowPos, ShowWindow, WDA_EXCLUDEFROMCAPTURE, WS_BORDER,
+            WS_CAPTION, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP, WS_THICKFRAME,
         },
     },
 };
@@ -26,9 +29,9 @@ pub fn hwnd_from_window(window: &impl HasWindowHandle) -> Option<HWND> {
     }
 }
 
-/// Configures the given GPUI window as a borderless topmost virtual-desktop overlay
-/// and excludes it from Windows screen capture (`WDA_EXCLUDEFROMCAPTURE`).
-pub fn configure_fullscreen_overlay(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) {
+/// Applies borderless topmost virtual-desktop geometry and capture exclusion without
+/// showing or activating the window yet, so the caller can render the first frame first.
+pub fn prepare_fullscreen_overlay(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) {
     if hwnd.0.is_null() {
         return;
     }
@@ -45,17 +48,84 @@ pub fn configure_fullscreen_overlay(hwnd: HWND, x: i32, y: i32, width: i32, heig
         );
 
         let _ = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
+        let flags = SWP_FRAMECHANGED | SWP_NOACTIVATE;
+        let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, width, height, flags);
+
+        // Moving across mixed-DPI monitors can trigger WM_DPICHANGED inside SetWindowPos,
+        // causing GPUI's handler to resize the window to Windows' suggested rect. Re-apply
+        // the exact virtual-desktop bounds once if that happened.
+        let mut rect = RECT::default();
+        if GetWindowRect(hwnd, &mut rect).is_ok()
+            && (rect.left != x
+                || rect.top != y
+                || rect.right - rect.left != width
+                || rect.bottom - rect.top != height)
+        {
+            let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, width, height, flags);
+        }
+    }
+}
+
+/// Shows the overlay topmost and reliably brings it to the foreground without invoking
+/// GPUI's `Window::activate_window()` (which would apply a deferred `initial_placement`
+/// for windows created with `show: false` and shrink the first resident capture).
+pub fn show_and_activate_overlay(hwnd: HWND) {
+    if hwnd.0.is_null() {
+        return;
+    }
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
         let _ = SetWindowPos(
             hwnd,
             Some(HWND_TOPMOST),
-            x,
-            y,
-            width,
-            height,
-            SWP_FRAMECHANGED | SWP_SHOWWINDOW,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
         );
-        let _ = SetForegroundWindow(hwnd);
+        let _ = SetActiveWindow(hwnd);
+        let _ = SetFocus(Some(hwnd));
+        if !SetForegroundWindow(hwnd).as_bool() {
+            // Resident background processes can be blocked by Windows' foreground lock.
+            // Mirror GPUI's VK_MENU input workaround so Esc / keyboard shortcuts work immediately.
+            let inputs = [
+                INPUT {
+                    r#type: INPUT_KEYBOARD,
+                    Anonymous: INPUT_0 {
+                        ki: KEYBDINPUT {
+                            wVk: VK_MENU,
+                            dwFlags: KEYBD_EVENT_FLAGS(0),
+                            ..Default::default()
+                        },
+                    },
+                },
+                INPUT {
+                    r#type: INPUT_KEYBOARD,
+                    Anonymous: INPUT_0 {
+                        ki: KEYBDINPUT {
+                            wVk: VK_MENU,
+                            dwFlags: KEYEVENTF_KEYUP,
+                            ..Default::default()
+                        },
+                    },
+                },
+            ];
+            let _ = SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+            let _ = SetForegroundWindow(hwnd);
+            let _ = SetActiveWindow(hwnd);
+            let _ = SetFocus(Some(hwnd));
+        }
     }
+}
+
+/// Configures the given GPUI window as a borderless topmost virtual-desktop overlay,
+/// excludes it from Windows screen capture (`WDA_EXCLUDEFROMCAPTURE`), and activates it.
+pub fn configure_fullscreen_overlay(hwnd: HWND, x: i32, y: i32, width: i32, height: i32) {
+    prepare_fullscreen_overlay(hwnd, x, y, width, height);
+    show_and_activate_overlay(hwnd);
 }
 
 /// Repositions the overlay window to a compact floating bar (e.g. during scroll capture)

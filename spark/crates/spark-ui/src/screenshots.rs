@@ -32,6 +32,7 @@ pub struct Image {
     pub width: u32,
     pub height: u32,
     pub editable: bool,
+    pub pinned: bool,
 }
 
 pub struct Capture {
@@ -238,6 +239,7 @@ fn accept(
             width,
             height,
             editable: false,
+            pinned: false,
         },
         recognize: result["action"] == "ocr",
     }))
@@ -296,12 +298,13 @@ fn open(directory: &Path) -> crate::storage::Result<Connection> {
 pub fn history(directory: &Path) -> crate::storage::Result<Vec<Image>> {
     let db = open(directory)?;
     let mut query = db.prepare(
-        "SELECT s.id,s.width,s.height,p.revision FROM screenshots s
+        "SELECT s.id,s.width,s.height,p.revision,COALESCE(p.pinned, 0) FROM screenshots s
         LEFT JOIN pinned_images p ON p.id = s.id ORDER BY s.sequence DESC",
     )?;
     let rows = query.query_map([], |row| {
         let id: String = row.get(0)?;
         let revision: Option<String> = row.get(3)?;
+        let pinned: i64 = row.get(4)?;
         let path = match &revision {
             Some(revision) => pins::revision_path(directory, &id, revision).join("image.png"),
             None => directory.join("screenshots").join(format!("{id}.png")),
@@ -312,6 +315,7 @@ pub fn history(directory: &Path) -> crate::storage::Result<Vec<Image>> {
             width: row.get(1)?,
             height: row.get(2)?,
             editable: revision.is_some(),
+            pinned: pinned != 0,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)

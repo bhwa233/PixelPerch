@@ -160,6 +160,7 @@ impl Request {
                 width,
                 height,
                 editable: true,
+                pinned: true,
             },
             bounds,
         ))
@@ -245,6 +246,7 @@ pub fn pinned(directory: &Path) -> crate::storage::Result<Vec<(Image, Option<Pin
                 width: row.get(1)?,
                 height: row.get(2)?,
                 editable: true,
+                pinned: true,
             },
             bounds,
         ))

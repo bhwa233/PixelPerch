@@ -9,16 +9,21 @@ use std::sync::Mutex;
 use crate::storage::Result;
 
 // The existing Pane gallery enforces these import limits.
+#[allow(dead_code)]
 pub const GALLERY_BATCH_LIMIT: usize = 32;
+#[allow(dead_code)]
 const GALLERY_BYTE_LIMIT: u64 = 32 * 1024 * 1024;
+#[allow(dead_code)]
 const GALLERY_PIXEL_LIMIT: u64 = 16_000_000;
 
 pub enum RecordMode<'a> {
     History,
     SeparateText,
+    #[allow(dead_code)]
     Gallery(&'a str),
 }
 
+#[allow(dead_code)]
 #[derive(Default)]
 pub struct GalleryReport {
     pub added: usize,
@@ -251,6 +256,7 @@ impl History {
         Ok(Some(id))
     }
 
+    #[allow(dead_code)]
     pub fn import_gallery(&self, paths: &[PathBuf], group: &str) -> Result<GalleryReport> {
         if paths.len() > GALLERY_BATCH_LIMIT {
             return Err(io::Error::other(format!(
@@ -600,6 +606,7 @@ impl History {
     }
 }
 
+#[allow(dead_code)]
 fn gallery_png(path: &Path) -> Result<Vec<u8>> {
     use image::{ImageFormat, ImageReader};
     let file = std::fs::File::open(path)?;

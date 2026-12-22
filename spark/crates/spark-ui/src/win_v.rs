@@ -147,7 +147,7 @@ fn change(
         let waiting_for_shell = journal.previous_shell.is_some()
             && !shell.is_some_and(|shell| Some(shell) != journal.previous_shell);
         if !waiting_for_shell {
-            fs::remove_file(path)?;
+            storage::remove_file(path)?;
         }
         return Ok(State {
             restoring: waiting_for_shell,
