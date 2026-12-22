@@ -150,11 +150,17 @@ fn label(section: &str) -> &str {
     }
 }
 
+fn update_action(rows: &[Setting]) -> Option<&Setting> {
+    rows.iter()
+        .find(|r| matches!(r.id.as_str(), "pp.check" | "pp.pause" | "pp.install"))
+}
+
 fn groups(rows: impl Iterator<Item = Setting>, q: &str) -> Vec<(String, Vec<Setting>)> {
     let mut out: Vec<(String, Vec<Setting>)> = Vec::new();
     for row in rows {
         if !q.is_empty() {
             let alias = match row.section.as_str() {
+                _ if row.id == "pp.general.updates" => "立即检查 检查更新 Check now",
                 "Taskbar" => "dock 程序坞",
                 "Keyboard shortcuts" => "热键 hotkey",
                 "Cloud sync" => "云端 同步 配对 sync",
@@ -582,14 +588,44 @@ impl SettingsView {
                 .text_color(cx.theme().muted_foreground)
                 .child(text)
                 .into_any_element(),
-            Kind::Toggle => Switch::new(key)
-                .checked(row.value == json!(true))
-                .disabled(!row.enabled)
-                .accessibility_label(row.title.clone())
-                .on_click(cx.listener(move |v, checked: &bool, w, cx| {
-                    v.change_center(id.clone(), json!(checked), w, cx)
-                }))
-                .into_any_element(),
+            Kind::Toggle => {
+                let toggle = Switch::new(key)
+                    .checked(row.value == json!(true))
+                    .disabled(!row.enabled)
+                    .accessibility_label(row.title.clone())
+                    .on_click(cx.listener(move |v, checked: &bool, w, cx| {
+                        v.change_center(id.clone(), json!(checked), w, cx)
+                    }));
+                if row.id != "pp.general.updates" {
+                    return toggle.into_any_element();
+                }
+                // Use the host action even when Data & about is filtered out.
+                let Some(action) = update_action(&self.center.rows) else {
+                    return toggle.into_any_element();
+                };
+                let target = action.id.clone();
+                let label =
+                    if target == "pp.check" && action.enabled && action.value["cancel"] != true {
+                        tr("立即检查", "Check now").to_string()
+                    } else {
+                        action.title.clone()
+                    };
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_3()
+                    .child(
+                        Button::new("check-update-now")
+                            .small()
+                            .label(label)
+                            .disabled(!action.enabled || self.center.loading)
+                            .on_click(cx.listener(move |v, _, w, cx| {
+                                v.change_center(target.clone(), Value::Null, w, cx)
+                            })),
+                    )
+                    .child(toggle)
+                    .into_any_element()
+            }
             Kind::Choice if row.keywords.ends_with(" @slider") => self.slider(row, cx),
             Kind::Choice => {
                 let selected = row
@@ -917,6 +953,11 @@ impl SettingsView {
             }
             for row in items {
                 let ctrl = self.control(row, window, cx);
+                let update_status = (row.id == "pp.general.updates")
+                    .then(|| update_action(&self.center.rows))
+                    .flatten()
+                    .map(|action| action.description.clone())
+                    .filter(|text| !text.trim_end().ends_with('·') && !text.is_empty());
                 part = part.child(
                     div()
                         .flex()
@@ -960,6 +1001,9 @@ impl SettingsView {
                                         )
                                     },
                                 )
+                                .when_some(update_status, |d, status| {
+                                    d.child(div().text_xs().text_color(muted).child(status))
+                                })
                                 .when(!row.description.is_empty(), |d| {
                                     d.child(
                                         div()
@@ -1189,6 +1233,20 @@ mod tests {
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].1[0].id, "hotkey.screenshots");
         assert_eq!(groups(rows.into_iter(), "截屏")[0].1.len(), 1);
+    }
+
+    #[test]
+    fn manual_update_is_searchable_with_automatic_checks_off() {
+        let rows = vec![
+            fixture("pp.general.updates", "General", "自动检查更新", "false"),
+            fixture("pp.install", "Data & about", "安装并重启", ""),
+        ];
+        for query in ["更新", "立即检查", "check now"] {
+            let result = groups(rows.iter().cloned(), query);
+            assert_eq!(result.len(), 1);
+            assert_eq!(result[0].1[0].id, "pp.general.updates");
+            assert_eq!(super::update_action(&rows).unwrap().id, "pp.install");
+        }
     }
 
     #[test]
