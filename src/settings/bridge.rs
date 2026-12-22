@@ -42,7 +42,8 @@ pub fn respond(req: Request, hwnd: HWND) -> Response {
     match catalog(&req, hwnd) {
         Ok(rows) => Response {
             rows,
-            busy: apps::looking()
+            busy: crate::backup::state() == crate::backup::State::Choosing
+                || apps::looking()
                 || feeds::check() == feeds::Check::Checking
                 || update::status().busy(),
             ..Default::default()
@@ -318,6 +319,31 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                         feeds::add(&crate::shell_util::clip::read_text(hwnd).unwrap_or_default());
                     }
                     item.description = calendars::words(&feeds::check()).0;
+                }
+                Control::Backup => {
+                    use crate::backup::{self, State};
+                    match id {
+                        "pp.backup.export" => backup::export(),
+                        "pp.backup.choose" => backup::choose(),
+                        "pp.backup.cancel" => backup::forget(),
+                        "pp.backup.restore" if backup::restore() => update::ask_restart(),
+                        _ => {}
+                    }
+                    let state = backup::state();
+                    let actions = if state == State::Ready {
+                        [("pp.backup.restore", "Restore and restart"), ("pp.backup.cancel", "Cancel")]
+                    } else {
+                        [("pp.backup.export", "Export"), ("pp.backup.choose", "Restore")]
+                    };
+                    for (key, label) in actions {
+                        item.id = key.into();
+                        item.kind = Kind::Action;
+                        item.enabled = state != State::Choosing;
+                        item.title = format!("{} · {}", tr("Backup"), tr(label));
+                        item.description = super::window::backup_words(&state).unwrap_or_default().into();
+                        rows.push(item.clone());
+                    }
+                    continue;
                 }
                 Control::DataFolder => {
                     for (key, title, path) in [

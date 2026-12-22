@@ -42,10 +42,11 @@ use windows::core::{BOOL, HSTRING, Interface, PCWSTR, Result, w};
 
 use super::apps::{self, AppsHit};
 use super::calendars::{self, CalHit, PROVIDERS};
-use super::edit::{toml_array, toml_string};
+use super::edit::{SaveError, toml_array, toml_string};
 use crate::calendar::feeds::{self, Check};
-use super::model::{Control, Page, Row, cards, chosen_language, languages, pages, slider_toml, slider_value, toggle_panel};
+use super::model::{Control, Page, Row, cards, chosen_language, languages, needs, pages, slider_toml, slider_value, toggle_panel};
 use super::widgets::{self, INSET, Look, Pointer, R_CARD, R_CONTROL, WHITE, faint, lit};
+use crate::backup;
 use crate::config::{self, Config, Rgba, Theme};
 use crate::i18n::{tr, trf};
 use crate::layout::RectF;
@@ -65,6 +66,8 @@ const PAD: f32 = 32.0;
 /// Where the page's title and the line under it sit.
 const TITLE_Y: f32 = 26.0;
 const SUBTITLE_Y: f32 = 64.0;
+/// The colour of what went wrong.
+const TROUBLE: Rgba = Rgba(0xFF, 0x8A, 0x8A, 0xFF);
 /// Where the page's cards start to show (they scroll under the title).
 const TOP: f32 = 86.0;
 const SECTION_HEAD: f32 = 84.0;
@@ -133,8 +136,14 @@ pub(super) enum Hit {
     Unskip(String),
     OpenData,
     OpenConfig,
+    /// Save a backup, choose one, put the chosen one in place, or not.
+    Export,
+    ChooseBackup,
+    Restore,
+    ForgetBackup,
     Project,
     Support,
+    Channel,
     CheckUpdate,
     PauseUpdate,
     InstallUpdate,
@@ -149,6 +158,8 @@ const TIMER_APPS: usize = 2;
 const CHECK_MS: u32 = 250;
 /// Redraws a switch while it slides.
 const TIMER_SLIDE: usize = 3;
+/// Looks again while Windows' dialog for a backup is up.
+const TIMER_BACKUP: usize = 4;
 const SLIDE_FRAME_MS: u32 = 15;
 
 struct Win {
@@ -379,6 +390,10 @@ pub fn glass(hwnd: HWND) {
         for (attr, color) in [(DWMWA_CAPTION_COLOR, CAPTION), (DWMWA_TEXT_COLOR, CAPTION_TEXT)] {
             let _ = DwmSetWindowAttribute(hwnd, attr, (&color as *const u32).cast(), size_of::<u32>() as u32);
         }
+        if !crate::winver::is_11() {
+            // No Mica: the window paints its own background.
+            return;
+        }
         let kind = DWMSBT_MAINWINDOW;
         let _ = DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &kind as *const _ as *const std::ffi::c_void, size_of_val(&kind) as u32);
         let m = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
@@ -440,6 +455,13 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
 
 impl Win {
     fn new(hwnd: HWND, dev: RenderDevice, scale: f32) -> Result<Win> {
+        // What an earlier window was told is no news; a dialog still up is.
+        backup::forget();
+        if backup::state() == backup::State::Choosing {
+            unsafe {
+                SetTimer(Some(hwnd), TIMER_BACKUP, CHECK_MS, None);
+            }
+        }
         let c = &dev.compositor;
         let interop: ICompositorDesktopInterop = c.cast()?;
         let target = unsafe { interop.CreateDesktopWindowTarget(hwnd, false)? };
@@ -639,6 +661,14 @@ impl Win {
                 }
                 self.redraw();
             }
+            WM_TIMER if wparam.0 == TIMER_BACKUP => {
+                if backup::state() != backup::State::Choosing {
+                    unsafe {
+                        let _ = KillTimer(Some(self.hwnd), TIMER_BACKUP);
+                    }
+                }
+                self.redraw();
+            }
             _ => return None,
         }
         Some(LRESULT(0))
@@ -757,7 +787,11 @@ impl Win {
             }
             Hit::Toggle(t, k, on) => {
                 self.start_slide(t, k, on);
-                self.write(t, k, &on.to_string());
+                let value = on.to_string();
+                match needs(t, k, on) {
+                    Some(other) => self.write_all(t, &[(k, &value), (other, "true")]),
+                    None => self.write(t, k, &value),
+                }
             }
             Hit::Choice(t, k, v) => self.write(t, k, &toml_string(v)),
             Hit::Panel(name, on) => {
@@ -786,6 +820,19 @@ impl Win {
             }
             Hit::OpenData => shell_open(&config::data_dir().to_string_lossy()),
             Hit::OpenConfig => shell_open(&config::config_path().to_string_lossy()),
+            Hit::Export | Hit::ChooseBackup => {
+                if matches!(hit, Hit::Export) { backup::export() } else { backup::choose() }
+                unsafe {
+                    SetTimer(Some(self.hwnd), TIMER_BACKUP, CHECK_MS, None);
+                }
+            }
+            Hit::Restore => {
+                if backup::restore() {
+                    crate::update::ask_restart();
+                }
+            }
+            Hit::ForgetBackup => backup::forget(),
+            Hit::Channel => shell_open(crate::update::CHANNEL),
             Hit::Project => shell_open(crate::update::PAGE),
             Hit::Support => shell_open(crate::update::SPONSOR),
             Hit::PauseUpdate => crate::update::interrupt(false),
@@ -1063,7 +1110,7 @@ impl Win {
             }
             Err(e) => {
                 log::debug(&format!("settings: {e}"));
-                self.view.status = Some(tr("It couldn't be saved").into());
+                self.view.status = Some(why_unsaved(&e));
             }
         }
     }
@@ -1311,6 +1358,7 @@ impl View {
                 self.draw_chips(p, r, &self.cfg.clipboard.skip_apps, hint, Hit::Unskip, hits);
             }
             Control::DataFolder => draw_data(p, &self.ptr, r, hits),
+            Control::Backup => draw_backup(p, &self.ptr, r, &backup::state(), hits),
             Control::Updates => draw_updates(p, &self.ptr, r, &crate::update::status(), hits),
             Control::Language => self.draw_languages(p, r, hits),
             Control::Calendars => {
@@ -1553,6 +1601,13 @@ fn draw_brand(p: &mut Painter) {
 }
 
 /// The page's title, large as Windows' Settings has it, with its one line under it.
+fn why_unsaved(e: &SaveError) -> String {
+    match e {
+        SaveError::Disk(_) => trf("Not saved. PixelPerch can't write to its folder: {}", &[&config::data_dir().display()]),
+        SaveError::Refused(_) => tr("Not saved. There is a mistake in config.toml.").into(),
+    }
+}
+
 fn draw_head_at(p: &mut Painter, page: &Page, x: f32, y: f32, w: f32) {
     let title = TextStyle { size: 28.0, weight: 600, color: WHITE, ..TextStyle::default() };
     p.text(tr(page.title), RectF { x, y: y + 2.0, w, h: 38.0 }, &title);
@@ -1614,7 +1669,11 @@ fn row_height(r: &Row, w: f32, cfg: &Config) -> f32 {
         Control::Player => apps::player_height(cfg, w),
         Control::Muted | Control::Skipped => 100.0,
         Control::DataFolder => 150.0,
-        Control::Updates => 112.0,
+        Control::Backup => if backup_words(&backup::state()).is_some() { 134.0 } else { 108.0 },
+        Control::Updates => {
+            let rows = button_rows(&update_buttons(&crate::update::status()).map(|(label, _)| label), w - 2.0 * INSET).last().map_or(0, |last| *last);
+            112.0 + rows as f32 * BUTTON_ROW
+        }
         Control::Calendars => calendars::height(feeds::feeds().len()),
         Control::Language => language_height(w),
         _ if r.desc.is_empty() => ROW_H,
@@ -1659,6 +1718,28 @@ fn draw_buttons<const N: usize>(p: &mut Painter, ptr: &Pointer, mut x: f32, y: f
     }
 }
 
+pub(super) fn backup_words(s: &backup::State) -> Option<&'static str> {
+    use backup::State;
+    match s {
+        State::Idle | State::Choosing => None,
+        State::Saved => Some(tr("Saved. Anyone who has the file can read the notes in it.")),
+        State::Ready => Some(tr("This replaces your settings, notes, tasks and reminders.")),
+        State::Trouble(t) => Some(tr(t)),
+    }
+}
+
+fn draw_backup(p: &mut Painter, ptr: &Pointer, r: RectF, s: &backup::State, hits: &mut Vec<(RectF, Hit)>) {
+    let buttons = match s {
+        backup::State::Ready => [(tr("Restore and restart"), Hit::Restore), (tr("Cancel"), Hit::ForgetBackup)],
+        _ => [(tr("Export"), Hit::Export), (tr("Restore"), Hit::ChooseBackup)],
+    };
+    draw_buttons(p, ptr, r.x + INSET, r.y + 62.0, buttons, hits);
+    if let Some(words) = backup_words(s) {
+        let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
+        p.text(words, RectF { x: r.x + INSET, y: r.y + 104.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
+    }
+}
+
 /// Where things stand (if there is anything to say), and what the button is for.
 pub(super) fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
     let check = |words: &str| ((!words.is_empty()).then(|| words.to_string()), tr("Check for updates"), Hit::CheckUpdate);
@@ -1683,7 +1764,7 @@ pub(super) fn update_words(s: &Status) -> (Option<String>, &'static str, Hit) {
 }
 
 fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits: &mut Vec<(RectF, Hit)>) {
-    let (words, label, hit) = update_words(status);
+    let (words, ..) = update_words(status);
     let st = TextStyle { size: 12.0, color: faint(0xD8), ..TextStyle::default() };
     let version = trf("Version {}", &[&crate::update::VERSION]);
     let line = match words {
@@ -1691,9 +1772,45 @@ fn draw_updates(p: &mut Painter, ptr: &Pointer, r: RectF, status: &Status, hits:
         None => version,
     };
     p.text(&line, RectF { x: r.x + INSET, y: r.y + 40.0, w: r.w - 2.0 * INSET, h: 18.0 }, &st);
-    let start = hits.len();
-    draw_buttons(p, ptr, r.x + INSET, r.y + 68.0, [(label, hit), (tr("Project page"), Hit::Project), (tr("Support PixelPerch"), Hit::Support)], hits);
-    if matches!(status,Status::Verifying|Status::Looking) { hits.remove(start); }
+    let all = update_buttons(status);
+    let rows = button_rows(&all.each_ref().map(|(label, _)| *label), r.w - 2.0 * INSET);
+    let mut x = r.x + INSET;
+    for (i, (label, hit)) in all.into_iter().enumerate() {
+        if i > 0 && rows[i] != rows[i - 1] {
+            x = r.x + INSET;
+        }
+        let b = widgets::button(p, ptr, x, r.y + 68.0 + rows[i] as f32 * BUTTON_ROW, label);
+        if i != 0 || !matches!(status, Status::Verifying | Status::Looking) { hits.push((b, hit)); }
+        x += b.w + BUTTON_GAP;
+    }
+}
+
+const BUTTON_GAP: f32 = 10.0;
+/// From one line of buttons to the next.
+const BUTTON_ROW: f32 = 40.0;
+
+/// The buttons under the version.
+fn update_buttons(status: &Status) -> [(&'static str, Hit); 4] {
+    let (_, label, hit) = update_words(status);
+    [(label, hit), (tr("Project page"), Hit::Project), ("YouTube", Hit::Channel), (tr("Support PixelPerch"), Hit::Support)]
+}
+
+/// Which line each button goes on in a card `w` wide. The widths are
+/// estimates on the large side, so none reaches past the card.
+fn button_rows(labels: &[&str], w: f32) -> Vec<usize> {
+    let width = |s: &str| 40.0 + s.chars().map(|c| if c as u32 >= 0x2E80 { 13.5 } else { 7.5 }).sum::<f32>();
+    let (mut x, mut row) = (0.0, 0);
+    labels
+        .iter()
+        .map(|s| {
+            let b = width(s);
+            if x > 0.0 && x + b > w {
+                (x, row) = (0.0, row + 1);
+            }
+            x += b + BUTTON_GAP;
+            row
+        })
+        .collect()
 }
 
 /// What a theme card says: the built-in ones in the current language,
@@ -1886,6 +2003,15 @@ mod tests {
     }
 
     #[test]
+    fn a_change_that_was_not_saved_says_why() {
+        assert!(why_unsaved(&SaveError::Disk("denied".into())).contains("folder"));
+        assert!(why_unsaved(&SaveError::Refused("bad".into())).contains("config.toml"));
+        let mut v = view("General", Pointer::default());
+        v.status = Some("Not saved. PixelPerch can't write to its folder: C:\\Program Files\\PixelPerch\\data".into());
+        crate::ui::painter::shot::take("settings-unsaved", 900, 300, |p| v.draw(p, true, &mut Vec::new()));
+    }
+
+    #[test]
     fn a_flipped_switch_slides_from_its_old_side() {
         let mut v = view("General", Pointer::default());
         v.flip = Some(("general", "start_with_windows", true, Instant::now()));
@@ -1910,7 +2036,7 @@ mod tests {
     #[ignore]
     fn picture_settings_languages() {
         use crate::i18n::{Lang, set};
-        for (lang, name) in [(Lang::Ja, "ja"), (Lang::Hi, "hi"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::ZhCn, "zh"), (Lang::Ko, "ko"), (Lang::Es, "es")] {
+        for (lang, name) in [(Lang::Ja, "ja"), (Lang::Hi, "hi"), (Lang::De, "de"), (Lang::Ru, "ru"), (Lang::ZhCn, "zh"), (Lang::Ko, "ko"), (Lang::Es, "es"), (Lang::He, "he")] {
             set(lang);
             drawn(&format!("settings-taskbar-{name}"), &view("Taskbar", Pointer::default()));
         }
@@ -1921,6 +2047,13 @@ mod tests {
     #[ignore = "pictures to look at"]
     fn picture_settings_about() {
         drawn("settings-about", &view("Data & about", Pointer::default()));
+        backup::pretend_chosen(&std::env::temp_dir().join("no-such-folder"));
+        crate::i18n::set(crate::i18n::Lang::De);
+        let mut narrow = view("Data & about", Pointer::default());
+        narrow.size = (MIN_W, MIN_H - 32.0);
+        crate::ui::painter::shot::take("settings-backup-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut Vec::new()));
+        crate::i18n::set(crate::i18n::Lang::En);
+        backup::forget();
     }
 
     #[test]
@@ -1960,6 +2093,14 @@ mod tests {
         narrow.size = (MIN_W, MIN_H - 32.0);
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("settings-narrow", MIN_W as u32, (MIN_H - 32.0) as u32, |p| narrow.draw(p, true, &mut hits));
+    }
+
+    #[test]
+    fn buttons_that_dont_fit_go_on_the_next_line() {
+        let labels = ["Check for updates", "Project page", "YouTube", "Support PixelPerch"];
+        assert_eq!(button_rows(&labels, 900.0), [0, 0, 0, 0]);
+        assert_eq!(button_rows(&labels, 460.0), [0, 0, 0, 1]);
+        assert_eq!(button_rows(&labels, 10.0), [0, 1, 2, 3], "one a line at worst, never an empty line");
     }
 
     #[test]

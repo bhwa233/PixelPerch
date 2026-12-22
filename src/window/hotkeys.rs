@@ -3,10 +3,54 @@
 use std::fmt;
 
 use serde::{Deserialize, Deserializer};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, VK_F1, VK_INSERT, VK_OEM_3, VK_SNAPSHOT,
+    HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey, MOD_SHIFT, MOD_WIN, VK_F1, VK_INSERT, VK_OEM_3, VK_SNAPSHOT,
     VK_SPACE,
 };
+
+/// What a key does; its number with Windows.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Job {
+    Search = 1,
+    Screenshot = 2,
+    ToggleIsland = 3,
+}
+
+pub const JOBS: [Job; 3] = [Job::Search, Job::Screenshot, Job::ToggleIsland];
+
+impl Job {
+    pub fn from_id(id: usize) -> Option<Job> {
+        JOBS.into_iter().find(|j| *j as usize == id)
+    }
+}
+
+/// The keys registered now, one per job.
+#[derive(Default)]
+pub struct Hotkeys([Hotkey; JOBS.len()]);
+
+impl Hotkeys {
+    /// Registers `key` for `job` in place of its old one; false when
+    /// another program has it.
+    pub fn set(&mut self, hwnd: HWND, job: Job, key: Hotkey) -> bool {
+        let slot = &mut self.0[job as usize - 1];
+        if *slot == key {
+            return true;
+        }
+        unsafe {
+            if slot.0.is_some() {
+                let _ = UnregisterHotKey(Some(hwnd), job as i32);
+            }
+            let ours = match key.0 {
+                Some((mods, vk)) => RegisterHotKey(Some(hwnd), job as i32, HOT_KEY_MODIFIERS(mods) | MOD_NOREPEAT, u32::from(vk)).is_ok(),
+                None => true,
+            };
+            // Refused: the next call tries again.
+            *slot = if ours { key } else { Hotkey::default() };
+            ours
+        }
+    }
+}
 
 /// A key with at least one of Ctrl, Alt, Shift and Win; or none at all.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]

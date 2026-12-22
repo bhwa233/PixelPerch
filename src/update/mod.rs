@@ -23,6 +23,7 @@ use crate::window::tray::TrayCommand;
 use offer::{Found, Offer};
 
 pub const VERSION: &str = env!("PIXELPERCH_VERSION");
+pub const CHANNEL: &str = "https://www.youtube.com/@Rover_Op";
 pub const PAGE: &str = "https://github.com/bhwa233/PixelPerch";
 pub const SPONSOR: &str = "https://github.com/bhwa233/PixelPerch";
 /// Where the GitHub Releases feed is read from. Set while building to test
@@ -137,10 +138,18 @@ pub fn interrupt(cancel: bool) {
 }
 
 /// From the Settings window: the app is to do it.
+pub fn ask_restart() {
+    ask(TrayCommand::Restart);
+}
+
 pub fn ask_install() {
+    ask(TrayCommand::Update);
+}
+
+fn ask(what: TrayCommand) {
     TO_APP.with_borrow(|t| {
         if let Some(tx) = t {
-            tx.send(AppEvent::Run(TrayCommand::Update));
+            tx.send(AppEvent::Run(what));
         }
     });
 }

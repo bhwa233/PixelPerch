@@ -1,12 +1,13 @@
 //! The overlay window: class registration, styles and the window procedure.
 //!
 //! The window is a borderless, topmost tool window that never activates on
-//! click. Its rectangle always matches the island (see `App::place`), so
-//! clicks anywhere else go straight to the windows underneath.
+//! click. Its frame has room for every size. A window region keeps clicks
+//! beside the closed island going to the windows underneath.
 
 use std::cell::Cell;
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CS_HREDRAW, CS_VREDRAW, CreateWindowExW, DefWindowProcW, GWLP_USERDATA, GetWindowLongPtrW, IDC_ARROW, LoadCursorW,
@@ -17,7 +18,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{PCWSTR, Result, w};
 
 use crate::app::App;
-use crate::events::{WM_APP_EVENT, WM_APP_QUIT};
+use crate::events::{WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_QUIT};
 
 pub const CLASS_NAME: PCWSTR = w!("PixelPerchOverlay");
 
@@ -27,6 +28,8 @@ thread_local! {
     static BUSY: Cell<bool> = const { Cell::new(false) };
     /// Events arrived while busy; drain them once the outer call returns.
     static PENDING_DRAIN: Cell<bool> = const { Cell::new(false) };
+    /// Each spring must finish even if a menu is open when it settles.
+    static PENDING_ANIMATIONS: Cell<usize> = const { Cell::new(0) };
     /// Asked to quit while busy: destroying the window frees the `App`.
     static PENDING_QUIT: Cell<bool> = const { Cell::new(false) };
 }
@@ -117,6 +120,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
 
         if !app.is_null() {
             if BUSY.get() {
+                if msg == WM_APP_ANIM_DONE {
+                    PENDING_ANIMATIONS.set(PENDING_ANIMATIONS.get() + 1);
+                    return LRESULT(0);
+                }
                 if msg == WM_APP_EVENT {
                     PENDING_DRAIN.set(true);
                     return LRESULT(0);
@@ -124,8 +131,13 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             } else {
                 BUSY.set(true);
                 let handled = (*app).handle_message(msg, wparam, lparam);
-                while PENDING_DRAIN.replace(false) {
-                    (*app).handle_message(WM_APP_EVENT, WPARAM(0), LPARAM(0));
+                while PENDING_DRAIN.get() || PENDING_ANIMATIONS.get() != 0 {
+                    if PENDING_DRAIN.replace(false) {
+                        (*app).handle_message(WM_APP_EVENT, WPARAM(0), LPARAM(0));
+                    }
+                    for _ in 0..PENDING_ANIMATIONS.replace(0) {
+                        (*app).handle_message(WM_APP_ANIM_DONE, WPARAM(0), LPARAM(0));
+                    }
                 }
                 BUSY.set(false);
                 if PENDING_QUIT.replace(false) {
@@ -145,8 +157,24 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
 }
 
-/// Lets mouse input pass through the window to whatever is underneath
-/// (closed island) or catches it again (open island).
+/// Limits the window to `rect` in window pixels, or restores the whole frame.
+pub fn set_region(hwnd: HWND, rect: Option<crate::layout::RectI>) {
+    unsafe {
+        let region = rect.map(|r| CreateRectRgn(r.left, r.top, r.right, r.bottom));
+        if region.is_some_and(|r| r.is_invalid()) || SetWindowRgn(hwnd, region, true) == 0 {
+            // Windows takes ownership only on success. Never catch clicks on the whole frame by mistake.
+            if let Some(r) = region {
+                if !r.is_invalid() {
+                    let _ = DeleteObject(r.into());
+                }
+                set_click_through(hwnd, true);
+            }
+            crate::log::debug("island region failed");
+        }
+    }
+}
+
+/// Lets mouse input pass through to whatever is underneath, or catches it again.
 pub fn set_click_through(hwnd: HWND, on: bool) {
     unsafe {
         let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);

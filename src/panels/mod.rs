@@ -190,8 +190,12 @@ pub trait Panel {
     fn smooth_wheel(&self) -> bool {
         false
     }
-    /// The scrollbar was dragged: the offset it asks for.
+    /// The scrollbar was dragged, or the glide moved: the offset it asks for.
     fn set_scroll(&mut self, _offset: f32) {}
+    /// What a click asks of the glide (a month button takes it on), once.
+    fn glide_request(&mut self) -> Option<crate::ui::glide::Request> {
+        None
+    }
     /// Mouse wheel over the open panel (120 per notch, positive = away).
     fn on_wheel(&mut self, _delta: i32) -> bool {
         false
@@ -220,6 +224,10 @@ pub struct Live {
     /// The song and who sings it, for the wider closed island.
     pub title: String,
     pub artist: String,
+    /// Current synced lyric line for the closed island, when enabled.
+    pub lyric: Option<String>,
+    /// Delay until the next lyric timestamp (ms), for a one-shot redraw.
+    pub next_lyric_ms: Option<u32>,
 }
 
 #[cfg(test)]

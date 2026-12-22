@@ -19,7 +19,9 @@ All apps
 All day
 All shortcuts, their scope and bindings
 Allow it in Windows Settings › Privacy & security › Notifications
+Alt+`
 Always
+Always show clock in fullscreen
 Animation speed
 Anime
 App
@@ -31,6 +33,7 @@ Assistants
 Auto
 Auto-hide
 Automatic
+Backup
 Battery opens
 Behaviour
 Black
@@ -50,6 +53,7 @@ Can't be read
 Cancel
 Caps Lock
 Cast
+Centred
 Change
 Changes apply immediately
 Changing…
@@ -63,12 +67,14 @@ Clear all?
 Clear search
 Clear sky
 Clear?
+Click
 Click one to show or hide it in the AI tab
 Click to add
 Clipboard
 Clipboard history, screenshots and wallpapers
 Clock
 Clock on the dock
+Clock size
 Clock while music plays
 Close
 Close after leaving
@@ -98,10 +104,13 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed
 Couldn't save the picture
 Couldn't save the picture: {}
 Counts an app's new notifications on its icon
+Ctrl+Shift+Space
 DISK
 Daily
 Data & about
 Data folder
+Date on the island's clock
+Day and month
 Delete settings and history too
 Desktop PCs only
 Disconnect
@@ -126,6 +135,7 @@ Energy saver
 Events from the calendars you use
 Every screen
 Explorer and desktop · Space toggles preview; Esc closes it
+Export
 Extend
 Fetched from LRCLIB using only the song title and artist
 File shelf
@@ -150,6 +160,7 @@ Found 1 event in {} ✓
 Found {} events in {} ✓
 Frequent
 From the section you switch "Daily" on for in the Wallpapers tab
+From the top
 Full over maximised windows
 Full width
 GPU
@@ -173,6 +184,7 @@ Hide in fullscreen
 Hide the dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.
 Hold it down and drag
+Hover
 How fast the dock moves
 How large the app icons are
 How long the pointer rests before it opens
@@ -180,9 +192,11 @@ How long volume, caps lock… popups stay
 How quickly the island opens and closes
 How thick the dock is
 How thick the line is over maximised windows
+IME mode
 Icon size
 Icon zoom
 Icons grow under the pointer
+Icons on a side dock
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes
 In {} days
 Install
@@ -195,7 +209,6 @@ Into another format
 Island
 Island in the music's colour
 It couldn't be put in that folder: {}
-It couldn't be saved
 It couldn't be started: {}
 It is in the AI tab already.
 It is in {}
@@ -207,6 +220,7 @@ Its settings are kept for the next time.
 Keep on the shelf
 Keep pill
 Keep room for the island
+Keeps the clock pill visible even when a fullscreen app is open
 Keyboard language
 Keyboard shortcuts
 Language
@@ -230,6 +244,7 @@ Looking…
 Looking… Windows may ask for your location first
 Lower shows more of what is behind the island and the dock
 Lyrics and colours while something plays
+Lyrics on closed island
 Magnifier
 Main screen
 Make it…
@@ -260,6 +275,7 @@ Music
 Muted
 Muted apps
 NET
+NPU
 Narrator
 Nature
 Nearby sharing
@@ -298,6 +314,8 @@ Not converted
 Not converted: {}
 Not converted: {} and {} more
 Not read yet
+Not saved. PixelPerch can't write to its folder: {}
+Not saved. There is a mistake in config.toml.
 Not set up
 Not supported on this Windows build
 Not there now
@@ -331,6 +349,7 @@ On the island, 10 minutes before each one starts
 On the left, under “Settings for my calendars”, pick a calendar.
 One moment
 Only icons on the buttons
+Only open apps
 Only read: PixelPerch never changes your calendar.
 Only that screen's
 Opacity
@@ -344,11 +363,15 @@ Open config file
 Open corners
 Open data folder
 Open height
+Open island
+Open island key
 Open network
 Open width
 Open {}
 Opens Windows' search
+Opens or closes the island from any app
 Or copy a website's link or a program's path, then press Paste link.
+Other screen
 Over maximised windows
 PC screen only
 Paired
@@ -368,10 +391,12 @@ PixelPerch is running
 PixelPerch is still in use: {}
 PixelPerch is still running and couldn't be closed: {}
 PixelPerch isn't in that folder any more
-PixelPerch needs Windows 11.
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.
 PixelPerch's controls on the island, or Windows' quick settings
 PixelPerch's own dock
+Player doesn't report progress
 Player to follow
+Point at the closed island, or click it
 Pop up when Windows' banners are off
 Popup time
 Popups
@@ -398,6 +423,8 @@ Removing. Windows may ask for your permission…
 Request timed out
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
 Restart
+Restore
+Restore and restart
 Restore default
 Resume
 Retry
@@ -407,6 +434,7 @@ Rose
 Same as Windows
 Save
 Saved as {}
+Saved. Anyone who has the file can read the notes in it.
 Say Yes when Windows asks
 Screen
 Screen time
@@ -427,6 +455,7 @@ Settings
 Settings and clipboard history live here
 Settings error
 Settings · focus search; Esc clears the filter
+Settings, notes, tasks and reminders in one file
 Shape
 Show Windows taskbar
 Show Windows' taskbar
@@ -435,8 +464,10 @@ Show hidden icons
 Show it
 Show notch
 Show notifications
+Show the current line on the closed island while playing
 Show tray icon
 Showers
+Shown beside the time; Windows means your short date
 Shown when you have more than one; a click switches
 Shows when it's muted or in use; a click opens its settings
 Shrink to a thin line so it never covers tabs
@@ -453,6 +484,7 @@ Space
 Space between an island dock and the screen edge
 Speakers
 Start
+Start at the top and add below, or centred along the side
 Start button
 Start on the dock
 Start with Windows
@@ -488,6 +520,8 @@ That picture couldn't be written
 That time is over
 The AI tab is full: hide one to add another.
 The Windows logo in your accent colour, or in Windows' blue
+The backup couldn't be restored. Nothing was changed.
+The backup couldn't be saved.
 The clipboard has no link or program path.
 The closed island stays a thin line; hover it to see the music
 The dock sits in the middle of this edge
@@ -517,8 +551,10 @@ This file can't be read: {}
 This file couldn't be converted
 This file isn't whole ({} names)
 This is PixelPerch {}
+This is no PixelPerch backup, or it is damaged.
 This is the newest
 This needs Microsoft Office or LibreOffice
+This replaces your settings, notes, tasks and reminders.
 Thunderstorm
 Time's up
 Timer
@@ -572,6 +608,7 @@ Wallpaper
 Wallpapers
 Weather
 Website
+Weekday
 What drops down from the island
 What the closed island shows
 Whatever you start shows up here
@@ -580,8 +617,10 @@ When nothing is playing
 When several apps have music, the island shows this one
 Where PixelPerch goes
 Where things are kept, and the version
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English
 Which assistants the AI tab shows
 Which monitor shows the island
+Which one?
 Which tabs the open island has
 While something plays
 Wi-Fi

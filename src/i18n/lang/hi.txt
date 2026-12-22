@@ -13,41 +13,45 @@
 A note before events	इवेंट से पहले रिमाइंडर
 A thin strip at the end of the dock	डॉक के अंत में एक पतली पट्टी
 AI	AI
+AI apps on this PC, a website, or any program	इस पीसी पर AI ऐप, कोई वेबसाइट या कोई भी प्रोग्राम
 Accent colour	एक्सेंट रंग
 Accessibility	पहुँच-योग्यता
+Add a reminder, e.g. Meeting 15:30	रिमाइंडर जोड़ें, जैसे मीटिंग 15:30
+Add a task or reminder	कार्य या रिमाइंडर जोड़ें
+Add a task, e.g. Pay rent friday	कार्य जोड़ें, जैसे किराया भरना 18:00
 Add a time, like 6pm or tomorrow	समय जोड़ें, जैसे 6pm या tomorrow
+Add your own	अपने जोड़ें
 Airplane mode	हवाई जहाज़ मोड
 All apps	सभी ऐप्स
 All day	पूरे दिन
+All shortcuts, their scope and bindings	सभी शॉर्टकट, उनका दायरा और कुंजियाँ
 Allow it in Windows Settings › Privacy & security › Notifications	इसे Windows सेटिंग्स › गोपनीयता और सुरक्षा › सूचनाएँ में अनुमति दें
+Alt+`	Alt+`
 Always	हमेशा
+Always show clock in fullscreen	फ़ुलस्क्रीन में घड़ी हमेशा दिखाएँ
 Animation speed	एनिमेशन गति
 Anime	एनीमे
 App	ऐप
 Appearance	रूप
 Apps listed in the Task Manager tab	कार्य प्रबंधक टैब में दिखने वाले ऐप्स
 Apps on each screen	हर स्क्रीन पर ऐप्स
+Apps show up here once they play something.	कुछ चलाते ही ऐप यहाँ दिखते हैं।
+Assistants	असिस्टेंट
 Auto	स्वतः
 Auto-hide	स्वतः छिपाएँ
+Automatic	अपने-आप
+Backup	बैकअप
 Battery opens	बैटरी क्लिक पर खुले
 Behaviour	व्यवहार
 Black	काला
 Bluetooth	Bluetooth
 Bluetooth devices	Bluetooth डिवाइस
+Bluetooth devices disconnecting	ब्लूटूथ डिवाइस डिस्कनेक्ट होने पर
 Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
-Built-in screen	बिल्ट-इन स्क्रीन
-Download interrupted	डाउनलोड बाधित
-Downloading	डाउनलोड हो रहा है
-Local file error	स्थानीय फ़ाइल त्रुटि
-Pause	रोकें
-Request timed out	समय समाप्त
-Resume	जारी रखें
-Retry	फिर कोशिश करें
-Retrying…	फिर से कोशिश…
-Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
+Built-in screen	बिल्ट-इन स्क्रीन
 Busy	व्यस्त
 CPU	CPU
 Calendar	कैलेंडर
@@ -56,7 +60,9 @@ Can't be read	पढ़ा नहीं जा सकता
 Cancel	रद्द करें
 Caps Lock	Caps Lock
 Cast	कास्ट करें
+Centred	केंद्रित
 Change	बदलें
+Changes apply immediately	बदलाव तुरंत लागू होते हैं
 Changing…	बदला जा रहा है…
 Check for updates	अपडेट की जाँच करें
 Checking the link…	लिंक जाँचा जा रहा है…
@@ -65,11 +71,18 @@ City	शहर
 Clear	साफ़ करें
 Clear all	सभी साफ़ करें
 Clear all?	सभी साफ़ करें?
+Clear search	खोज साफ़ करें
+Clear sky	साफ़ आसमान
 Clear?	साफ़ करें?
+Click	क्लिक करें
+Click one to show or hide it in the AI tab	AI टैब में किसी असिस्टेंट को दिखाने या छिपाने के लिए उस पर क्लिक करें
+Click to add	जोड़ने के लिए क्लिक करें
 Clipboard	क्लिपबोर्ड
 Clipboard history, screenshots and wallpapers	क्लिपबोर्ड इतिहास, स्क्रीनशॉट और वॉलपेपर
 Clock	घड़ी
 Clock on the dock	डॉक पर घड़ी
+Clock size	घड़ी का आकार
+Clock while music plays	संगीत चलते समय घड़ी
 Close	बंद करें
 Close after leaving	हटने के बाद बंद करें
 Close all windows	सभी विंडो बंद करें
@@ -78,9 +91,12 @@ Closed corners	बंद होने पर कोने
 Closed height	बंद होने पर ऊँचाई
 Closed width	बंद होने पर चौड़ाई
 Closing…	बंद हो रहा है…
+Cloud sync	क्लाउड सिंक
 Cloudy	बादल
 Color filters	रंग फ़िल्टर
 Colours of the island	आइलैंड के रंग
+Companion features	अतिरिक्त सुविधाएँ
+Companion settings unavailable. Start or update the companion, then refresh.	अतिरिक्त सेटिंग उपलब्ध नहीं हैं। घटक शुरू या अपडेट करके फिर ताज़ा करें।
 Connect	कनेक्ट करें
 Connected	कनेक्ट है
 Connected, secured	कनेक्ट है, सुरक्षित
@@ -95,12 +111,21 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	आपके 
 Couldn't save the picture	चित्र सहेजा नहीं जा सका
 Couldn't save the picture: {}	चित्र सहेजा नहीं जा सका: {}
 Counts an app's new notifications on its icon	ऐप के आइकन पर उसकी नई सूचनाओं की गिनती दिखाता है
+Ctrl+Shift+Space	Ctrl+Shift+Space
 DISK	डिस्क
 Daily	रोज़ाना
 Data & about	डेटा और परिचय
 Data folder	डेटा फ़ोल्डर
+Date on the island's clock	आइलैंड की घड़ी पर तारीख
+Day and month	दिन और महीना
 Delete settings and history too	सेटिंग्स और इतिहास भी हटाएँ
+Desktop PCs only	सिर्फ़ डेस्कटॉप PC
 Disconnect	डिस्कनेक्ट करें
+Disconnected	डिस्कनेक्ट हुआ
+Dock apps	डॉक ऐप
+Down and up beside the icon, every second	आइकन के पास डाउनलोड और अपलोड, हर सेकंड
+Download interrupted	डाउनलोड बाधित
+Downloading	डाउनलोड हो रहा है
 Drag all	सभी खींचें
 Drive {}	ड्राइव {}
 Drives	ड्राइव
@@ -109,15 +134,24 @@ Drop files here	फ़ाइलें यहाँ छोड़ें
 Drop pictures, videos or documents here	चित्र, वीडियो या दस्तावेज़ यहाँ छोड़ें
 Duplicate	डुप्लिकेट
 Dynamic Island and dock	डायनामिक आइलैंड और डॉक
+Edit	संपादित करें
 Empty pill	खाली कैप्सूल
 End	समाप्त करें
+End task	कार्य समाप्त करें
 Energy saver	ऊर्जा बचतकर्ता
 Events from the calendars you use	आपके कैलेंडर के इवेंट
 Every screen	हर स्क्रीन
+Explorer and desktop · Space toggles preview; Esc closes it	एक्सप्लोरर और डेस्कटॉप · Space से पूर्वावलोकन बदलें, Esc से बंद करें
+Export	निर्यात करें
 Extend	विस्तारित करें
 Fetched from LRCLIB using only the song title and artist	केवल गाने के शीर्षक और कलाकार से LRCLIB से लाए गए
 File shelf	फ़ाइल शेल्फ़
+Find an app	ऐप ढूँढें
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	“Calendar Subscription URL” (या किसी प्रोजेक्ट का “Project calendar feed”) ढूँढें।
+Finish editing the weather location	मौसम का स्थान संपादित करना पूरा करें
+Fit	फ़िट
+Fitted to its apps, or along the whole edge like Windows' taskbar	ऐप्स जितना, या Windows टास्कबार की तरह पूरे किनारे पर
+Fixed shortcut	निश्चित शॉर्टकट
 Floating	तैरता हुआ
 Floating shape only	केवल तैरते आकार के लिए
 Fog	कोहरा
@@ -131,7 +165,11 @@ Force end	ज़बरदस्ती बंद करें
 Forest	वन
 Found 1 event in {} ✓	{} में 1 इवेंट मिला ✓
 Found {} events in {} ✓	{1} में {0} इवेंट मिले ✓
+Frequent	बार-बार
 From the section you switch "Daily" on for in the Wallpapers tab	वॉलपेपर टैब में जिस अनुभाग के लिए आप "रोज़ाना" चालू करते हैं, उससे
+From the top	ऊपर से
+Full over maximised windows	बड़ी विंडो पर पूरी चौड़ाई
+Full width	पूरी चौड़ाई
 GPU	GPU
 Games and videos get the whole screen	गेम और वीडियो को पूरी स्क्रीन मिलती है
 Gap from edge	किनारे से दूरी
@@ -141,16 +179,19 @@ Get LibreOffice	LibreOffice पाएँ
 Getting today's pictures…	आज के चित्र लाए जा रहे हैं…
 Ghibli	Ghibli
 Glass	ग्लास
+Global · when the dock is enabled; Shift opens a new window	वैश्विक · डॉक चालू होने पर; Shift से नई विंडो खुलती है
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook या Todoist, उनके गुप्त लिंक से
 Graphite	ग्रेफ़ाइट
 Hang from the edge like the notch, or float above it	नॉच की तरह किनारे से लटकाएँ या उसके ऊपर तैराएँ
 Hanging	लटका हुआ
 Hanging joins the top edge like a laptop notch	लटका हुआ आकार लैपटॉप नॉच की तरह ऊपरी किनारे से जुड़ता है
 Heavy rain	भारी बारिश
+Hidden	छिपा हुआ
 Hide in fullscreen	फ़ुल स्क्रीन में छिपाएँ
 Hide the dock	डॉक छिपाएँ
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	चालू होने पर Windows का टास्कबार छिपाता है। Windows टास्कबार दिखाएँ के लिए डॉक पर राइट-क्लिक करें।
 Hold it down and drag	दबाए रखें और खींचें
+Hover	होवर
 How fast the dock moves	डॉक कितनी तेज़ी से चलता है
 How large the app icons are	ऐप आइकन कितने बड़े हों
 How long the pointer rests before it opens	खुलने से पहले पॉइंटर कितनी देर रुके
@@ -158,9 +199,11 @@ How long volume, caps lock… popups stay	वॉल्यूम, Caps Lock… �
 How quickly the island opens and closes	आइलैंड कितनी जल्दी खुलता और बंद होता है
 How thick the dock is	डॉक कितना मोटा हो
 How thick the line is over maximised windows	अधिकतम विंडो पर लाइन कितनी मोटी हो
+IME mode	IME मोड
 Icon size	आइकन का आकार
 Icon zoom	आइकन ज़ूम
 Icons grow under the pointer	पॉइंटर के नीचे आइकन बड़े होते हैं
+Icons on a side dock	किनारे के डॉक पर आइकन
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	Explorer और डेस्कटॉप में; तीर कुंजियों से आगे बढ़ें, Space या Esc से बंद करें
 In {} days	{} दिन में
 Install	इंस्टॉल करें
@@ -173,35 +216,47 @@ Into another format	दूसरे फ़ॉर्मेट में
 Island	आइलैंड
 Island in the music's colour	संगीत के रंग में आइलैंड
 It couldn't be put in that folder: {}	उस फ़ोल्डर में नहीं रखा जा सका: {}
-It couldn't be saved	स्क्रीनशॉट सहेजा नहीं जा सका
 It couldn't be started: {}	प्रारंभ नहीं किया जा सका: {}
+It is in the AI tab already.	यह असिस्टेंट पहले से AI टैब में है।
 It is in {}	यह {} में है
 It starts with Windows, for this account only.	यह केवल इस खाते के लिए Windows के साथ शुरू होता है।
 It stays on your PC. Off in Settings, Tabs.	डेटा आपके PC पर ही रहता है। ट्रैकिंग बंद करने के लिए सेटिंग्स › टैब पर जाएँ।
+Its level; a click opens the volume, the wheel over it turns it	आवाज़ का स्तर दिखाता है; क्लिक से वॉल्यूम खुलता है, ऊपर व्हील घुमाने से बदलता है
 Its settings and history are gone too.	इसकी सेटिंग्स और इतिहास भी हटा दिए गए।
 Its settings are kept for the next time.	इसकी सेटिंग्स अगली बार के लिए रखी गई हैं।
 Keep on the shelf	शेल्फ़ पर रखें
 Keep pill	कैप्सूल रखें
+Keep room for the island	आइलैंड के लिए जगह छोड़ें
+Keeps the clock pill visible even when a fullscreen app is open	फ़ुलस्क्रीन ऐप खुले होने पर भी घड़ी पिल दिखाई देती रहती है
+Keyboard language	कीबोर्ड भाषा
+Keyboard shortcuts	कीबोर्ड शॉर्टकट
 Language	भाषा
 Last: {}	पिछला: {}
 Last: {} · {}	पिछला: {} · {}
+Launcher	लॉन्चर
 Left	बाएँ
+Length	लंबाई
 LibreOffice couldn't convert that file	LibreOffice वह फ़ाइल कन्वर्ट नहीं कर सका
 LibreOffice isn't there any more	LibreOffice अब मौजूद नहीं है
 LibreOffice took too long	LibreOffice ने बहुत समय लिया
 Light	हल्का
+Line on Show desktop	डेस्कटॉप दिखाएँ पर लाइन
 Live captions	लाइव कैप्शन
 Loading controls…	नियंत्रण लोड हो रहे हैं…
+Local file error	स्थानीय फ़ाइल त्रुटि
 Look for updates	अपडेट देखें
+Looking for apps on this PC…	इस पीसी पर ऐप खोजे जा रहे हैं…
 Looking outside…	बाहर का मौसम देखा जा रहा है…
 Looking…	खोजा जा रहा है…
 Looking… Windows may ask for your location first	खोजा जा रहा है… Windows पहले आपका स्थान पूछ सकता है
 Lower shows more of what is behind the island and the dock	कम करने पर आइलैंड और डॉक के पीछे का ज़्यादा दिखता है
 Lyrics and colours while something plays	कुछ चलने पर बोल और रंग
+Lyrics on closed island	बंद आइलैंड पर लिरिक्स
 Magnifier	आवर्धक
 Main screen	मुख्य स्क्रीन
 Make it…	इसे बनाएँ…
 Make them… (one PDF for all)	इन्हें बनाएँ… (सभी का एक PDF)
+Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं
 Measuring…	मापा जा रहा है…
 Memory	मेमोरी
 Microphone	माइक्रोफ़ोन
@@ -213,6 +268,7 @@ Minimal	न्यूनतम
 Mirror Windows notifications in the island	आइलैंड में Windows सूचनाएँ दिखाएँ
 Mobile hotspot	मोबाइल हॉटस्पॉट
 Mobile hotspot isn't available on this connection	इस कनेक्शन पर मोबाइल हॉटस्पॉट उपलब्ध नहीं है
+Mono	मोनो
 Mono audio	मोनो ऑडियो
 More Bluetooth settings	अधिक Bluetooth सेटिंग्स
 More Wi-Fi settings	अधिक Wi-Fi सेटिंग्स
@@ -226,11 +282,15 @@ Music	संगीत
 Muted	म्यूट
 Muted apps	म्यूट किए गए ऐप्स
 NET	नेटवर्क
+NPU	NPU
 Narrator	कथावाचक
 Nature	प्रकृति
 Nearby sharing	आस-पास साझाकरण
 Needs Office or LibreOffice (free)	Office या LibreOffice (निःशुल्क) चाहिए
 Needs a password: opening Windows' Wi-Fi list	पासवर्ड चाहिए: Windows की Wi-Fi सूची खोली जा रही है
+Network on the dock	डॉक पर नेटवर्क
+Network speed always shown	नेटवर्क स्पीड हमेशा दिखाएँ
+Never	कभी नहीं
 New notifications drop down from the island	नई सूचनाएँ आइलैंड से नीचे आती हैं
 New notifications from your apps show up here	आपके ऐप्स की नई सूचनाएँ यहाँ दिखती हैं
 New wallpaper every day	हर दिन नया वॉलपेपर
@@ -238,8 +298,12 @@ Next to the original, which is unchanged	मूल फ़ाइल के बग
 Next: {}	अगला: {}
 Night light	रात्रि प्रकाश
 Night light can't be changed on this Windows build	इस Windows बिल्ड पर रात्रि प्रकाश नहीं बदला जा सकता
+No AI apps found on this PC.	इस पीसी पर कोई AI ऐप नहीं मिला।
 No Wi-Fi adapter	कोई Wi-Fi एडैप्टर नहीं
+No app is playing sound	कोई ऐप आवाज़ नहीं चला रहा
+No app matches	कोई ऐप नहीं मिला
 No lyrics for this track	इस गाने के बोल नहीं हैं
+No matching settings	कोई मिलती सेटिंग नहीं
 No networks found	कोई नेटवर्क नहीं मिला
 No output device	कोई आउटपुट डिवाइस नहीं
 No paired devices	कोई युग्मित डिवाइस नहीं
@@ -247,14 +311,18 @@ No place by that name	इस नाम की कोई जगह नहीं
 No sound device	कोई ध्वनि डिवाइस नहीं
 No wireless displays found	कोई वायरलेस डिस्प्ले नहीं मिला
 None. Use the bell-off button on a notification to mute its app.	कोई नहीं। किसी ऐप को म्यूट करने के लिए उसकी सूचना पर घंटी-बंद बटन का उपयोग करें।
+None. Use the button on a clipboard item to skip its app.	कोई नहीं। किसी ऐप को बाहर रखने के लिए उससे कॉपी किए गए आइटम के बटन पर क्लिक करें।
 Normal	सामान्य
 Not adjustable on this screen	इस स्क्रीन पर समायोजित नहीं किया जा सकता
 Not all converted	सभी कन्वर्ट नहीं हुए
 Not available	उपलब्ध नहीं
+Not connected	कनेक्ट नहीं है
 Not converted	कन्वर्ट नहीं हुआ
 Not converted: {}	कन्वर्ट नहीं हुआ: {}
 Not converted: {} and {} more	कन्वर्ट नहीं हुए: {} और {} अन्य
 Not read yet	अभी पढ़ा नहीं गया
+Not saved. PixelPerch can't write to its folder: {}	सहेजा नहीं गया। PixelPerch अपने फ़ोल्डर में नहीं लिख सकता: {}
+Not saved. There is a mistake in config.toml.	सहेजा नहीं गया। config.toml में गलती है।
 Not set up	सेट अप नहीं है
 Not supported on this Windows build	इस Windows बिल्ड पर समर्थित नहीं
 Not there now	अब यहाँ नहीं है
@@ -264,6 +332,7 @@ Nothing came out of that file	रूपांतरण से कोई फ़�
 Nothing counted here yet	अभी तक स्क्रीन टाइम दर्ज नहीं हुआ है
 Nothing on this day	इस दिन कुछ नहीं
 Nothing playing	कुछ नहीं चल रहा
+Nothing to do	कोई कार्य नहीं
 Notification access is off	सूचना पहुँच बंद है
 Notifications	सूचनाएँ
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	सूचनाएँ सेट अप नहीं हैं: {}। आप इसे बाद में सूचनाएँ टैब में कर सकते हैं।
@@ -276,15 +345,18 @@ Ocean	समुद्र
 Of the words in the island, the dock and Settings	आइलैंड, डॉक और सेटिंग्स में दिखने वाले शब्दों की
 Off	बंद
 Off: nothing is counted. It never leaves your PC.	टैब बंद होने पर स्क्रीन टाइम दर्ज नहीं होता। डेटा आपके PC पर ही रहता है।
+Off: the Windows key still opens Start	बंद: Windows कुंजी से Start अब भी खुलता है
 Office couldn't be started	Office प्रारंभ नहीं हो सका
 Office couldn't convert that file	Office वह फ़ाइल कन्वर्ट नहीं कर सका
 Office took too long	Office ने बहुत समय लिया
 On	चालू
 On GitHub, every 6 hours; they are installed when you say so	GitHub पर, हर 6 घंटे में; आपके कहने पर इंस्टॉल होते हैं
+On the closed island, between the cover and the bars	बंद आइलैंड पर, कवर और बार के बीच
 On the island, 10 minutes before each one starts	आइलैंड पर, हर इवेंट शुरू होने से 10 मिनट पहले
 On the left, under “Settings for my calendars”, pick a calendar.	बाईं ओर, “Settings for my calendars” के नीचे एक कैलेंडर चुनें।
 One moment	एक क्षण
 Only icons on the buttons	बटनों पर केवल आइकन
+Only open apps	केवल खुले ऐप
 Only read: PixelPerch never changes your calendar.	केवल पढ़ता है: PixelPerch आपका कैलेंडर कभी नहीं बदलता।
 Only that screen's	केवल उस स्क्रीन के
 Opacity	अपारदर्शिता
@@ -298,19 +370,27 @@ Open config file	कॉन्फ़िग फ़ाइल खोलें
 Open corners	खुलने पर कोने
 Open data folder	डेटा फ़ोल्डर खोलें
 Open height	खुलने पर ऊँचाई
+Open island	आइलैंड खोलें
+Open island key	आइलैंड खोलने की कुंजी
+Open network	खुला नेटवर्क
 Open width	खुलने पर चौड़ाई
 Open {}	{} खोलें
 Opens Windows' search	Windows खोज खोलता है
+Opens or closes the island from any app	किसी भी ऐप से आइलैंड को खोलता या बंद करता है
+Or copy a website's link or a program's path, then press Paste link.	या किसी वेबसाइट का लिंक या किसी प्रोग्राम का पाथ कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
+Other screen	दूसरी स्क्रीन
 Over maximised windows	अधिकतम विंडो पर
 PC screen only	केवल PC स्क्रीन
 Paired	युग्मित
 Partly cloudy	आंशिक बादल
 Paste link	लिंक पेस्ट करें
+Pause	रोकें
 Pause notch	नॉच रोकें
 Paused	रुका हुआ
 Permission wasn't given	अनुमति नहीं दी गई
 Photos	फ़ोटो
 Pin to taskbar	टास्कबार पर पिन करें
+Pinned	पिन किए गए
 PixelPerch Settings	PixelPerch सेटिंग्स
 PixelPerch Setup	PixelPerch सेटअप
 PixelPerch is removed	PixelPerch हटा दिया गया
@@ -318,47 +398,71 @@ PixelPerch is running	PixelPerch चल रहा है
 PixelPerch is still in use: {}	PixelPerch अभी भी उपयोग में है: {}
 PixelPerch is still running and couldn't be closed: {}	PixelPerch अभी भी चल रहा है और बंद नहीं हो सका: {}
 PixelPerch isn't in that folder any more	PixelPerch अब उस फ़ोल्डर में नहीं है
-PixelPerch needs Windows 11.	PixelPerch के लिए Windows 11 चाहिए।
+PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch के लिए Windows 11, या Windows 10 संस्करण 2004 या बाद का चाहिए।
 PixelPerch's controls on the island, or Windows' quick settings	आइलैंड पर PixelPerch के नियंत्रण या Windows की त्वरित सेटिंग्स
 PixelPerch's own dock	PixelPerch का अपना डॉक
+Player doesn't report progress	प्लेयर प्रगति की जानकारी नहीं देता
+Player to follow	पसंदीदा प्लेयर
+Point at the closed island, or click it	बंद आइलैंड पर पॉइंट करें, या उस पर क्लिक करें
+Pop up when Windows' banners are off	Windows के बैनर बंद होने पर भी सूचनाएँ दिखाएँ
 Popup time	पॉपअप समय
 Popups	पॉपअप
 Press Enter to save	सहेजने के लिए Enter दबाएँ
+Press a shortcut, then save. Esc cancels.	शॉर्टकट दबाकर सहेजें। Esc से रद्द करें।
 Preview files with Space	Space से फ़ाइलों का पूर्वावलोकन
 Project	प्रोजेक्ट
 Project page	प्रोजेक्ट पेज
 Push the pointer against the edge to bring the dock back	डॉक वापस लाने के लिए पॉइंटर को किनारे पर ले जाएँ
 Quick	तेज़
 Quick Controls	त्वरित नियंत्रण
+Quick settings	त्वरित सेटिंग्स
+Quick settings button	त्वरित सेटिंग्स बटन
 Quit	बाहर निकलें
 RAM	RAM
 Rain	बारिश
 Recent	हाल के
+Refresh	ताज़ा करें
 Reminder	रिमाइंडर
 Remove	हटाएँ
 Remove PixelPerch	PixelPerch हटाएँ
 Remove PixelPerch from this PC?	इस PC से PixelPerch हटाएँ?
 Removing. Windows may ask for your permission…	हटाया जा रहा है। Windows आपकी अनुमति माँग सकता है…
+Request timed out	समय समाप्त
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	इसे खोलने के लिए स्क्रीन के ऊपर आइलैंड पर पॉइंटर रखें। यह Windows के साथ शुरू होता है; यह और बाकी सब इसकी सेटिंग्स में है।
 Restart	पुनः प्रारंभ करें
+Restore	पुनर्स्थापित करें
+Restore and restart	पुनर्स्थापित करके पुनः प्रारंभ करें
+Restore default	डिफ़ॉल्ट बहाल करें
+Resume	जारी रखें
+Retry	फिर कोशिश करें
+Retrying…	फिर से कोशिश…
 Right	दाएँ
 Rose	गुलाबी
 Same as Windows	Windows के समान
+Save	सहेजें
 Saved as {}	{} के रूप में सहेजा गया
+Saved. Anyone who has the file can read the notes in it.	सहेजा गया। जिसके पास यह फ़ाइल है, वह इसके नोट्स पढ़ सकता है।
 Say Yes when Windows asks	Windows पूछे तो हाँ चुनें
 Screen	स्क्रीन
 Screen time	स्क्रीन टाइम
+Screen {}	स्क्रीन {}
 Screens	स्क्रीन
 Screenshot	स्क्रीनशॉट
+Screenshot history	स्क्रीनशॉट इतिहास
+Scroll over the dock to turn the volume	वॉल्यूम बदलने के लिए डॉक पर स्क्रॉल करें
 Search	खोज
 Search on the dock	डॉक पर खोज
+Search settings	सेटिंग खोजें
 Second screen only	केवल दूसरी स्क्रीन
 Secured	सुरक्षित
+Select all text	सारा टेक्स्ट चुनें
 Set up	सेट अप करें
 Setting up	सेट अप हो रहा है
 Settings	सेटिंग्स
 Settings and clipboard history live here	सेटिंग्स और क्लिपबोर्ड इतिहास यहाँ रहते हैं
 Settings error	सेटिंग्स त्रुटि
+Settings · focus search; Esc clears the filter	सेटिंग · खोज पर फ़ोकस; Esc से फ़िल्टर साफ़ करें
+Settings, notes, tasks and reminders in one file	सेटिंग्स, नोट्स, कार्य और रिमाइंडर एक ही फ़ाइल में
 Shape	आकृति
 Show Windows taskbar	Windows टास्कबार दिखाएँ
 Show Windows' taskbar	Windows का टास्कबार दिखाएँ
@@ -367,8 +471,11 @@ Show hidden icons	छिपे हुए आइकन दिखाएँ
 Show it	फ़ोल्डर में दिखाएँ
 Show notch	नॉच दिखाएँ
 Show notifications	सूचनाएँ दिखाएँ
+Show the current line on the closed island while playing	प्ले करते समय बंद आइलैंड पर वर्तमान लाइन दिखाएं
 Show tray icon	ट्रे आइकन दिखाएँ
 Showers	बौछारें
+Shown beside the time; Windows means your short date	समय के पास दिखती है; Windows यानी आपकी छोटी तारीख
+Shown when you have more than one; a click switches	एक से ज़्यादा कीबोर्ड भाषाएँ होने पर दिखता है। भाषा बदलने के लिए क्लिक करें
 Shows when it's muted or in use; a click opens its settings	माइक्रोफ़ोन म्यूट या इस्तेमाल में होने पर दिखता है। इसकी सेटिंग्स खोलने के लिए क्लिक करें
 Shrink to a thin line so it never covers tabs	पतली लाइन में सिमट जाए ताकि टैब कभी न ढकें
 Side	किनारा
@@ -376,18 +483,24 @@ Size	आकार
 Snow	बर्फ़
 Solid when closed	बंद होने पर ठोस
 Some files are still in use: {}	कुछ फ़ाइलें अभी भी उपयोग में हैं: {}
+Song title on the closed island	बंद आइलैंड पर गाने का नाम
 Sound	ध्वनि
+Sound on the dock	डॉक पर ध्वनि
 Sound output	ध्वनि आउटपुट
 Space	अंतरिक्ष
 Space between an island dock and the screen edge	आइलैंड डॉक और स्क्रीन के किनारे के बीच की दूरी
 Speakers	स्पीकर
 Start	प्रारंभ
+Start at the top and add below, or centred along the side	ऊपर से शुरू करें और नीचे जोड़ें, या किनारे के साथ केंद्र में रखें
+Start button	स्टार्ट बटन
+Start on the dock	डॉक पर Start
 Start with Windows	Windows के साथ प्रारंभ करें
 Startup, updates and where the island shows	स्टार्टअप, अपडेट और आइलैंड कहाँ दिखे
 Sticky keys	स्टिकी कुंजियाँ
 Sticky keys aren't available	स्टिकी कुंजियाँ उपलब्ध नहीं हैं
 Stopped; the rest wasn't converted	रोका गया; बाकी कन्वर्ट नहीं हुए
 Sunset	सूर्यास्त
+Support PixelPerch	PixelPerch का समर्थन करें
 Synced lyrics	सिंक किए गए बोल
 Tabs	टैब
 Task Manager	कार्य प्रबंधक
@@ -395,8 +508,10 @@ Task Manager order	कार्य प्रबंधक क्रम
 Task Manager rows	कार्य प्रबंधक पंक्तियाँ
 Taskbar	टास्कबार
 Tasks	कार्य
+Tasks and Calendar · while editing the input	कार्य और कैलेंडर · इनपुट संपादित करते समय
 Temperature	तापमान
 Text	टेक्स्ट
+Text inputs · fixed editing shortcut	टेक्स्ट इनपुट · निश्चित संपादन शॉर्टकट
 That PDF can't be read	वह PDF पढ़ा नहीं जा सकता
 That calendar is here already.	वह कैलेंडर पहले से यहाँ है।
 That device can only be connected from Windows' Bluetooth settings	वह डिवाइस केवल Windows की Bluetooth सेटिंग्स से कनेक्ट हो सकता है
@@ -410,9 +525,16 @@ That kind of file can't be converted	इस प्रकार की फ़ा�
 That link gives a web page, not a calendar: copy the secret (iCal) address.	वह लिंक कैलेंडर नहीं, वेब पेज देता है: गुप्त (iCal) पता कॉपी करें।
 That picture couldn't be written	वह चित्र लिखा नहीं जा सका
 That time is over	वह समय बीत चुका है
+The AI tab is full: hide one to add another.	AI टैब भरा हुआ है। नया असिस्टेंट जोड़ने के लिए पहले किसी असिस्टेंट को छिपाएँ।
+The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
+The backup couldn't be restored. Nothing was changed.	बैकअप पुनर्स्थापित नहीं हो सका। कुछ भी नहीं बदला गया।
+The backup couldn't be saved.	बैकअप सहेजा नहीं जा सका।
+The clipboard has no link or program path.	क्लिपबोर्ड में कोई लिंक या प्रोग्राम पाथ नहीं है।
+The closed island stays a thin line; hover it to see the music	बंद आइलैंड पतली लाइन ही रहता है; संगीत देखने के लिए पॉइंटर ले जाएँ
 The dock sits in the middle of this edge	डॉक इस किनारे के बीच में रहता है
 The link didn't answer: check the internet connection, or copy it again.	लिंक ने जवाब नहीं दिया: इंटरनेट कनेक्शन जाँचें या इसे फिर से कॉपी करें।
 The notch already shows the time when nothing is playing	कुछ न चलने पर नॉच पहले से समय दिखाता है
+The one playing	सक्रिय प्लेयर
 The picture service didn't answer	चित्र सेवा ने जवाब नहीं दिया
 The shelf is full	शेल्फ़ भर गया है
 The update couldn't be put in place. Nothing has changed.	अपडेट लागू नहीं किया जा सका। कुछ नहीं बदला।
@@ -430,13 +552,16 @@ There is no wallpaper of your own to go back to	वापस जाने के
 These never pop up	इन ऐप्स की सूचनाएँ आइलैंड पर पॉप अप नहीं होंगी
 Thin line	पतली लाइन
 Thin line thickness	पतली लाइन की मोटाई
+Thin line while music plays	संगीत चलते समय पतली लाइन
 This file can't be made into that format	यह फ़ाइल उस फ़ॉर्मेट में नहीं बदली जा सकती
 This file can't be read: {}	यह फ़ाइल पढ़ी नहीं जा सकती: {}
 This file couldn't be converted	यह फ़ाइल कन्वर्ट नहीं हो सकी
 This file isn't whole ({} names)	यह फ़ाइल पूरी नहीं है ({} नाम)
 This is PixelPerch {}	यह PixelPerch {} है
+This is no PixelPerch backup, or it is damaged.	यह PixelPerch का बैकअप नहीं है, या यह खराब है।
 This is the newest	यह नवीनतम है
 This needs Microsoft Office or LibreOffice	इसके लिए Microsoft Office या LibreOffice चाहिए
+This replaces your settings, notes, tasks and reminders.	यह आपकी सेटिंग्स, नोट्स, कार्य और रिमाइंडर को बदल देगा।
 Thunderstorm	आँधी-तूफ़ान
 Time's up	समय समाप्त
 Timer	टाइमर
@@ -445,20 +570,24 @@ To {}  ·  {}%	{} में  ·  {}%
 Today	आज
 Today {} to {}	आज {} से {}
 Today's	आज का
+Todo	कार्य सूची
 Tomorrow	कल
 Tools	टूल्स
 Top	ऊपर
 Town or city	कस्बा या शहर
 Translation	अनुवाद
+Tray icons	ट्रे आइकन
 Troubleshoot	समस्या निवारण
 Try again	फिर से प्रयास करें
 Turn auto-hide off	स्वतः छिपाना बंद करें
 Turn auto-hide on	स्वतः छिपाना चालू करें
+Turn off an app's banners in Windows to see it only here	सूचनाएँ सिर्फ़ आइलैंड पर देखने के लिए Windows में उस ऐप के बैनर बंद करें
 Turn on location for desktop apps to see networks	नेटवर्क देखने के लिए डेस्कटॉप ऐप्स के लिए स्थान चालू करें
 Turn on the color filter shortcut in Settings once	सेटिंग्स में एक बार रंग फ़िल्टर शॉर्टकट चालू करें
 Type your town to see it here	यहाँ देखने के लिए अपना शहर लिखें
-Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	“Publish a calendar” के नीचे, एक कैलेंडर और “Can view all details” चुनें, फिर Publish दबाएँ।
+Unavailable	उपलब्ध नहीं
 Under the record: the apps' icons, without their names	रिकॉर्ड के नीचे: ऐप्स के आइकन, उनके नाम के बिना
+Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	“Publish a calendar” के नीचे, एक कैलेंडर और “Can view all details” चुनें, फिर Publish दबाएँ।
 Unknown title	अज्ञात शीर्षक
 Unpin from taskbar	टास्कबार से अनपिन करें
 Unread badges	अपठित बैज
@@ -478,26 +607,41 @@ Version {}	संस्करण {}
 Violet	बैंगनी
 Voice access	वॉइस एक्सेस
 Volume	वॉल्यूम
+Volume per app	हर ऐप का वॉल्यूम
+Volume with the wheel	व्हील से वॉल्यूम
+Volume, Wi-Fi and more in one click	वॉल्यूम, Wi-Fi और बहुत कुछ एक क्लिक में
 Wait for this one first	पहले इसके पूरा होने की प्रतीक्षा करें
 Wallpaper	वॉलपेपर
 Wallpapers	वॉलपेपर
 Weather	मौसम
+Website	वेबसाइट
+Weekday	वार
 What drops down from the island	आइलैंड से क्या नीचे आता है
 What the closed island shows	बंद आइलैंड क्या दिखाता है
 Whatever you start shows up here	आप जो भी चलाएँगे, वह यहाँ दिखेगा
+When a network connects or disconnects	जब कोई नेटवर्क कनेक्ट या डिस्कनेक्ट हो
 When nothing is playing	जब कुछ नहीं चल रहा हो
+When several apps have music, the island shows this one	कई ऐप में संगीत चलने पर आइलैंड में चुना हुआ प्लेयर दिखता है
 Where PixelPerch goes	PixelPerch कहाँ इंस्टॉल हो
 Where things are kept, and the version	चीज़ें कहाँ रखी हैं, और संस्करण
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	चीनी, जापानी या कोरियाई कीबोर्ड अपने अक्षर लिख रहा है या अंग्रेज़ी
+Which assistants the AI tab shows	AI टैब कौन से असिस्टेंट दिखाता है
 Which monitor shows the island	आइलैंड किस मॉनिटर पर दिखे
+Which one?	इनमें से कौन-सा?
+Which tabs the open island has	खुले आइलैंड में दिखाई देने वाले टैब
 While something plays	कुछ चलने के दौरान
 Wi-Fi	Wi-Fi
 Wi-Fi is off	Wi-Fi बंद है
+Wi-Fi or cable; a click shows how fast it is	Wi-Fi या केबल कनेक्शन की गति देखने के लिए क्लिक करें
+Wider while music plays, with the title and artist beside the cover	संगीत चलते समय चौड़ा, कवर के पास गाने का नाम और कलाकार के साथ
 Widgets	विजेट
+Widgets · Enter saves; Esc cancels	विजेट · Enter से सहेजें, Esc से रद्द करें
 Windows	Windows
 Windows accent colour	Windows का एक्सेंट रंग
 Windows asks for your permission once	Windows एक बार आपकी अनुमति माँगता है
 Windows asks once; PixelPerch then restarts	Windows एक बार पूछता है; फिर PixelPerch पुनः प्रारंभ होता है
 Windows behind don't show through; music colours still do	पीछे की विंडो नहीं झलकतीं; संगीत के रंग फिर भी दिखते हैं
+Windows blue	Windows नीला
 Windows can't read that picture	Windows वह चित्र नहीं पढ़ सकता
 Windows couldn't join {}	Windows {} से कनेक्ट नहीं हो सका
 Windows couldn't list Wi-Fi networks	Windows Wi-Fi नेटवर्क की सूची नहीं बना सका
@@ -506,6 +650,7 @@ Windows didn't change the mobile hotspot	Windows ने मोबाइल ह�
 Windows didn't take the certificate	Windows ने प्रमाणपत्र स्वीकार नहीं किया
 Windows didn't take the picture	Windows ने चित्र स्वीकार नहीं किया
 Windows didn't turn {} on	Windows ने {} चालू नहीं किया
+Windows go under the dock	विंडो डॉक के नीचे तक जाएँ
 Windows has no support for this file's format	Windows इस फ़ाइल के फ़ॉर्मेट का समर्थन नहीं करता
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	Windows को आपके Bluetooth डिवाइस नहीं मिले। अगर उसका अपना Bluetooth पेज भी खोजता रहता है, तो Windows समस्या का पता लगा सकता है।
 Windows kept {} on	Windows ने {} चालू रखा
@@ -514,8 +659,12 @@ Windows refused the change	Windows ने बदलाव अस्वीका�
 Windows refused the change ({})	Windows ने बदलाव अस्वीकार किया ({})
 Windows' folder wasn't found	Windows का फ़ोल्डर नहीं मिला
 Windows' picture support is missing	Windows में चित्र समर्थन नहीं है
+Wired	केबल
+With Auto-hide off: maximised windows fill the screen	स्वतः छिपाएँ बंद होने पर: अधिकतम विंडो पूरी स्क्रीन भरती हैं
 With Auto-hide on	स्वतः छिपाएँ चालू होने पर
 With more than one screen	एक से अधिक स्क्रीन होने पर
+Without it, right-click the island for Settings and Quit	इसके बिना, सेटिंग्स और बंद करने के लिए आइलैंड पर राइट-क्लिक करें
+Without it, the strip lights up only under the pointer	इसके बिना पट्टी सिर्फ़ पॉइंटर के नीचे चमकती है
 Working on it…	काम चल रहा है…
 W{}	सप्ताह {}
 Yesterday	बीता कल
@@ -535,6 +684,7 @@ under 1 min	1 मिनट से कम
 {} bytes	{} बाइट
 {} days ago	{} दिन पहले
 {} documents	{} दस्तावेज़
+{} done	{} पूरे
 {} events	{} इवेंट
 {} files saved	{} फ़ाइलें सहेजी गईं
 {} free	{} खाली
@@ -556,114 +706,3 @@ under 1 min	1 मिनट से कम
 {}d	{}दि
 {}h	{}घं
 {}m	{}मि
-Open network	खुला नेटवर्क
-Clear sky	साफ़ आसमान
-Thin line while music plays	संगीत चलते समय पतली लाइन
-The closed island stays a thin line; hover it to see the music	बंद आइलैंड पतली लाइन ही रहता है; संगीत देखने के लिए पॉइंटर ले जाएँ
-Song title on the closed island	बंद आइलैंड पर गाने का नाम
-Wider while music plays, with the title and artist beside the cover	संगीत चलते समय चौड़ा, कवर के पास गाने का नाम और कलाकार के साथ
-Windows go under the dock	विंडो डॉक के नीचे तक जाएँ
-With Auto-hide off: maximised windows fill the screen	स्वतः छिपाएँ बंद होने पर: अधिकतम विंडो पूरी स्क्रीन भरती हैं
-Line on Show desktop	डेस्कटॉप दिखाएँ पर लाइन
-Without it, the strip lights up only under the pointer	इसके बिना पट्टी सिर्फ़ पॉइंटर के नीचे चमकती है
-Volume with the wheel	व्हील से वॉल्यूम
-Scroll over the dock to turn the volume	वॉल्यूम बदलने के लिए डॉक पर स्क्रॉल करें
-End task	कार्य समाप्त करें
-Keyboard language	कीबोर्ड भाषा
-Shown when you have more than one; a click switches	एक से ज़्यादा कीबोर्ड भाषाएँ होने पर दिखता है। भाषा बदलने के लिए क्लिक करें
-Start button	स्टार्ट बटन
-The Windows logo in your accent colour, or in Windows' blue	Windows लोगो आपके एक्सेंट रंग में या Windows के नीले रंग में
-Windows blue	Windows नीला
-Keep room for the island	आइलैंड के लिए जगह छोड़ें
-Maximised and snapped windows stop below it	बड़ी और स्नैप की गई विंडो उसके नीचे रुकती हैं
-Volume per app	हर ऐप का वॉल्यूम
-No app is playing sound	कोई ऐप आवाज़ नहीं चला रहा
-Length	लंबाई
-Fitted to its apps, or along the whole edge like Windows' taskbar	ऐप्स जितना, या Windows टास्कबार की तरह पूरे किनारे पर
-Fit	फ़िट
-Full width	पूरी चौड़ाई
-Full over maximised windows	बड़ी विंडो पर पूरी चौड़ाई
-Network on the dock	डॉक पर नेटवर्क
-Wi-Fi or cable; a click shows how fast it is	Wi-Fi या केबल कनेक्शन की गति देखने के लिए क्लिक करें
-Network speed always shown	नेटवर्क स्पीड हमेशा दिखाएँ
-Down and up beside the icon, every second	आइकन के पास डाउनलोड और अपलोड, हर सेकंड
-Sound on the dock	डॉक पर ध्वनि
-Its level; a click opens the volume, the wheel over it turns it	आवाज़ का स्तर दिखाता है; क्लिक से वॉल्यूम खुलता है, ऊपर व्हील घुमाने से बदलता है
-Quick settings	त्वरित सेटिंग्स
-Wired	केबल
-Not connected	कनेक्ट नहीं है
-Mono	मोनो
-Quick settings button	त्वरित सेटिंग्स बटन
-Never	कभी नहीं
-Add a reminder, e.g. Meeting 15:30	रिमाइंडर जोड़ें, जैसे मीटिंग 15:30
-Volume, Wi-Fi and more in one click	वॉल्यूम, Wi-Fi और बहुत कुछ एक क्लिक में
-Desktop PCs only	सिर्फ़ डेस्कटॉप PC
-Find an app	ऐप ढूँढें
-No app matches	कोई ऐप नहीं मिला
-None. Use the button on a clipboard item to skip its app.	कोई नहीं। किसी ऐप को बाहर रखने के लिए उससे कॉपी किए गए आइटम के बटन पर क्लिक करें।
-Without it, right-click the island for Settings and Quit	इसके बिना, सेटिंग्स और बंद करने के लिए आइलैंड पर राइट-क्लिक करें
-AI apps on this PC, a website, or any program	इस पीसी पर AI ऐप, कोई वेबसाइट या कोई भी प्रोग्राम
-Add a task, e.g. Pay rent friday	कार्य जोड़ें, जैसे किराया भरना 18:00
-Add your own	अपने जोड़ें
-Apps show up here once they play something.	कुछ चलाते ही ऐप यहाँ दिखते हैं।
-Assistants	असिस्टेंट
-Automatic	अपने-आप
-Click one to show or hide it in the AI tab	AI टैब में किसी असिस्टेंट को दिखाने या छिपाने के लिए उस पर क्लिक करें
-Click to add	जोड़ने के लिए क्लिक करें
-It is in the AI tab already.	यह असिस्टेंट पहले से AI टैब में है।
-Looking for apps on this PC…	इस पीसी पर ऐप खोजे जा रहे हैं…
-No AI apps found on this PC.	इस पीसी पर कोई AI ऐप नहीं मिला।
-Nothing to do	कोई कार्य नहीं
-Or copy a website's link or a program's path, then press Paste link.	या किसी वेबसाइट का लिंक या किसी प्रोग्राम का पाथ कॉपी करें, फिर लिंक पेस्ट करें दबाएँ।
-Player to follow	पसंदीदा प्लेयर
-The AI tab is full: hide one to add another.	AI टैब भरा हुआ है। नया असिस्टेंट जोड़ने के लिए पहले किसी असिस्टेंट को छिपाएँ।
-The clipboard has no link or program path.	क्लिपबोर्ड में कोई लिंक या प्रोग्राम पाथ नहीं है।
-The one playing	सक्रिय प्लेयर
-Website	वेबसाइट
-When several apps have music, the island shows this one	कई ऐप में संगीत चलने पर आइलैंड में चुना हुआ प्लेयर दिखता है
-Which assistants the AI tab shows	AI टैब कौन से असिस्टेंट दिखाता है
-Pop up when Windows' banners are off	Windows के बैनर बंद होने पर भी सूचनाएँ दिखाएँ
-Turn off an app's banners in Windows to see it only here	सूचनाएँ सिर्फ़ आइलैंड पर देखने के लिए Windows में उस ऐप के बैनर बंद करें
-Support PixelPerch	PixelPerch का समर्थन करें
-Start on the dock	डॉक पर Start
-Off: the Windows key still opens Start	बंद: Windows कुंजी से Start अब भी खुलता है
-Todo	कार्य सूची
-{} done	{} पूरे
-Clock while music plays	संगीत चलते समय घड़ी
-On the closed island, between the cover and the bars	बंद आइलैंड पर, कवर और बार के बीच
-Disconnected	डिस्कनेक्ट हुआ
-When a network connects or disconnects	जब कोई नेटवर्क कनेक्ट या डिस्कनेक्ट हो
-Bluetooth devices disconnecting	ब्लूटूथ डिवाइस डिस्कनेक्ट होने पर
-Frequent	बार-बार
-Pinned	पिन किए गए
-Tray icons	ट्रे आइकन
-Hidden	छिपा हुआ
-Add a task or reminder	कार्य या रिमाइंडर जोड़ें
-All shortcuts, their scope and bindings	सभी शॉर्टकट, उनका दायरा और कुंजियाँ
-Changes apply immediately	बदलाव तुरंत लागू होते हैं
-Clear search	खोज साफ़ करें
-Cloud sync	क्लाउड सिंक
-Companion features	अतिरिक्त सुविधाएँ
-Companion settings unavailable. Start or update the companion, then refresh.	अतिरिक्त सेटिंग उपलब्ध नहीं हैं। घटक शुरू या अपडेट करके फिर ताज़ा करें।
-Dock apps	डॉक ऐप
-Edit	संपादित करें
-Explorer and desktop · Space toggles preview; Esc closes it	एक्सप्लोरर और डेस्कटॉप · Space से पूर्वावलोकन बदलें, Esc से बंद करें
-Finish editing the weather location	मौसम का स्थान संपादित करना पूरा करें
-Fixed shortcut	निश्चित शॉर्टकट
-Global · when the dock is enabled; Shift opens a new window	वैश्विक · डॉक चालू होने पर; Shift से नई विंडो खुलती है
-Keyboard shortcuts	कीबोर्ड शॉर्टकट
-Launcher	लॉन्चर
-No matching settings	कोई मिलती सेटिंग नहीं
-Press a shortcut, then save. Esc cancels.	शॉर्टकट दबाकर सहेजें। Esc से रद्द करें।
-Refresh	ताज़ा करें
-Restore default	डिफ़ॉल्ट बहाल करें
-Save	सहेजें
-Search settings	सेटिंग खोजें
-Select all text	सारा टेक्स्ट चुनें
-Settings · focus search; Esc clears the filter	सेटिंग · खोज पर फ़ोकस; Esc से फ़िल्टर साफ़ करें
-Tasks and Calendar · while editing the input	कार्य और कैलेंडर · इनपुट संपादित करते समय
-Text inputs · fixed editing shortcut	टेक्स्ट इनपुट · निश्चित संपादन शॉर्टकट
-Unavailable	उपलब्ध नहीं
-Which tabs the open island has	खुले आइलैंड में दिखाई देने वाले टैब
-Widgets · Enter saves; Esc cancels	विजेट · Enter से सहेजें, Esc से रद्द करें
-Screenshot history	स्क्रीनशॉट इतिहास

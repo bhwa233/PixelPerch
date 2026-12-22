@@ -55,6 +55,8 @@ pub enum CtlAction {
     PickOutput(usize),
     /// Opens or closes the list of apps with their own levels.
     ShowApps,
+    /// Mutes or unmutes one app in the per-app volume list.
+    AppMute(usize),
     /// The tile's switch.
     Toggle(TileId),
     /// The tile's › part, or a tile that opens something.
@@ -310,6 +312,8 @@ const HELP_W: f32 = 120.0;
 const HELP_H: f32 = 28.0;
 const DOTS_W: f32 = 14.0;
 const ROW_H: f32 = 28.0;
+const OUTPUT_ROW_H: f32 = 25.0;
+const OUTPUT_GAP: f32 = 2.0;
 /// An app's row in the apps list: its name over its slider.
 const APP_ROW_H: f32 = 38.0;
 /// The button beside the output chip that opens the apps list.
@@ -326,6 +330,8 @@ const GLYPH_SWITCH: char = '\u{E8AB}';
 /// The brightness card's screen chip.
 const SCREEN_CHIP_W: f32 = 96.0;
 const SCREEN_CHIP_H: f32 = 22.0;
+/// Room for "100%" after the brightness slider.
+const PERCENT_W: f32 = 42.0;
 const GLYPH_SPEAKERS: char = '\u{E7F5}';
 const GLYPH_CHEVRON: char = '\u{E76C}';
 const GLYPH_BACK: char = '\u{E72B}';
@@ -480,8 +486,15 @@ pub struct ControlsPanel {
     dragging: Option<(Slider, f32)>,
     last_send: Option<u64>,
     outputs_open: bool,
+    outputs_scroll: f32,
     apps_open: bool,
+    apps_scroll: f32,
+    over_left: bool,
+    left_end_x: f32,
     page: usize,
+    /// Where the pages are scrolled to while the wheel glides between them
+    /// (DIP); none when the page is simply the one chosen.
+    page_scroll: Option<f32>,
     detail: Option<DetailKind>,
     detail_scroll: f32,
     /// A network or device being connected (cleared by the next state).
@@ -496,8 +509,13 @@ impl ControlsPanel {
             dragging: None,
             last_send: None,
             outputs_open: false,
+            outputs_scroll: 0.0,
             apps_open: false,
+            apps_scroll: 0.0,
+            over_left: false,
+            left_end_x: 0.0,
             page: 0,
+            page_scroll: None,
             detail: None,
             detail_scroll: 0.0,
             pending: None,
@@ -609,44 +627,58 @@ impl ControlsPanel {
             }
             None => heading(p, r, ico, tr("Brightness"), has.then(|| percent(level)).as_deref()),
         }
-        let bar = RectF { x: r.x + 14.0, y: ico.y + ico.h + ROW_GAP, w: r.w - 28.0, h: BAR_H };
+        let row = RectF { x: r.x + 14.0, y: ico.y + ico.h + ROW_GAP, w: r.w - 28.0, h: BAR_H };
+        let bar = brightness_bar(row, st.screens > 1 && st.screen.is_some());
         if has {
             draw_slider(p, bar, level, true, Slider::Brightness, true, hits);
+            if bar.w < row.w {
+                let t = TextStyle { size: 12.0, color: theme.subtext, align: Align::Right, mono: true, ..TextStyle::default() };
+                p.text(&percent(level), RectF { y: row.y - 6.0, h: row.h + 12.0, ..row }, &t);
+            }
         } else {
             let t = TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() };
-            p.text(tr("Not adjustable on this screen"), bar, &t);
+            p.text(tr("Not adjustable on this screen"), row, &t);
         }
     }
 
-    fn draw_outputs(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+    fn draw_outputs(&mut self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         card(p, r);
-        let head = RectF { x: r.x + 8.0, y: r.y + 6.0, w: r.w - 16.0, h: 26.0 };
+        let head = RectF { x: r.x + 8.0, y: r.y + 5.0, w: r.w - 16.0, h: 24.0 };
         p.icon(GLYPH_BACK, RectF { w: 24.0, ..head }, 11.0, theme.text);
         let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
         p.text(tr("Sound output"), RectF { x: head.x + 28.0, w: head.w - 28.0, ..head }, &t);
         hits.push(HitRegion { rect: head, action: Action::Ctl(CtlAction::ShowOutputs), drag: false });
-        let mut y = head.y + head.h + 4.0;
+        let list_y = head.y + head.h + 3.0;
+        let list = RectF { x: r.x + 6.0, y: list_y, w: r.w - 12.0, h: (r.y + r.h - 4.0 - list_y).max(0.0) };
+        let step = OUTPUT_ROW_H + OUTPUT_GAP;
+        let total = if st.outputs.is_empty() { 0.0 } else { st.outputs.len() as f32 * step - OUTPUT_GAP };
+        self.outputs_scroll = self.outputs_scroll.clamp(0.0, (total - list.h).max(0.0));
+        crate::ui::scroll::report(list, self.outputs_scroll, total, false, WHEEL_STEP);
+        let first_hit = hits.len();
+        p.push_clip(list);
+        let mut y = list.y - self.outputs_scroll;
         for (i, o) in st.outputs.iter().enumerate() {
-            if y + ROW_H > r.y + r.h - 4.0 {
-                break;
+            let row = RectF { x: list.x, y, w: list.w, h: OUTPUT_ROW_H };
+            if row.y + row.h >= list.y && row.y <= list.y + list.h {
+                if o.default {
+                    p.round_rect(row, 9.0, fade(theme.accent, 0x30));
+                }
+                let s = TextStyle { size: 12.0, weight: if o.default { 600 } else { 400 }, color: theme.text, ..TextStyle::default() };
+                p.text(&o.name, RectF { x: row.x + 10.0, w: row.w - 38.0, ..row }, &s);
+                if o.default {
+                    p.icon(GLYPH_CHECK, RectF { x: row.x + row.w - 28.0, w: 24.0, ..row }, 11.0, theme.accent);
+                }
+                hits.push(HitRegion { rect: row, action: Action::Ctl(CtlAction::PickOutput(i)), drag: false });
             }
-            let row = RectF { x: r.x + 6.0, y, w: r.w - 12.0, h: ROW_H };
-            if o.default {
-                p.round_rect(row, 10.0, fade(theme.accent, 0x30));
-            }
-            let s = TextStyle { size: 12.0, weight: if o.default { 600 } else { 400 }, color: theme.text, ..TextStyle::default() };
-            p.text(&o.name, RectF { x: row.x + 10.0, w: row.w - 40.0, ..row }, &s);
-            if o.default {
-                p.icon(GLYPH_CHECK, RectF { x: row.x + row.w - 28.0, w: 24.0, ..row }, 11.0, theme.accent);
-            }
-            hits.push(HitRegion { rect: row, action: Action::Ctl(CtlAction::PickOutput(i)), drag: false });
-            y += ROW_H + 2.0;
+            y += step;
         }
+        p.pop_clip();
+        clip_hits(hits, first_hit, list);
     }
 
     /// Each app playing sound, with its own level (in place of the cards).
-    fn draw_apps(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+    fn draw_apps(&mut self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
         card(p, r);
         let head = RectF { x: r.x + 8.0, y: r.y + 6.0, w: r.w - 16.0, h: 26.0 };
@@ -654,22 +686,31 @@ impl ControlsPanel {
         let t = TextStyle { size: 12.5, weight: 700, color: theme.text, ..TextStyle::default() };
         p.text(tr("Volume per app"), RectF { x: head.x + 28.0, w: head.w - 28.0, ..head }, &t);
         hits.push(HitRegion { rect: head, action: Action::Ctl(CtlAction::ShowApps), drag: false });
-        let body = RectF { x: r.x + 14.0, y: head.y + head.h + 4.0, w: r.w - 28.0, h: r.h - head.h - 14.0 };
+        let body = RectF { x: r.x + 14.0, y: head.y + head.h + 4.0, w: r.w - 28.0, h: (r.h - head.h - 14.0).max(0.0) };
         if st.apps.is_empty() {
             let t = TextStyle { size: 11.5, color: theme.subtext, ..TextStyle::default() };
             return p.text(tr("No app is playing sound"), RectF { h: ROW_H, ..body }, &t);
         }
+        let total = st.apps.len() as f32 * APP_ROW_H;
+        self.apps_scroll = self.apps_scroll.clamp(0.0, (total - body.h).max(0.0));
+        crate::ui::scroll::report(RectF { x: r.x + 4.0, w: r.w - 8.0, ..body }, self.apps_scroll, total, false, WHEEL_STEP);
         let name = TextStyle { size: 11.5, color: theme.text, ..TextStyle::default() };
-        let mut y = body.y;
+        let first_hit = hits.len();
+        p.push_clip(RectF { x: r.x + 4.0, w: r.w - 8.0, ..body });
+        let mut y = body.y - self.apps_scroll;
         for (i, a) in st.apps.iter().enumerate() {
-            if y + APP_ROW_H > body.y + body.h {
-                break;
+            if y + APP_ROW_H >= body.y && y <= body.y + body.h {
+                p.text(&a.name, RectF { x: body.x, y, w: body.w, h: 16.0 }, &name);
+                let (mute, bar) = app_row_rects(body, y);
+                let tint = if a.muted { theme.subtext } else { theme.text };
+                p.icon(volume_glyph(a.level, a.muted), mute, 12.0, tint);
+                hits.push(HitRegion { rect: mute, action: Action::Ctl(CtlAction::AppMute(i)), drag: false });
+                draw_slider(p, bar, a.level, !a.muted, Slider::App(i), true, hits);
             }
-            p.text(&a.name, RectF { x: body.x, y, w: body.w, h: 16.0 }, &name);
-            let bar = RectF { x: body.x, y: y + 17.0, w: body.w, h: 16.0 };
-            draw_slider(p, bar, a.level, !a.muted, Slider::App(i), true, hits);
             y += APP_ROW_H;
         }
+        p.pop_clip();
+        clip_hits(hits, first_hit, body);
     }
 
     fn draw_footer(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
@@ -702,6 +743,15 @@ impl ControlsPanel {
         self.detail = None;
         self.pending = None;
         self.act(ControlAction::Detail(None));
+        true
+    }
+
+    fn toggle_app_mute(&mut self, i: usize) -> bool {
+        let Some(st) = &mut self.state else { return false };
+        let Some(app) = st.apps.get_mut(i) else { return false };
+        app.muted = !app.muted;
+        let a = ControlAction::AppMute(app.key.clone(), app.muted);
+        self.act(a);
         true
     }
 
@@ -803,6 +853,7 @@ impl ControlsPanel {
         }
         let total = rows.len() as f32 * (DETAIL_ROW_H + 4.0);
         self.detail_scroll = self.detail_scroll.clamp(0.0, (total - list.h).max(0.0));
+        crate::ui::scroll::report(list, self.detail_scroll, total, false, WHEEL_STEP);
         let first_hit = hits.len();
         p.push_clip(list);
         let mut y = list.y - self.detail_scroll;
@@ -819,14 +870,36 @@ impl ControlsPanel {
         hits.extend(tail.into_iter().filter(|h| h.rect.y + h.rect.h > list.y && h.rect.y < list.y + list.h));
     }
 
-    fn draw_tiles(&self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
+    fn draw_tiles(&mut self, p: &mut Painter, r: RectF, st: &ControlsState, hits: &mut Vec<HitRegion>) {
         let all = present_first(tiles(st));
         let n_pages = pages(all.len());
-        let page = self.page.min(n_pages - 1);
-        let cells = tile_cells(r);
-        for (t, cell) in all.iter().skip(page * TILES_PER_PAGE).take(TILES_PER_PAGE).zip(cells) {
-            draw_tile(p, cell, t, hits);
+        // The pages lie one under the other. The wheel glides between them;
+        // the page lit in the dots is the one that is nearest.
+        let grid = RectF { w: r.w - DOTS_W, ..r };
+        let pos = self.page_scroll.unwrap_or(self.page.min(n_pages - 1) as f32 * r.h).clamp(0.0, (n_pages - 1) as f32 * r.h);
+        let page = ((pos / r.h).round() as usize).min(n_pages - 1);
+        self.page = page;
+        // Only one thing scrolls at a time: over an open list, the list does.
+        let list_scrolls = (self.outputs_open || self.apps_open) && self.over_left;
+        if n_pages > 1 && !list_scrolls {
+            crate::ui::scroll::report_paged(grid, pos, n_pages as f32 * r.h, r.h);
         }
+        let cells = tile_cells(r);
+        let first_hit = hits.len();
+        p.push_clip(grid);
+        for k in 0..n_pages {
+            let dy = k as f32 * r.h - pos;
+            if dy.abs() >= r.h {
+                continue;
+            }
+            for (t, cell) in all.iter().skip(k * TILES_PER_PAGE).take(TILES_PER_PAGE).zip(cells.iter()) {
+                draw_tile(p, RectF { y: cell.y + dy, ..*cell }, t, hits);
+            }
+        }
+        p.pop_clip();
+        // Tiles scrolled out of view must not take clicks.
+        let tail: Vec<HitRegion> = hits.split_off(first_hit);
+        hits.extend(tail.into_iter().filter(|h| h.rect.y + h.rect.h > grid.y && h.rect.y < grid.y + grid.h));
         if n_pages > 1 {
             let theme = p.theme.clone();
             let cx = r.x + r.w - DOTS_W / 2.0 + 2.0;
@@ -907,6 +980,21 @@ fn card(p: &mut Painter, r: RectF) {
     p.round_rect(r, CARD_RADIUS, fade(c, 0x12));
 }
 
+/// Clamps scrolled hit regions vertically to `view` and drops any scrolled out
+/// of sight, so rows never steal clicks from the header or footer outside it.
+fn clip_hits(hits: &mut Vec<HitRegion>, from: usize, view: RectF) {
+    let tail: Vec<HitRegion> = hits.split_off(from);
+    hits.extend(tail.into_iter().filter_map(|mut h| {
+        let top = h.rect.y.max(view.y);
+        let bot = (h.rect.y + h.rect.h).min(view.y + view.h);
+        (bot - top >= 6.0).then(|| {
+            h.rect.y = top;
+            h.rect.h = bot - top;
+            h
+        })
+    }));
+}
+
 /// "Volume ............ 40%" beside a card's round icon.
 fn button_style(c: Rgba) -> TextStyle {
     TextStyle { size: 11.5, weight: 600, color: c, align: Align::Center, ..TextStyle::default() }
@@ -921,6 +1009,12 @@ fn button_w(p: &Painter, label: &str, r: RectF) -> f32 {
 /// heading, level with the icon.
 fn screen_chip(card: RectF, icon: RectF) -> RectF {
     RectF { x: card.x + card.w - CARD_PAD - SCREEN_CHIP_W, y: icon.y + (icon.h - SCREEN_CHIP_H) / 2.0, w: SCREEN_CHIP_W, h: SCREEN_CHIP_H }
+}
+
+/// The brightness slider in its `row`: shorter when the percentage stands at
+/// its end, as the screen's chip has its place in the heading (#191).
+fn brightness_bar(row: RectF, chip: bool) -> RectF {
+    RectF { w: if chip { row.w - PERCENT_W } else { row.w }, ..row }
 }
 
 /// "Built-in screen", "Screen 1", "Screen 2"...
@@ -1040,7 +1134,9 @@ impl Panel for ControlsPanel {
         self.dragging = None;
         self.last_send = None;
         self.outputs_open = false;
+        self.outputs_scroll = 0.0;
         self.apps_open = false;
+        self.apps_scroll = 0.0;
         self.detail = None;
         self.pending = None;
     }
@@ -1054,6 +1150,7 @@ impl Panel for ControlsPanel {
             return self.draw_detail(p, area, kind, &st, hits);
         }
         let left_w = (area.w * 0.42).floor();
+        self.left_end_x = area.x + left_w + GAP / 2.0;
         let left = RectF { w: left_w, h: area.h - FOOT_H - GAP, ..area };
         let right = RectF { x: area.x + left_w + GAP + 4.0, w: area.w - left_w - GAP - 4.0, ..area };
         if self.apps_open {
@@ -1076,13 +1173,21 @@ impl Panel for ControlsPanel {
             CtlAction::Slide(s, f, done) => self.slide(*s, *f, *done),
             CtlAction::ShowOutputs => {
                 self.outputs_open = !self.outputs_open;
+                if self.outputs_open {
+                    // Bring a default device far down the list into view immediately.
+                    let idx = self.state.as_ref().and_then(|s| s.outputs.iter().position(|o| o.default)).unwrap_or(0);
+                    let step = OUTPUT_ROW_H + OUTPUT_GAP;
+                    self.outputs_scroll = if idx >= 5 { (idx.saturating_sub(3)) as f32 * step } else { 0.0 };
+                }
                 true
             }
             CtlAction::ShowApps => {
                 self.apps_open = !self.apps_open;
+                self.apps_scroll = 0.0;
                 self.outputs_open = false;
                 true
             }
+            CtlAction::AppMute(i) => self.toggle_app_mute(*i),
             CtlAction::PickOutput(i) => self.pick_output(*i),
             CtlAction::SwitchScreen => {
                 self.act(ControlAction::SwitchScreen);
@@ -1131,6 +1236,7 @@ impl Panel for ControlsPanel {
             }
             CtlAction::Page(i) => {
                 self.page = *i;
+                self.page_scroll = None;
                 true
             }
             CtlAction::Settings => {
@@ -1140,15 +1246,45 @@ impl Panel for ControlsPanel {
         }
     }
 
-    fn on_wheel(&mut self, delta: i32) -> bool {
+    fn on_hover(&mut self, x: f32, _y: f32) {
+        self.over_left = x <= self.left_end_x;
+    }
+
+    fn smooth_wheel(&self) -> bool {
+        true
+    }
+
+    fn set_scroll(&mut self, offset: f32) {
         if self.detail.is_some() {
-            self.detail_scroll = (self.detail_scroll - delta as f32 / 120.0 * WHEEL_STEP).max(0.0);
+            self.detail_scroll = offset;
+        } else if self.apps_open && self.over_left {
+            self.apps_scroll = offset;
+        } else if self.outputs_open && self.over_left {
+            self.outputs_scroll = offset;
+        } else {
+            self.page_scroll = Some(offset);
+        }
+    }
+
+    fn on_wheel(&mut self, delta: i32) -> bool {
+        let step = delta as f32 / 120.0 * WHEEL_STEP;
+        if self.detail.is_some() {
+            self.detail_scroll = (self.detail_scroll - step).max(0.0);
+            return true;
+        }
+        if self.outputs_open && self.over_left {
+            self.outputs_scroll = (self.outputs_scroll - step).max(0.0);
+            return true;
+        }
+        if self.apps_open && self.over_left {
+            self.apps_scroll = (self.apps_scroll - step).max(0.0);
             return true;
         }
         let n = self.state.as_ref().map_or(1, |st| pages(tiles(st).len()));
         let page = if delta < 0 { (self.page + 1).min(n - 1) } else { self.page.saturating_sub(1) };
         let changed = page != self.page;
         self.page = page;
+        self.page_scroll = None;
         changed
     }
 
@@ -1162,7 +1298,7 @@ impl Panel for ControlsPanel {
                 self.state = Some(merged(s.clone(), self.dragging));
                 true
             }
-            AppEvent::Volume { level, muted } => {
+            AppEvent::Volume { level, muted, .. } => {
                 let Some(st) = &mut self.state else { return false };
                 if !matches!(self.dragging, Some((Slider::Volume, _))) {
                     st.volume = Some((*level, *muted));
@@ -1184,6 +1320,13 @@ impl Panel for ControlsPanel {
             _ => false,
         }
     }
+}
+
+/// Mute glyph and volume slider rects for one row in the per-app volume list.
+fn app_row_rects(body: RectF, y: f32) -> (RectF, RectF) {
+    let mute = RectF { x: body.x, y: y + 15.0, w: 20.0, h: 20.0 };
+    let bar = RectF { x: body.x + 24.0, y: y + 17.0, w: (body.w - 24.0).max(0.0), h: 16.0 };
+    (mute, bar)
 }
 
 #[cfg(test)]
@@ -1441,6 +1584,14 @@ mod tests {
     }
 
     #[test]
+    fn the_brightness_percentage_has_room_beside_the_slider_with_several_screens() {
+        let row = RectF { x: 14.0, y: 50.0, w: 192.0, h: BAR_H };
+        assert_eq!(brightness_bar(row, false), row);
+        let bar = brightness_bar(row, true);
+        assert_eq!((bar.x, bar.w), (row.x, row.w - PERCENT_W));
+    }
+
+    #[test]
     fn the_screen_chip_shows_only_with_two_screens_and_switches_them() {
         use crate::controls::display::Screen;
         let mut c = ControlsPanel::new();
@@ -1459,8 +1610,62 @@ mod tests {
 
     #[test]
     fn an_app_slider_being_dragged_keeps_its_place() {
-        let app = |level| crate::controls::audio::AppVolume { key: "k".into(), name: "App".into(), level, muted: false };
+        let app = |level| crate::controls::audio::AppVolume { key: "k".into(), name: "App".into(), level, muted: false, active: false };
         let incoming = ControlsState { apps: vec![app(0.1)], ..state() };
         assert_eq!(merged(incoming, Some((Slider::App(0), 0.7))).apps[0].level, 0.7);
+    }
+
+    #[test]
+    fn five_outputs_fit_at_once_and_more_scroll_into_reach() {
+        let out = |i| crate::controls::audio::Output { id: format!("id-{i}"), name: format!("Device {i}"), default: i == 6 };
+        let mut c = ControlsPanel::new();
+        c.state = Some(ControlsState { outputs: (0..7).map(out).collect(), ..state() });
+        c.outputs_open = true;
+        let area = RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 };
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("controls-outputs-top", 528, 202, |p| c.draw(p, area, &mut hits));
+        let picked = |hits: &[HitRegion], idx| hits.iter().any(|h| matches!(&h.action, Action::Ctl(CtlAction::PickOutput(i)) if *i == idx));
+        for i in 0..5 {
+            assert!(picked(&hits, i), "output {i} should be clickable without scrolling");
+        }
+        c.on_hover(50.0, 80.0);
+        assert!(c.smooth_wheel());
+        assert!(c.on_wheel(-240));
+        hits.clear();
+        crate::ui::painter::shot::take("controls-outputs-scrolled", 528, 202, |p| c.draw(p, area, &mut hits));
+        assert!(picked(&hits, 6), "output 6 should be clickable after scrolling");
+    }
+
+    #[test]
+    fn per_app_mute_glyph_and_slider_do_not_overlap_and_toggle_safely() {
+        // Check geometry at the minimum open island width (520 DIP).
+        let body = RectF { x: 14.0, y: 36.0, w: crate::layout::OPEN_WIDTH_MIN - 28.0, h: 150.0 };
+        let (mute, bar) = app_row_rects(body, body.y);
+        assert!(mute.x >= body.x && mute.x + mute.w <= bar.x, "mute button sits left of slider without overlap");
+        assert!(bar.x + bar.w <= body.x + body.w + 1e-4 && bar.w > 100.0, "slider stays inside body");
+        assert!(mute.y >= body.y && mute.y + mute.h <= body.y + APP_ROW_H);
+
+        let app = |k: &str, name: &str, muted| crate::controls::audio::AppVolume {
+            key: k.into(),
+            name: name.into(),
+            level: 0.6,
+            muted,
+            active: false,
+        };
+        let mut c = ControlsPanel::new();
+        c.state = Some(ControlsState { apps: vec![app("a.exe", "Alpha", false), app("b.exe", "Beta", true)], ..state() });
+        c.apps_open = true;
+        let area = RectF { x: 0.0, y: 0.0, w: crate::layout::OPEN_WIDTH_MIN, h: 202.0 };
+        let mut hits = Vec::new();
+        crate::ui::painter::shot::take("controls-apps-mute", 520, 202, |p| c.draw(p, area, &mut hits));
+        assert!(hits.iter().any(|h| !h.drag && matches!(h.action, Action::Ctl(CtlAction::AppMute(0)))));
+        assert!(hits.iter().any(|h| !h.drag && matches!(h.action, Action::Ctl(CtlAction::AppMute(1)))));
+
+        // Toggle muting optimistically and safely ignore out-of-bounds indices.
+        assert!(c.toggle_app_mute(0));
+        assert!(c.state.as_ref().unwrap().apps[0].muted);
+        assert!(c.toggle_app_mute(1));
+        assert!(!c.state.as_ref().unwrap().apps[1].muted);
+        assert!(!c.toggle_app_mute(99));
     }
 }

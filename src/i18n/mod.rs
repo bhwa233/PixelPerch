@@ -29,6 +29,7 @@
 
 #[cfg(test)]
 mod keys;
+mod pack;
 
 use std::collections::HashMap;
 use std::fmt::Display;
@@ -58,10 +59,11 @@ pub enum Lang {
     Ru,
     Vi,
     Tr,
+    He,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 12] = [Lang::En, Lang::PtBr, Lang::ZhCn, Lang::Es, Lang::Fr, Lang::De, Lang::Hi, Lang::Ja, Lang::Ko, Lang::Ru, Lang::Vi, Lang::Tr];
+    pub const ALL: [Lang; 13] = [Lang::En, Lang::PtBr, Lang::ZhCn, Lang::Es, Lang::Fr, Lang::De, Lang::Hi, Lang::Ja, Lang::Ko, Lang::Ru, Lang::Vi, Lang::Tr, Lang::He];
 
     /// Its value for `general.language`.
     pub fn code(self) -> &'static str {
@@ -78,6 +80,7 @@ impl Lang {
             Lang::Ru => "ru",
             Lang::Vi => "vi",
             Lang::Tr => "tr",
+            Lang::He => "he",
         }
     }
 
@@ -96,6 +99,7 @@ impl Lang {
             Lang::Ru => "Русский",
             Lang::Vi => "Tiếng Việt",
             Lang::Tr => "Türkçe",
+            Lang::He => "עברית",
         }
     }
 
@@ -115,6 +119,7 @@ impl Lang {
             Lang::Ru => "ru-RU",
             Lang::Vi => "vi-VN",
             Lang::Tr => "tr-TR",
+            Lang::He => "he-IL",
         }
     }
 
@@ -122,21 +127,30 @@ impl Lang {
         Lang::ALL.into_iter().find(|l| l.code().eq_ignore_ascii_case(code))
     }
 
-    /// The translations file, as built into the program.
+    /// The translations file. Built in packed (build.rs), unpacked when its
+    /// language is first shown.
     fn file(self) -> &'static str {
-        match self {
-            Lang::En => "",
-            Lang::PtBr => include_str!("lang/pt-BR.txt"),
-            Lang::ZhCn => include_str!("lang/zh-CN.txt"),
-            Lang::Es => include_str!("lang/es.txt"),
-            Lang::Fr => include_str!("lang/fr.txt"),
-            Lang::De => include_str!("lang/de.txt"),
-            Lang::Hi => include_str!("lang/hi.txt"),
-            Lang::Ja => include_str!("lang/ja.txt"),
-            Lang::Ko => include_str!("lang/ko.txt"),
-            Lang::Ru => include_str!("lang/ru.txt"),
-            Lang::Vi => include_str!("lang/vi.txt"),
-            Lang::Tr => include_str!("lang/tr.txt"),
+        let packed: &[u8] = match self {
+            Lang::En => return "",
+            Lang::PtBr => include_bytes!(concat!(env!("OUT_DIR"), "/pt-BR.packed")),
+            Lang::ZhCn => include_bytes!(concat!(env!("OUT_DIR"), "/zh-CN.packed")),
+            Lang::Es => include_bytes!(concat!(env!("OUT_DIR"), "/es.packed")),
+            Lang::Fr => include_bytes!(concat!(env!("OUT_DIR"), "/fr.packed")),
+            Lang::De => include_bytes!(concat!(env!("OUT_DIR"), "/de.packed")),
+            Lang::Hi => include_bytes!(concat!(env!("OUT_DIR"), "/hi.packed")),
+            Lang::Ja => include_bytes!(concat!(env!("OUT_DIR"), "/ja.packed")),
+            Lang::Ko => include_bytes!(concat!(env!("OUT_DIR"), "/ko.packed")),
+            Lang::Ru => include_bytes!(concat!(env!("OUT_DIR"), "/ru.packed")),
+            Lang::Vi => include_bytes!(concat!(env!("OUT_DIR"), "/vi.packed")),
+            Lang::Tr => include_bytes!(concat!(env!("OUT_DIR"), "/tr.packed")),
+            Lang::He => include_bytes!(concat!(env!("OUT_DIR"), "/he.packed")),
+        };
+        match pack::unpack(packed).map(String::from_utf8) {
+            Some(Ok(text)) => text.leak(),
+            _ => {
+                crate::log::debug("the translations can't be unpacked: English it is");
+                ""
+            }
         }
     }
 
@@ -199,6 +213,8 @@ pub fn from_locale(name: &str) -> Option<Lang> {
         "ru" => Lang::Ru,
         "vi" => Lang::Vi,
         "tr" => Lang::Tr,
+        // "iw" is Hebrew's old code, which some systems still give.
+        "he" | "iw" => Lang::He,
         _ => return None,
     })
 }
@@ -242,7 +258,7 @@ fn entry(line: &str) -> Option<(&str, &str)> {
 }
 
 fn table(lang: Lang) -> &'static HashMap<&'static str, &'static str> {
-    static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; 12] = [const { OnceLock::new() }; 12];
+    static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; Lang::ALL.len()] = [const { OnceLock::new() }; Lang::ALL.len()];
     TABLES[lang as usize].get_or_init(|| parse(lang.file()))
 }
 
@@ -338,6 +354,8 @@ mod tests {
         assert_eq!(from_locale("vi-VN"), Some(Lang::Vi));
         assert_eq!(from_locale("vi"), Some(Lang::Vi));
         assert_eq!(from_locale("tr-TR"), Some(Lang::Tr));
+        assert_eq!(from_locale("he-IL"), Some(Lang::He));
+        assert_eq!(from_locale("iw-IL"), Some(Lang::He));
         assert_eq!(from_locale("nl-NL"), None);
         assert_eq!(from_locale(""), None);
     }
@@ -354,6 +372,7 @@ mod tests {
         assert_eq!(resolve("system", "vi-VN"), Lang::Vi);
         assert_eq!(resolve("vi", "en-US"), Lang::Vi);
         assert_eq!(resolve("system", "tr-TR"), Lang::Tr);
+        assert_eq!(resolve("system", "he-IL"), Lang::He);
         assert_eq!(resolve("", "fr-FR"), Lang::Fr);
     }
 
