@@ -119,6 +119,7 @@ pub(crate) enum TextTargetKind {
 
 #[derive(Clone, Copy)]
 pub(crate) enum TextAction {
+    Translate,
     Web,
     Files,
     SaveNote,
@@ -129,6 +130,7 @@ impl TextAction {
     pub(crate) fn title(self) -> &'static str {
         use crate::i18n::tr;
         match self {
+            Self::Translate => QueryAction::Dictionary.title(),
             Self::Web => tr("网页搜索", "Web search"),
             Self::Files => tr("搜索文件", "Search files"),
             Self::SaveNote => tr("保存为便签", "Save as note"),
@@ -204,6 +206,7 @@ impl Query<'_> {
             let query = trimmed.to_lowercase();
             rows.extend(
                 [
+                    (TextAction::Translate, !attachment.text.trim().is_empty()),
                     (TextAction::Web, true),
                     (TextAction::Files, true),
                     (TextAction::SaveNote, attachment.notes_enabled),
@@ -275,11 +278,11 @@ impl Query<'_> {
             }
         }
         if !trimmed.is_empty() && !is_terminal && !is_calc {
+            rows.push(Row::QueryAction(QueryAction::Dictionary));
             if self.notes_enabled {
                 rows.push(Row::QueryAction(QueryAction::DesktopNote));
                 rows.push(Row::QueryAction(QueryAction::SaveNote));
             }
-            rows.push(Row::QueryAction(QueryAction::Dictionary));
             if !has_explicit_web && self.state.default_web_search(trimmed).is_some() {
                 rows.push(Row::QueryAction(QueryAction::WebSearch));
             }
@@ -446,16 +449,26 @@ mod tests {
             web_suggestions: &[],
             notes_enabled: true,
         };
-        // Unmatched text: DesktopNote is first so Enter creates a desktop note immediately.
+        // Unmatched text defaults to translation.
         let rows = make("阿萨德阿萨德").rows();
         assert!(matches!(
             rows.as_slice(),
             [
+                Row::QueryAction(QueryAction::Dictionary),
                 Row::QueryAction(QueryAction::DesktopNote),
                 Row::QueryAction(QueryAction::SaveNote),
-                Row::QueryAction(QueryAction::Dictionary),
                 Row::QueryAction(QueryAction::WebSearch),
             ]
+        ));
+        let attachment = TextAttachment {
+            text: "Hello world".into(),
+            notes_enabled: false,
+        };
+        let mut attached = make("");
+        attached.attached_text = Some(&attachment);
+        assert!(matches!(
+            attached.rows().first(),
+            Some(Row::TextAttachment(TextAction::Translate))
         ));
         // Empty, terminal, and pure calculator queries do not add quick actions.
         assert!(make("").rows().is_empty());

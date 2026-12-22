@@ -354,6 +354,11 @@ impl Apps {
                 };
                 let text = attachment.text.clone();
                 let result = match action {
+                    TextAction::Translate => {
+                        app::dismiss(window, cx, false);
+                        app::open_translation(Some(text), cx);
+                        return;
+                    }
                     TextAction::Files => {
                         // Pane searches with the first nonempty line, up to 100 UTF-16 units.
                         let line = text

@@ -59,6 +59,14 @@ pub(super) fn bands(model: &Apps) -> Vec<Band> {
     ];
     let mut quick_actions: Vec<usize> = Vec::new();
     for (index, row) in model.rows.iter().enumerate() {
+        if matches!(row, Row::QueryAction(QueryAction::Dictionary)) {
+            groups.push(Band {
+                label: None,
+                rows: vec![index],
+                tiles: false,
+            });
+            continue;
+        }
         if matches!(row, Row::QueryAction(_)) {
             quick_actions.push(index);
             continue;
@@ -948,6 +956,7 @@ fn row_text(model: &Apps, row: &Row) -> Option<(String, Option<String>, IconName
         }
         Row::TextAttachment(action) => {
             let icon = match action {
+                TextAction::Translate => IconName::BookOpen,
                 TextAction::Web => IconName::Globe,
                 TextAction::Files => IconName::FolderOpen,
                 TextAction::SaveNote | TextAction::DesktopNote => IconName::FileText,
@@ -1027,6 +1036,7 @@ fn result_button(
         Row::TextTarget(TextTargetAction::Open) => "launcher-text-target-open".to_owned(),
         Row::TextTarget(TextTargetAction::Reveal) => "launcher-text-target-reveal".to_owned(),
         Row::TextAttachment(action) => match action {
+            TextAction::Translate => "launcher-attachment-translate",
             TextAction::Web => "launcher-attachment-web",
             TextAction::Files => "launcher-attachment-search-files",
             TextAction::SaveNote => "launcher-attachment-save-note",
