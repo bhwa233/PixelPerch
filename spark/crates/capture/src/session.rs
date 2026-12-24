@@ -9,7 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use windows::Win32::{
-    Foundation::{HANDLE, HGLOBAL},
+    Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND},
     Graphics::Gdi::{BI_BITFIELDS, BITMAPV5HEADER},
     System::{
         DataExchange::{
@@ -309,72 +309,112 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Writes both `CF_DIBV5` (standard Windows bitmap) and `PNG` format to the Windows clipboard.
-pub fn copy_image_to_clipboard(rgba: &RgbaImage, png_bytes: &[u8]) -> Result<()> {
-    let (width, height) = rgba.dimensions();
-    let header_size = std::mem::size_of::<BITMAPV5HEADER>();
-    let pixel_bytes = width as usize * height as usize * 4;
-    let dib_size = header_size + pixel_bytes;
+// Own movable memory until SetClipboardData transfers it to Windows.
+// Dropping a cancelled preparation or failed copy releases the allocation.
+pub struct ClipboardBlock(HGLOBAL);
 
-    let header = BITMAPV5HEADER {
-        bV5Size: header_size as u32,
-        bV5Width: width as i32,
-        bV5Height: -(height as i32), // top-down DIB
-        bV5Planes: 1,
-        bV5BitCount: 32,
-        bV5Compression: BI_BITFIELDS,
-        bV5SizeImage: pixel_bytes as u32,
-        bV5RedMask: 0x00FF_0000,
-        bV5GreenMask: 0x0000_FF00,
-        bV5BlueMask: 0x0000_00FF,
-        bV5AlphaMask: 0xFF00_0000,
-        bV5CSType: 0x7352_4742, // LCS_sRGB ('sRGB')
-        ..Default::default()
-    };
+// SAFETY: only unlocked, exclusively owned handles leave the preparing thread.
+unsafe impl Send for ClipboardBlock {}
 
-    unsafe {
-        OpenClipboard(None).context("open Windows clipboard")?;
-        let result = (|| -> Result<()> {
-            EmptyClipboard().context("empty Windows clipboard")?;
+impl Drop for ClipboardBlock {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = GlobalFree(Some(self.0));
+        }
+    }
+}
 
-            // 1. CF_DIBV5 (format 17)
-            let h_dib: HGLOBAL = GlobalAlloc(GMEM_MOVEABLE, dib_size)?;
-            let ptr = GlobalLock(h_dib) as *mut u8;
+impl ClipboardBlock {
+    fn allocate(size: usize, fill: impl FnOnce(*mut u8)) -> Result<Self> {
+        unsafe {
+            let block = Self(GlobalAlloc(GMEM_MOVEABLE, size)?);
+            let ptr = GlobalLock(block.0).cast::<u8>();
             if ptr.is_null() {
-                return Err(anyhow!("GlobalLock failed for CF_DIBV5"));
+                return Err(anyhow!("GlobalLock failed"));
             }
+            fill(ptr);
+            let _ = GlobalUnlock(block.0);
+            Ok(block)
+        }
+    }
+
+    fn submit(self, format: u32) -> Result<()> {
+        unsafe {
+            SetClipboardData(format, Some(HANDLE(self.0.0)))?;
+        }
+        std::mem::forget(self);
+        Ok(())
+    }
+
+    pub fn dib(rgba: &RgbaImage) -> Result<Self> {
+        let (width, height) = rgba.dimensions();
+        let header_size = std::mem::size_of::<BITMAPV5HEADER>();
+        let pixel_bytes = width as usize * height as usize * 4;
+        let dib_size = header_size + pixel_bytes;
+
+        let header = BITMAPV5HEADER {
+            bV5Size: header_size as u32,
+            bV5Width: width as i32,
+            bV5Height: -(height as i32), // top-down DIB
+            bV5Planes: 1,
+            bV5BitCount: 32,
+            bV5Compression: BI_BITFIELDS,
+            bV5SizeImage: pixel_bytes as u32,
+            bV5RedMask: 0x00FF_0000,
+            bV5GreenMask: 0x0000_FF00,
+            bV5BlueMask: 0x0000_00FF,
+            bV5AlphaMask: 0xFF00_0000,
+            bV5CSType: 0x7352_4742, // LCS_sRGB ('sRGB')
+            ..Default::default()
+        };
+
+        Self::allocate(dib_size, |ptr| unsafe {
             std::ptr::copy_nonoverlapping(
                 (&header as *const BITMAPV5HEADER).cast::<u8>(),
                 ptr,
                 header_size,
             );
             let dst = std::slice::from_raw_parts_mut(ptr.add(header_size), pixel_bytes);
-            for (chunk_dst, chunk_src) in dst
+            for (pixel, &[r, g, b, a]) in dst
                 .as_chunks_mut::<4>()
                 .0
                 .iter_mut()
                 .zip(rgba.as_raw().as_chunks::<4>().0)
             {
-                chunk_dst[0] = chunk_src[2]; // B
-                chunk_dst[1] = chunk_src[1]; // G
-                chunk_dst[2] = chunk_src[0]; // R
-                chunk_dst[3] = chunk_src[3]; // A
+                *pixel = [b, g, r, a];
             }
-            let _ = GlobalUnlock(h_dib);
-            const CF_DIBV5: u32 = 17;
-            SetClipboardData(CF_DIBV5, Some(HANDLE(h_dib.0)))
-                .context("SetClipboardData CF_DIBV5")?;
+        })
+    }
 
-            // 2. Registered "PNG" format for full-fidelity paste in modern apps
-            let png_fmt = RegisterClipboardFormatW(w!("PNG"));
-            if png_fmt != 0 {
-                let h_png: HGLOBAL = GlobalAlloc(GMEM_MOVEABLE, png_bytes.len())?;
-                let png_ptr = GlobalLock(h_png) as *mut u8;
-                if !png_ptr.is_null() {
-                    std::ptr::copy_nonoverlapping(png_bytes.as_ptr(), png_ptr, png_bytes.len());
-                    let _ = GlobalUnlock(h_png);
-                    let _ = SetClipboardData(png_fmt, Some(HANDLE(h_png.0)));
-                }
+    pub fn png(rgba: &RgbaImage) -> Result<(Self, Vec<u8>)> {
+        use image::{
+            ExtendedColorType, ImageEncoder,
+            codecs::png::{CompressionType, FilterType, PngEncoder},
+        };
+        let mut bytes = Vec::new();
+        PngEncoder::new_with_quality(&mut bytes, CompressionType::Fast, FilterType::NoFilter)
+            .write_image(rgba, rgba.width(), rgba.height(), ExtendedColorType::Rgba8)?;
+        let block = Self::allocate(bytes.len(), |ptr| unsafe {
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), ptr, bytes.len());
+        })?;
+        Ok((block, bytes))
+    }
+}
+
+// Publish both formats together so clipboard listeners see one complete copy.
+pub fn copy_image_to_clipboard(
+    owner: Option<HWND>,
+    dib: ClipboardBlock,
+    png: ClipboardBlock,
+) -> Result<()> {
+    unsafe {
+        let format = RegisterClipboardFormatW(w!("PNG"));
+        OpenClipboard(owner).context("open Windows clipboard")?;
+        let result = (|| -> Result<()> {
+            EmptyClipboard().context("empty Windows clipboard")?;
+            dib.submit(17).context("SetClipboardData CF_DIBV5")?;
+            if format != 0 {
+                let _ = png.submit(format);
             }
             Ok(())
         })();
@@ -414,6 +454,29 @@ fn parse_bool(value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clipboard_formats_preserve_top_down_pixels_and_alpha() {
+        let rgba = RgbaImage::from_raw(1, 2, vec![1, 2, 3, 4, 255, 0, 10, 255]).unwrap();
+        let dib = ClipboardBlock::dib(&rgba).unwrap();
+        let (png, bytes) = ClipboardBlock::png(&rgba).unwrap();
+        unsafe {
+            let header = GlobalLock(dib.0).cast::<BITMAPV5HEADER>();
+            assert!(!header.is_null());
+            assert_eq!((*header).bV5Height, -2);
+            assert_eq!((*header).bV5Width, 1);
+            assert_eq!(
+                std::slice::from_raw_parts(header.add(1).cast::<u8>(), 8),
+                &[3, 2, 1, 4, 10, 0, 255, 255]
+            );
+            let _ = GlobalUnlock(dib.0);
+            let ptr = GlobalLock(png.0).cast::<u8>();
+            assert!(!ptr.is_null());
+            assert_eq!(std::slice::from_raw_parts(ptr, bytes.len()), bytes);
+            let _ = GlobalUnlock(png.0);
+        }
+        assert_eq!(image::load_from_memory(&bytes).unwrap().into_rgba8(), rgba);
+    }
 
     #[test]
     fn snowdraw_pin_document_roundtrips() {

@@ -17,8 +17,8 @@ use crate::{
     magnifier, qr,
     scroll::ScrollSession,
     session::{
-        EditPinInput, PinBounds, SessionConfig, copy_image_to_clipboard, copy_text_to_clipboard,
-        encode_pin_document, encode_png, write_atomic,
+        ClipboardBlock, EditPinInput, PinBounds, SessionConfig, copy_image_to_clipboard,
+        copy_text_to_clipboard, encode_pin_document, encode_png, write_atomic,
     },
     window_win32,
 };
@@ -738,15 +738,13 @@ impl CaptureApp {
             .update(cx, |canvas, cx| canvas.set_tool(active, window, cx));
     }
 
-    fn export_png_async(
+    fn begin_export(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
-        on_done: impl FnOnce(&mut Self, Result<(Vec<u8>, u32, u32)>, &mut Window, &mut Context<Self>)
-        + 'static,
-    ) {
+    ) -> Option<(CanvasRect, [u32; 2])> {
         if self.busy {
-            return;
+            return None;
         }
         self.commit_active_text(window, cx);
         let spec = match self.export_region_spec() {
@@ -754,7 +752,7 @@ impl CaptureApp {
             Err(err) => {
                 self.error = Some(err.to_string().into());
                 cx.notify();
-                return;
+                return None;
             }
         };
         let (region, [w, h], _) = spec;
@@ -764,8 +762,37 @@ impl CaptureApp {
         {
             self.error = Some("截图尺寸超过允许上限".into());
             cx.notify();
-            return;
+            return None;
         }
+        self.busy = true;
+        self.error = None;
+        cx.notify();
+
+        Some((region, [w, h]))
+    }
+
+    async fn poll_export<T: Send + 'static>(
+        mut job: GpuExportJob<T>,
+        executor: &BackgroundExecutor,
+    ) -> Result<T> {
+        loop {
+            if let Poll::Ready(res) = job.poll() {
+                return res.map_err(|e| anyhow!("GPU export failed: {e}"));
+            }
+            executor.timer(Duration::from_millis(2)).await;
+        }
+    }
+
+    fn export_png_async(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        on_done: impl FnOnce(&mut Self, Result<(Vec<u8>, u32, u32)>, &mut Window, &mut Context<Self>)
+        + 'static,
+    ) {
+        let Some((region, [w, h])) = self.begin_export(window, cx) else {
+            return;
+        };
         let snapshot = self
             .canvas
             .read(cx)
@@ -775,15 +802,11 @@ impl CaptureApp {
         let smart = self.canvas.read(cx).smart_erase_snapshot();
         let service = window.gpu_service();
 
-        self.busy = true;
-        self.error = None;
-        cx.notify();
-
         self.export_task = Some(cx.spawn_in(window, async move |this, cx| {
             let result: Result<(Vec<u8>, u32, u32)> = async {
                 let service = service.map_err(|e| anyhow!("GPU service unavailable: {e}"))?;
                 let snapshot = snapshot.map_err(|e| anyhow!("build export snapshot: {e}"))?;
-                let mut job = GpuExportJob::bytes(
+                let job = GpuExportJob::bytes(
                     service,
                     snapshot,
                     1.0,
@@ -792,14 +815,7 @@ impl CaptureApp {
                     Default::default(),
                 )
                 .map_err(|e| anyhow!("start GPU PNG export: {e}"))?;
-                let bytes = loop {
-                    if let Poll::Ready(res) = job.poll() {
-                        break res.map_err(|e| anyhow!("GPU PNG export failed: {e}"))?;
-                    }
-                    cx.background_executor()
-                        .timer(Duration::from_millis(2))
-                        .await;
-                };
+                let bytes = Self::poll_export(job, cx.background_executor()).await?;
                 Ok((bytes, w, h))
             }
             .await;
@@ -813,39 +829,84 @@ impl CaptureApp {
     }
 
     fn action_copy(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.export_png_async(window, cx, |this, result, _window, cx| match result {
-            Ok((png_bytes, w, h)) => {
-                let decoded = image::load_from_memory_with_format(&png_bytes, ImageFormat::Png)
-                    .map(|img| img.to_rgba8());
-                match decoded {
-                    Ok(rgba) => {
-                        if let Err(err) = copy_image_to_clipboard(&rgba, &png_bytes) {
-                            this.error = Some(format!("复制到剪贴板失败: {err}").into());
-                            cx.notify();
-                            return;
-                        }
-                        if let Err(err) = this.config.publish_capture("copy", &png_bytes, w, h) {
-                            this.error = Some(format!("写入会话结果失败: {err}").into());
-                            cx.notify();
-                            return;
-                        }
-                        if this.config.auto_quit {
-                            crate::resident::finish(cx);
-                        } else {
-                            this.show_toast("已复制到剪贴板", cx);
+        let Some((region, [w, h])) = self.begin_export(window, cx) else {
+            return;
+        };
+        let canvas = self.canvas.read(cx);
+        let executor = cx.background_executor().clone();
+        // Only untouched desktop selections have a directly usable source.
+        // Stitched images, pins and annotations need the composited canvas.
+        let pixels = if !self.standalone_image
+            && !canvas.document().engine().has_document_content()
+            && let (Some(desktop), Some(rect)) = (self.desktop.clone(), self.selection)
+        {
+            executor.spawn(async move { desktop.crop(rect) })
+        } else {
+            let snapshot = canvas
+                .snapshot()
+                .and_then(|s| s.with_presentation(CanvasPresentation::default()))
+                .and_then(|s| s.with_region(region, [w, h]));
+            let smart = canvas.smart_erase_snapshot();
+            let service = window.gpu_service();
+            cx.spawn_in(window, async move |_, cx| {
+                let service = service.map_err(|e| anyhow!("GPU service unavailable: {e}"))?;
+                let snapshot = snapshot.map_err(|e| anyhow!("build export snapshot: {e}"))?;
+                let job = GpuExportJob::rgba(service, snapshot, smart, Default::default())
+                    .map_err(|e| anyhow!("start GPU export: {e}"))?;
+                Self::poll_export(job, cx.background_executor()).await
+            })
+        };
+        let config = self.config.clone();
+        self.export_task = Some(cx.spawn_in(window, async move |this, cx| {
+            let result: Result<()> = async {
+                let rgba = std::sync::Arc::new(pixels.await?);
+                if rgba.dimensions() != (w, h) {
+                    return Err(anyhow!("截图尺寸与选区不一致"));
+                }
+                let bitmap = rgba.clone();
+                let dib = executor.spawn(async move { ClipboardBlock::dib(&bitmap) });
+                let png = executor.spawn(async move { ClipboardBlock::png(&rgba) });
+                let dib = dib.await?;
+                let (png, bytes) = png.await?;
+                // Commit on the owner thread only while this editor is alive.
+                this.update_in(cx, |this, _, _| {
+                    copy_image_to_clipboard(this.hwnd, dib, png)
+                        .map_err(|err| anyhow!("复制到剪贴板失败: {err}"))?;
+                    if config.auto_quit
+                        && let Some(hwnd) = this.hwnd
+                    {
+                        use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindow};
+                        unsafe {
+                            let _ = ShowWindow(hwnd, SW_HIDE);
                         }
                     }
+                    Ok::<_, anyhow::Error>(())
+                })??;
+                // Keep the session alive until the host can read both artifacts.
+                executor
+                    .spawn(async move { config.publish_capture("copy", &bytes, w, h) })
+                    .await
+                    .map_err(|e| anyhow!("已复制，保存截图历史失败: {e}"))
+            }
+            .await;
+            let _ = this.update_in(cx, |this, _, cx| {
+                this.busy = false;
+                this.export_task = None;
+                match result {
+                    Ok(()) if this.config.auto_quit => crate::resident::finish(cx),
+                    Ok(()) => this.show_toast("已复制到剪贴板", cx),
                     Err(err) => {
-                        this.error = Some(format!("解码导出图片失败: {err}").into());
+                        if this.config.auto_quit
+                            && let Some(hwnd) = this.hwnd
+                        {
+                            window_win32::show_and_activate_overlay(hwnd);
+                        }
+                        this.error = Some(err.to_string().into());
                         cx.notify();
                     }
                 }
-            }
-            Err(err) => {
-                this.error = Some(err.to_string().into());
-                cx.notify();
-            }
-        });
+            });
+        }));
     }
 
     fn action_ocr(&mut self, window: &mut Window, cx: &mut Context<Self>) {
