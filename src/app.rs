@@ -26,6 +26,7 @@ use crate::config::{self, ClockDate, Config, ConfigHolder, Dodge, FollowMode};
 use crate::events::{
     AppEvent, EventSender, WM_APP_ANIM_DONE, WM_APP_EVENT, WM_APP_FOREGROUND, WM_APP_FRAME, WM_APP_GPU_LOST, WM_APP_PREVIEW, WM_APP_QUIT, WM_APP_SHOW, WM_APP_TRAY,
 };
+use crate::ui::painter::mirror_x;
 use crate::layout::{RectF, RectI, SizeClass, corner_radius, frame_rect, island_rect, island_size_dip};
 use crate::log;
 use crate::monitors::{self, MonitorInfo};
@@ -1004,6 +1005,9 @@ impl App {
         let mut hits = Vec::new();
         let mut shapes = Vec::new();
         let res = draw_on(self.visual.content_surface(), &self.dev.dwrite, &self.text, &theme, self.monitor.scale, |p| {
+            if crate::i18n::rtl() {
+                p.mirror(cw);
+            }
             match size {
                 SizeClass::Expanded => {
                     p.keep_shapes();
@@ -1094,7 +1098,8 @@ impl App {
         }
         self.bar_shown = thumb;
         let s = self.monitor.scale;
-        let px = thumb.map(|t| RectF { x: t.x * s, y: t.y * s, w: t.w * s, h: t.h * s });
+        let width = island_size_dip(&self.cfg.current.island, self.size).0;
+        let px = thumb.map(|t| if crate::i18n::rtl() { mirror_x(t, width) } else { t }).map(|t| RectF { x: t.x * s, y: t.y * s, w: t.w * s, h: t.h * s });
         let text = self.cfg.current.active_theme().text;
         let col = crate::config::Rgba(text.0, text.1, text.2, 0x8C);
         if let Err(e) = self.visual.set_scrollbar(px, crate::ui::scroll::THICK / 2.0 * s, col, wake, crate::ui::hover::animations_on()) {
@@ -1179,7 +1184,10 @@ impl App {
         }
         let s = self.monitor.scale;
         let text = self.cfg.current.active_theme().text;
-        let lit = self.hover.lit().map(|(r, radius)| (RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }, radius * s));
+        let lit = self.hover.lit().map(|(r, radius)| {
+            let r = if crate::i18n::rtl() { mirror_x(r, cw) } else { r };
+            (RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }, radius * s)
+        });
         let (r, radius) = lit.unzip();
         if let Err(e) = self.visual.set_hover(r, radius.unwrap_or(0.0), crate::config::Rgba(text.0, text.1, text.2, HOVER_ALPHA), crate::ui::hover::animations_on()) {
             log::debug(&format!("hover failed: {e}"));
@@ -1234,7 +1242,9 @@ impl App {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
                 let sh = crate::layout::shoulder_dip(&self.cfg.current.island, self.size);
                 let s = self.monitor.scale;
-                Some(((w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W) * s, (h - LIVE_BARS_H) / 2.0 * s, LIVE_BARS_H * s, s, l.color))
+                let x = w - sh - LIVE_PAD - 4.0 - LIVE_BARS_W;
+                let x = if crate::i18n::rtl() { w - x - LIVE_BARS_W } else { x };
+                Some((x * s, (h - LIVE_BARS_H) / 2.0 * s, LIVE_BARS_H * s, s, l.color))
             }
             _ => None,
         };
@@ -1446,10 +1456,13 @@ impl App {
         moved
     }
 
-    /// A mouse message's point, from the island's top-left (pixels).
+    /// A mouse message's point, from the island's top-left (pixels), as what
+    /// is drawn counts it: from the right when mirrored.
     fn island_px(&self, lparam: LPARAM) -> (i32, i32) {
         let r = island_region(self.target_rect, self.window_rect);
-        ((lparam.0 & 0xFFFF) as i16 as i32 - r.left, ((lparam.0 >> 16) & 0xFFFF) as i16 as i32 - r.top)
+        let x = (lparam.0 & 0xFFFF) as i16 as i32 - r.left;
+        let x = if crate::i18n::rtl() { r.width() - x } else { x };
+        (x, ((lparam.0 >> 16) & 0xFFFF) as i16 as i32 - r.top)
     }
 
     fn dip_from_lparam(&self, lparam: LPARAM) -> (f32, f32) {

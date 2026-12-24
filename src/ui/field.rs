@@ -165,16 +165,20 @@ impl Field {
             let mark = RectF { x: r.x - 2.0, y: r.y + (r.h - CARET_H - 4.0) / 2.0, w: (tw + 4.0).min(r.w + 2.0), h: CARET_H + 4.0 };
             p.round_rect(mark, 3.0, crate::config::Rgba(a.0, a.1, a.2, 0x70));
         }
+        // Mirrored, words that read left to right stand against the box's right
+        // end, which is where they are typed.
+        let ltr_in_rtl = p.mirrored().is_some() && !crate::ui::painter::right_to_left(text);
         if over > 0.0 {
             p.push_clip(r);
-            p.text(text, RectF { x: r.x - over, w: tw + 2.0, ..r }, &st);
+            let shift = if ltr_in_rtl { 0.0 } else { over };
+            p.text(text, RectF { x: r.x - shift, w: tw + 2.0, ..r }, &st);
             p.pop_clip();
         } else {
             p.text(text, r, &st);
         }
         if self.active() {
             // A drawn caret, centred in the box (a typed "|" sits low).
-            let x = caret_x(r.x, r.w, tw);
+            let x = if ltr_in_rtl { r.x - 1.0 } else { caret_x(r.x, r.w, tw) };
             let caret = RectF { x, y: r.y + (r.h - CARET_H) / 2.0, w: 1.5, h: CARET_H };
             let c = p.theme.text;
             p.round_rect(caret, 0.75, c);

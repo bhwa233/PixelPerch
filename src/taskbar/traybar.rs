@@ -447,7 +447,7 @@ fn overflow_on_screen(f: &OpenFlyout) -> Vec<RectI> {
     }
     let px = |v: f32| (v * f.flyout.scale()).round() as i32;
     let cells = flyout::overflow_cells(f.tray.len());
-    cells.iter().map(|c| RectI { left: win.left + px(c.x), top: win.top + px(c.y), right: win.left + px(c.x + c.w), bottom: win.top + px(c.y + c.h) }).collect()
+    cells.iter().map(|c| f.flyout.shown_at(*c)).map(|c| RectI { left: win.left + px(c.x), top: win.top + px(c.y), right: win.left + px(c.x + c.w), bottom: win.top + px(c.y + c.h) }).collect()
 }
 
 /// "Volume 45%", or "Muted".

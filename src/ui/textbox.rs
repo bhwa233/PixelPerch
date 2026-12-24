@@ -31,6 +31,8 @@ const CTRL_BACKSPACE: char = '\u{7f}';
 
 #[derive(Default)]
 pub struct TextBox {
+    /// Drawn mirrored the last time.
+    mirrored: bool,
     text: Text,
     pub keys: Keyboard,
     /// As drawn last: where, and the lines.
@@ -101,7 +103,7 @@ impl TextBox {
     }
 
     fn point(&mut self, x: f32, y: f32, select: bool) {
-        if let Some(at) = self.at(x - self.area.x, y - self.area.y + self.scroll) {
+        if let Some(at) = self.at(self.across(x - self.area.x, 0.0), y - self.area.y + self.scroll) {
             self.text.go_to(at, select);
             self.moved();
         }
@@ -201,7 +203,14 @@ impl TextBox {
         self.scroll -= delta as f32 / 120.0 * WHEEL_STEP;
     }
 
+    /// A place across the lines, `w` wide, as the panel counts it or as the
+    /// lines do: mirrored, the two run opposite ways.
+    fn across(&self, x: f32, w: f32) -> f32 {
+        if self.mirrored { self.area.w - x - w } else { x }
+    }
+
     pub fn draw(&mut self, p: &mut Painter, r: RectF, hint: &str, size: f32) {
+        self.mirrored = p.mirrored().is_some();
         let theme = p.theme.clone();
         let st = TextStyle { size, color: theme.text, ..TextStyle::default() };
         self.area = r;
@@ -215,13 +224,14 @@ impl TextBox {
         p.push_clip(r);
         let origin = (r.x, r.y - self.scroll);
         if self.keys.active() {
-            for s in self.selected_lines(&lines, origin) {
+            for mut s in self.selected_lines(&lines, origin) {
+                s.x = r.x + self.across(s.x - r.x, s.w);
                 p.round_rect(s, 2.0, Rgba(theme.accent.0, theme.accent.1, theme.accent.2, 0x55));
             }
         }
         p.draw_lines(&lines, origin.0, origin.1, theme.text);
         if let Some((x, y, h)) = caret.filter(|_| self.keys.active()) {
-            let x = (origin.0 + x).min(r.x + r.w - CARET_W);
+            let x = (r.x + self.across(x, 0.0)).clamp(r.x, r.x + r.w - CARET_W);
             p.round_rect(RectF { x, y: origin.1 + y, w: CARET_W, h }, CARET_W / 2.0, theme.text);
         }
         p.pop_clip();

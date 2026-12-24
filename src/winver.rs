@@ -4,7 +4,7 @@
 use std::sync::OnceLock;
 
 /// The first Windows 11.
-const WINDOWS_11: u32 = 22000;
+pub const WINDOWS_11: u32 = 22000;
 /// Windows 10, version 2004: the first that gives a program in a folder of
 /// its own a package identity.
 pub const OLDEST: u32 = 19041;

@@ -296,7 +296,9 @@ fn draw_controls(
     if playing {
         pause_glyph(p, play, cy, 18.0, ink);
     } else {
-        play_glyph(p, play + 2.0, cy, 18.0, ink);
+        // Play points right in every language.
+        let cell = RectF { x: play - PLAY_R, y: cy - PLAY_R, w: 2.0 * PLAY_R, h: 2.0 * PLAY_R };
+        p.upright(cell, |p, c| play_glyph(p, c.x + PLAY_R + 2.0, cy, 18.0, ink));
     }
     skip_glyph(p, next, cy, 18.0, 1.0, c);
     for (x, a) in [(prev, MusicAction::Prev), (play, MusicAction::PlayPause), (next, MusicAction::Next)] {

@@ -75,14 +75,18 @@ NVIDIA's library leaves 20 MB behind when it is unloaded.
 made with the old device is dead, so the app starts again by itself once there
 is one that works (#189).
 
-**Languages** (`i18n/`). English and 12 others. The English text is the key, and
+**Languages** (`i18n/`). English and 13 others. The English text is the key, and
 every word a user sees goes through `tr("...")` or `k!("...")` with a literal.
 `i18n/lang/<code>.txt` has one line per key, a tab between key and translation;
 `build.rs` packs the files with Windows' own compression. After changing a
 string, add it to every language file, then run
 `NP_WRITE_KEYS=1 cargo test keys_txt`, which writes `keys.txt` again. Hebrew runs
-right to left: `Painter` turns the reading direction, so use `Align::Left` and
-`Align::Right` as for English.
+right to left, and the whole layout is mirrored: draw and place hits as for
+English. `Painter::mirror` flips the drawing (text, icons and pictures stay the
+right way round; `upright` does that for anything else), and each window flips
+the pointer the same way (`island_px`, `Flyout::to_dip`, the Settings and setup
+windows). What is put on screen by other means, such as composition visuals,
+uses `painter::mirror_x`. The dock itself is not mirrored.
 
 **Config.** `data\config.toml` next to the exe. Every key is optional, unknown
 keys are reported, and edits take effect at once (`config/watch.rs`). The
@@ -132,8 +136,8 @@ Every file starts with a `//!` comment saying what it is for. Read that first.
 The oldest is build 19041, the first that gives a program in a folder of its own
 an identity; the setup refuses older ones. What differs on Windows 10:
 
-- **No blur and no Mica** (`render/mod.rs`, `settings/window.rs`): it counts as
-  "transparency off", so the glass is the denser tint. Asking for the blur anyway
+- **No blur and no Mica** (`render::blur_behind`, `settings/window.rs`): the
+  glass is the denser tint, as with transparency off. Asking for the blur anyway
   gives a black rectangle.
 - **Fonts and icons**: Segoe UI and Segoe MDL2 Assets instead of the Variable and
   Fluent ones. Some glyphs aren't in MDL2: `old_glyph` in `ui/painter.rs` gives

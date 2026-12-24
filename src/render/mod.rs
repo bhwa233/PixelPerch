@@ -14,11 +14,7 @@ const GLASS_NO_BLUR_ALPHA: u8 = 0xAC;
 
 /// Windows' "Transparency effects" switch (Settings > Personalisation >
 /// Colours). When it is off, Windows draws every blur as a flat colour.
-/// Windows 10 has no blur for windows like ours.
 pub fn transparency_enabled() -> bool {
-    if !crate::winver::is_11() {
-        return false;
-    }
     let mut v = 1u32;
     let mut len = size_of::<u32>() as u32;
     let r = unsafe {
@@ -35,9 +31,20 @@ pub fn transparency_enabled() -> bool {
     r.is_err() || v != 0
 }
 
+/// Whether Windows blurs what is behind a window of ours. It takes the
+/// transparency effects and Windows 11, which draws that blur; Windows 10
+/// draws none, whatever its settings say.
+pub fn blur_behind() -> bool {
+    blur_behind_on(transparency_enabled(), crate::winver::build())
+}
+
+fn blur_behind_on(transparency: bool, build: u32) -> bool {
+    transparency && build >= crate::winver::WINDOWS_11
+}
+
 /// The glass tint to use. With Windows' transparency effects off there is no
-/// blur behind it, so the tint gets denser to keep text readable, unless the
-/// user chose how dense it is.
+/// blur behind it, nor on Windows 10, so the tint gets denser to keep text
+/// readable, unless the user chose how dense it is.
 pub fn glass_tint(tint: Rgba, as_is: bool) -> Rgba {
     if as_is { tint } else { Rgba(tint.0, tint.1, tint.2, tint.3.max(GLASS_NO_BLUR_ALPHA)) }
 }
@@ -55,6 +62,13 @@ pub fn music_tint(base: Rgba, music: Rgba) -> Rgba {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_windows_11_blurs_and_only_with_transparency_on() {
+        assert!(blur_behind_on(true, 22000) && blur_behind_on(true, 26100));
+        assert!(!blur_behind_on(true, 19044), "Windows 10 draws no blur behind a window of ours, whatever its settings say");
+        assert!(!blur_behind_on(false, 22631));
+    }
 
     #[test]
     fn music_leans_the_tint_towards_its_colour_and_keeps_the_glass() {

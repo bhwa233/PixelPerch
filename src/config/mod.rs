@@ -145,8 +145,8 @@ pub struct General {
     pub follow: FollowMode,
     pub fixed_monitor: Option<String>,
     /// The words' language: `system` (Windows' own), or `en`, `pt-BR`,
-    /// `zh-CN`, `es`, `fr`, `de`, `hi`, `ja`, `ko`, `ru`, `vi`, `tr`. Anything else
-    /// follows Windows too.
+    /// `zh-CN`, `zh-TW`, `es`, `fr`, `de`, `hi`, `ja`, `ko`, `ru`, `vi`, `tr`.
+    /// Anything else follows Windows too.
     pub language: String,
     /// Themes that don't choose an accent of their own use Windows' accent
     /// colour, and follow it when it changes. Off: the usual cyan.

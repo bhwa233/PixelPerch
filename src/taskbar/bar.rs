@@ -112,9 +112,9 @@ const GLYPH_MIC: char = '\u{E720}';
 const GLYPH_MIC_OFF: char = '\u{EC54}';
 const MIC_ICON: f32 = 15.0;
 const GLYPH_WIFI: char = '\u{E701}';
-const GLYPH_WIFI_1: char = '\u{E871}';
-const GLYPH_WIFI_2: char = '\u{E872}';
-const GLYPH_WIFI_3: char = '\u{E873}';
+const GLYPH_WIFI_1: char = '\u{E872}';
+const GLYPH_WIFI_2: char = '\u{E873}';
+const GLYPH_WIFI_3: char = '\u{E874}';
 const GLYPH_WIRED: char = '\u{E839}';
 /// The speaker with no, one, two and three waves.
 const GLYPH_SOUND: [char; 4] = ['\u{E992}', '\u{E993}', '\u{E994}', '\u{E995}'];
@@ -845,10 +845,10 @@ impl Bar {
             let grows = app && full.is_some();
             let r = match hit {
                 BarHit::Tray(_) | BarHit::Chevron | BarHit::Mic | BarHit::Sound | BarHit::Quick
-                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side),
+                | BarHit::Battery | BarHit::Clock | BarHit::Lang | BarHit::Net => tray_highlight(cell, self.side, self.icons),
                 BarHit::Desktop => wide_highlight(without_the_end(cell, self.side), self.side, self.thick - 2.0 * WIDE_INSET),
                 _ => {
-                    highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * if app { self.icons } else { 1.0 })
+                    highlight_rect(cell, self.side, if grows { 1.0 + GROWTH } else { 1.0 } * self.icons)
                 }
             };
             RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s }
@@ -1050,39 +1050,39 @@ fn paint(p: &mut Painter, parts: &DockParts, body: RectF, scene: &BarScene, look
         p.round_rect(line, 0.5, faint);
     }
     if let (Some(cell), Some(open)) = (parts.chevron, scene.chevron) {
-        p.icon(chevron_glyph(side, open), cell, CHEVRON, theme.text);
+        p.icon(chevron_glyph(side, open), cell, CHEVRON * look.icons, theme.text);
     }
     for (cell, bmp) in parts.tray.iter().zip(&scene.tray) {
         if let Some(bmp) = bmp {
-            p.crisp_image(bmp, centred(*cell, TRAY_ICON));
+            p.crisp_image(bmp, centred(*cell, TRAY_ICON * look.icons));
         }
     }
     if let (Some(cell), Some(m)) = (parts.mic, scene.mic) {
         let (glyph, color) = mic_look(m, scene.accent, theme);
-        p.icon(glyph, cell, MIC_ICON, color);
+        p.icon(glyph, cell, MIC_ICON * look.icons, color);
     }
     if let (Some(cell), Some(l)) = (parts.lang, &scene.lang) {
-        language(p, cell, theme, l, side.is_vertical());
+        language(p, cell, theme, l, side.is_vertical(), look.icons);
     }
     if let Some(cell) = parts.net {
         let icon = scene.net.map(|n| net_look(n, theme));
         match (icon, scene.net_rates) {
-            (_, Some(rates)) => net_speed(p, cell, icon, rates, theme, side.is_vertical()),
-            (Some((glyph, color)), None) => p.icon(glyph, cell, MIC_ICON, color),
+            (_, Some(rates)) => net_speed(p, cell, icon, rates, theme, side.is_vertical(), look.icons),
+            (Some((glyph, color)), None) => p.icon(glyph, cell, MIC_ICON * look.icons, color),
             (None, None) => {}
         }
     }
     if let (Some(cell), Some(s)) = (parts.sound, scene.sound) {
-        p.icon(s.glyph(), cell, MIC_ICON, theme.text);
+        p.icon(s.glyph(), cell, MIC_ICON * look.icons, theme.text);
     }
     if let Some(cell) = parts.quick.filter(|_| scene.quick) {
-        p.icon(GLYPH_QUICK, cell, MIC_ICON, theme.text);
+        p.icon(GLYPH_QUICK, cell, MIC_ICON * look.icons, theme.text);
     }
     if let (Some(cell), Some(level)) = (parts.battery, scene.battery) {
-        battery(p, cell, level, theme, side.is_vertical());
+        battery(p, cell, level, theme, side.is_vertical(), look.icons);
     }
     if let (Some(cell), Some(now)) = (parts.clock, &scene.clock) {
-        clock(p, cell, theme, now);
+        clock(p, cell, theme, now, look.icons);
     }
     if let Some(cell) = parts.desktop.filter(|_| scene.desktop_line) {
         p.round_rect(desktop_mark(cell, side), 1.0, faint);
@@ -1159,10 +1159,10 @@ fn wide_highlight(cell: RectF, side: Side, thick: f32) -> RectF {
 
 /// A tray button follows the full dock height, with equal margins above
 /// and below. Preserve its width and the gaps between neighbouring buttons.
-fn tray_highlight(cell: RectF, side: Side) -> RectF {
+fn tray_highlight(cell: RectF, side: Side, zoom: f32) -> RectF {
     let (along, across) = if side.is_vertical() { (cell.h, cell.w) } else { (cell.w, cell.h) };
-    let size = (across - 2.0 * HIGHLIGHT_EDGE).max(2.0 * LINE_H + 2.0).min(across);
-    if along > TRAY_W {
+    let size = (across - 2.0 * HIGHLIGHT_EDGE).max(2.0 * LINE_H * zoom + 2.0).min(across);
+    if along > TRAY_W * zoom {
         return wide_highlight(cell, side, size);
     }
     let width = along - HIGHLIGHT_APART;
@@ -1171,17 +1171,19 @@ fn tray_highlight(cell: RectF, side: Side) -> RectF {
 }
 
 /// The battery's icon and the start of its percentage, centred together.
-fn battery_spots(cell: RectF, text_w: f32) -> (RectF, f32) {
-    let x = cell.x + (cell.w - BATTERY_ICON - BATTERY_GAP - text_w) / 2.0;
-    (RectF { x, w: BATTERY_ICON, ..cell }, x + BATTERY_ICON + BATTERY_GAP)
+fn battery_spots(cell: RectF, text_w: f32, zoom: f32) -> (RectF, f32) {
+    let (icon, gap) = (BATTERY_ICON * zoom, BATTERY_GAP * zoom);
+    let x = cell.x + (cell.w - icon - gap - text_w) / 2.0;
+    (RectF { x, w: icon, ..cell }, x + icon + gap)
 }
 
 /// The network icon (if it shows) and the start of its speed, centred
 /// together.
-fn speed_spots(cell: RectF, icon: bool, text_w: f32) -> (RectF, f32) {
-    let icon_w = if icon { MIC_ICON + SPEED_GAP } else { 0.0 };
+fn speed_spots(cell: RectF, icon: bool, text_w: f32, zoom: f32) -> (RectF, f32) {
+    let icon_size = MIC_ICON * zoom;
+    let icon_w = if icon { icon_size + SPEED_GAP * zoom } else { 0.0 };
     let x = cell.x + (cell.w - icon_w - text_w) / 2.0;
-    (RectF { x, w: MIC_ICON, ..cell }, x + icon_w)
+    (RectF { x, w: icon_size, ..cell }, x + icon_w)
 }
 
 /// The icon size chosen, made smaller where the dock is too thin for it:
@@ -1250,65 +1252,71 @@ fn mic_look(m: Mic, accent: Rgba, theme: &Theme) -> (char, Rgba) {
 
 /// The battery icon (green while charging) and its percentage: side by side,
 /// or the icon over the percentage on a narrow dock.
-fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme, narrow: bool) {
+fn battery(p: &mut Painter, cell: RectF, (pct, charging): (u8, bool), theme: &Theme, narrow: bool, zoom: f32) {
     let (glyph, color) = (battery_glyph(pct, charging), battery_color(charging, theme));
     let label = format!("{pct}%");
     let mid = cell.y + cell.h / 2.0;
+    let line = LINE_H * zoom;
+    let size = TEXT_SIZE * zoom;
     if narrow {
-        let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
-        p.icon(glyph, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, BATTERY_ICON, color);
-        p.text(&label, RectF { y: mid, h: LINE_H, ..cell }, &st);
+        let st = TextStyle { size, color: theme.text, align: Align::Center, ..TextStyle::default() };
+        p.icon(glyph, RectF { y: mid - line, h: line, ..cell }, BATTERY_ICON * zoom, color);
+        p.text(&label, RectF { y: mid, h: line, ..cell }, &st);
     } else {
-        let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Left, ..TextStyle::default() };
-        let (icon, x) = battery_spots(cell, p.text_width(&label, &st));
-        p.icon(glyph, icon, BATTERY_ICON, color);
-        p.text(&label, RectF { x, y: mid - LINE_H / 2.0, w: cell.x + cell.w - x, h: LINE_H }, &st);
+        let st = TextStyle { size, color: theme.text, align: Align::Left, ..TextStyle::default() };
+        let (icon, x) = battery_spots(cell, p.text_width(&label, &st), zoom);
+        p.icon(glyph, icon, BATTERY_ICON * zoom, color);
+        p.text(&label, RectF { x, y: mid - line / 2.0, w: cell.x + cell.w - x, h: line }, &st);
     }
 }
 
 /// Time over date, centred in its cell.
 /// The language over its region, like the clock; just the language down a side.
-fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLabel, vertical: bool) {
-    let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
+fn language(p: &mut Painter, cell: RectF, theme: &Theme, l: &super::lang::LangLabel, vertical: bool, zoom: f32) {
+    let st = TextStyle { size: TEXT_SIZE * zoom, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let mid = cell.y + cell.h / 2.0;
+    let line = LINE_H * zoom;
     if vertical || l.region.is_empty() {
-        p.text(&l.lang, RectF { y: mid - LINE_H / 2.0, h: LINE_H, ..cell }, &st);
+        p.text(&l.lang, RectF { y: mid - line / 2.0, h: line, ..cell }, &st);
         return;
     }
     let sub = TextStyle { color: theme.subtext, ..st.clone() };
-    p.text(&l.lang, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
-    p.text(&l.region, RectF { y: mid, h: LINE_H, ..cell }, &sub);
+    p.text(&l.lang, RectF { y: mid - line, h: line, ..cell }, &st);
+    p.text(&l.region, RectF { y: mid, h: line, ..cell }, &sub);
 }
 
 /// The network's speed down and up, beside its icon (under it down a side),
 /// or alone when the icon is off.
-fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool) {
+fn net_speed(p: &mut Painter, cell: RectF, icon: Option<(char, Rgba)>, rates: (f64, f64), theme: &Theme, vertical: bool, zoom: f32) {
     let (down, up) = super::net::speed_lines(rates);
+    let size = SPEED_TEXT * zoom;
+    let tray = TRAY_W * zoom;
     let (spot, rest, align) = if vertical {
-        let top = if icon.is_some() { TRAY_W } else { 0.0 };
-        (RectF { h: TRAY_W, ..cell }, RectF { y: cell.y + top, h: cell.h - top, ..cell }, Align::Center)
+        let top = if icon.is_some() { tray } else { 0.0 };
+        (RectF { h: tray, ..cell }, RectF { y: cell.y + top, h: cell.h - top, ..cell }, Align::Center)
     } else {
         // Icon and lines centred together, the arrows lined up.
-        let st = TextStyle { size: SPEED_TEXT, ..TextStyle::default() };
+        let st = TextStyle { size, ..TextStyle::default() };
         let text_w = p.text_width(&down, &st).max(p.text_width(&up, &st)).ceil();
-        let (spot, x) = speed_spots(cell, icon.is_some(), text_w);
+        let (spot, x) = speed_spots(cell, icon.is_some(), text_w, zoom);
         (spot, RectF { x, w: text_w + 1.0, ..cell }, Align::Left)
     };
     if let Some((glyph, color)) = icon {
-        p.icon(glyph, spot, MIC_ICON, color);
+        p.icon(glyph, spot, MIC_ICON * zoom, color);
     }
-    let st = TextStyle { size: SPEED_TEXT, color: theme.text, align, ..TextStyle::default() };
-    let (mid, line) = (rest.y + rest.h / 2.0, SPEED_TEXT + 3.0);
+    let st = TextStyle { size, color: theme.text, align, ..TextStyle::default() };
+    let (mid, line) = (rest.y + rest.h / 2.0, (SPEED_TEXT + 3.0) * zoom);
     p.text(&down, RectF { y: mid - line, h: line, ..rest }, &st);
     p.text(&up, RectF { y: mid, h: line, ..rest }, &TextStyle { color: theme.subtext, ..st.clone() });
 }
 
-fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String)) {
-    let st = TextStyle { size: TEXT_SIZE, color: theme.text, align: Align::Center, ..TextStyle::default() };
+fn clock(p: &mut Painter, cell: RectF, theme: &Theme, (time, date): &(String, String), zoom: f32) {
+    let st = TextStyle { size: TEXT_SIZE * zoom, color: theme.text, align: Align::Center, ..TextStyle::default() };
     let sub = TextStyle { color: theme.subtext, ..st.clone() };
     let mid = cell.y + cell.h / 2.0;
-    p.text(time, RectF { y: mid - LINE_H, h: LINE_H, ..cell }, &st);
-    p.text(date, RectF { y: mid, h: LINE_H, ..cell }, &sub);
+    let line = LINE_H * zoom;
+    p.text(time, RectF { y: mid - line, h: line, ..cell }, &st);
+    p.text(date, RectF { y: mid, h: line, ..cell }, &sub);
 }
 
 #[cfg(test)]
@@ -1357,7 +1365,9 @@ mod tests {
         assert_eq!(net_look(Net::Wifi(Some(4)), &t).0, GLYPH_WIFI);
         assert_eq!(net_look(Net::Wifi(None), &t).0, GLYPH_WIFI);
         assert_eq!(net_look(Net::Wifi(Some(1)), &t).0, GLYPH_WIFI_1);
+        assert_eq!(net_look(Net::Wifi(Some(2)), &t).0, GLYPH_WIFI_2);
         assert_eq!(net_look(Net::Wifi(Some(3)), &t).0, GLYPH_WIFI_3);
+        assert_eq!((GLYPH_WIFI_1, GLYPH_WIFI_2, GLYPH_WIFI_3), ('\u{E872}', '\u{E873}', '\u{E874}'));
         assert_eq!(net_look(Net::Wired, &t), (GLYPH_WIRED, t.text));
         assert_eq!(net_look(Net::Offline, &t), (GLYPH_WIFI, t.subtext));
     }
@@ -1388,7 +1398,7 @@ mod tests {
                 for along in [26.0, TRAY_W, 48.0, 74.0] {
                     let (w, h) = if side.is_vertical() { (across, along) } else { (along, across) };
                     let cell = RectF { x: 31.5, y: 12.0, w, h };
-                    let hl = tray_highlight(cell, side);
+                    let hl = tray_highlight(cell, side, 1.0);
                     let (len, thickness) = if side.is_vertical() { (hl.h, hl.w) } else { (hl.w, hl.h) };
                     assert_eq!(thickness, expected);
                     assert_eq!(len, along - if along > TRAY_W { 6.0 } else { 4.0 });
@@ -1555,7 +1565,7 @@ mod tests {
         let cell = RectF { x: 200.0, y: 0.0, w: TRAY_W + SPEED_LEN, h: 48.0 };
         // "↓ 2K", "↓ 640K", "↓ 99.9M".
         for text_w in [22.0, 32.0, SPEED_TEXT_MAX] {
-            let (icon, text) = speed_spots(cell, true, text_w);
+            let (icon, text) = speed_spots(cell, true, text_w, 1.0);
             let (before, after) = (icon.x - cell.x, cell.x + cell.w - text - text_w);
             assert!((before - after).abs() < 0.01, "{text_w}: {before} {after}");
             assert!(before >= WIDE_INSET + 4.0, "{text_w}: room inside the highlight, {before}");
@@ -1565,7 +1575,7 @@ mod tests {
         use super::super::layout::SPEED_ALONE_LEN;
         let cell = RectF { w: SPEED_ALONE_LEN, ..cell };
         for text_w in [22.0, SPEED_TEXT_MAX] {
-            let (_, text) = speed_spots(cell, false, text_w);
+            let (_, text) = speed_spots(cell, false, text_w, 1.0);
             let (before, after) = (text - cell.x, cell.x + cell.w - text - text_w);
             assert!((before - after).abs() < 0.01 && before >= WIDE_INSET + 3.0, "{text_w}: {before} {after}");
         }
@@ -1576,20 +1586,20 @@ mod tests {
         for thick in [32.0, 36.0, 48.0, 72.0] {
             let swollen = thick + Lens::full(0.0).swell();
             let cell = RectF { x: 100.0, y: 0.0, w: super::super::layout::BATTERY_LEN, h: swollen };
-            let hl = tray_highlight(cell, Side::Bottom);
+            let hl = tray_highlight(cell, Side::Bottom, 1.0);
             // As tall as the arrow's and the microphone's, at the same height.
-            let next = tray_highlight(RectF { w: TRAY_W, ..cell }, Side::Bottom);
+            let next = tray_highlight(RectF { w: TRAY_W, ..cell }, Side::Bottom, 1.0);
             assert_eq!((hl.y, hl.h), (next.y, next.h), "{thick}");
             // "7%", "78%", "100%".
             for text_w in [17.0, 24.0, 31.0] {
-                let (icon, text) = battery_spots(cell, text_w);
+                let (icon, text) = battery_spots(cell, text_w, 1.0);
                 let (before, after) = (icon.x - hl.x, hl.x + hl.w - text - text_w);
                 assert!((before - after).abs() < 0.01 && before >= 3.0, "{thick} {text_w}: {before} {after}");
             }
         }
         // A vertical tray keeps the same inset from the two sides.
         let cell = RectF { x: 0.0, y: 100.0, w: 46.0, h: 40.0 };
-        assert_eq!(tray_highlight(cell, Side::Left), RectF { x: 4.0, y: 103.0, w: 38.0, h: 34.0 });
+        assert_eq!(tray_highlight(cell, Side::Left, 1.0), RectF { x: 4.0, y: 103.0, w: 38.0, h: 34.0 });
     }
 
     #[test]

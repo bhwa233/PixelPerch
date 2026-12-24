@@ -3,15 +3,45 @@
 //! the sidebar's icon tiles. Each one lights up under the pointer and dims a
 //! little while pressed.
 
+use std::cell::Cell;
+
 use crate::config::Rgba;
 use crate::layout::RectF;
 use crate::ui::painter::{Align, Painter, TextStyle};
 
 pub const WHITE: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xFF);
+const BLACK: Rgba = Rgba(0, 0, 0, 0xFF);
 
-/// White at `a`: on dark glass, the higher the brighter.
+thread_local! {
+    /// Drawing for a light theme: dark words on a light window.
+    static LIGHT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Chooses the colours of what is drawn from here on.
+pub fn set_light(on: bool) {
+    LIGHT.set(on);
+}
+
+pub fn is_light() -> bool {
+    LIGHT.get()
+}
+
+/// The colour of words on the window.
+pub fn ink() -> Rgba {
+    if is_light() { Rgba(0x1C, 0x1C, 0x1E, 0xFF) } else { WHITE }
+}
+
+/// The ink at `a`: the higher, the more it stands out.
 pub fn faint(a: u8) -> Rgba {
-    Rgba(0xFF, 0xFF, 0xFF, a)
+    let Rgba(r, g, b, _) = if is_light() { BLACK } else { WHITE };
+    Rgba(r, g, b, a)
+}
+
+/// The accent as this window wears it: darker on a light one, or it fades
+/// into the background.
+pub fn window_accent(c: Rgba) -> Rgba {
+    let c = Rgba(c.0, c.1, c.2, 0xFF);
+    if is_light() { blend(c, BLACK, 0.4) } else { c }
 }
 
 /// How a control looks: as it is, under the pointer, or pressed.
@@ -53,12 +83,14 @@ pub const INSET: f32 = 18.0;
 /// A card's layer over the window, and its fine darker edge.
 const CARD_FILL: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0x0D);
 const CARD_EDGE: Rgba = Rgba(0, 0, 0, 0x38);
+const CARD_FILL_LIGHT: Rgba = Rgba(0xFF, 0xFF, 0xFF, 0xB3);
+const CARD_EDGE_LIGHT: Rgba = Rgba(0, 0, 0, 0x14);
 /// The knob of a switch that is on: text on the accent colour.
 const INK: Rgba = Rgba(0, 0, 0, 0xFF);
 /// A slider's thumb.
 const THUMB: Rgba = Rgba(0x45, 0x45, 0x45, 0xFF);
 
-/// White at `a`, brighter under the pointer and a little less so while pressed.
+/// The ink at `a`, stronger under the pointer and a little less so while pressed.
 pub fn lit(a: u8, look: Look) -> Rgba {
     faint(match look {
         Look::Idle => a,
@@ -69,8 +101,8 @@ pub fn lit(a: u8, look: Look) -> Rgba {
 
 /// A settings card: a lighter layer over the window with a fine darker edge.
 pub fn card(p: &mut Painter, r: RectF) {
-    p.round_rect(r, R_CARD, CARD_FILL);
-    p.round_rect_stroke(r, R_CARD, 1.0, CARD_EDGE);
+    p.round_rect(r, R_CARD, if is_light() { CARD_FILL_LIGHT } else { CARD_FILL });
+    p.round_rect_stroke(r, R_CARD, 1.0, if is_light() { CARD_EDGE_LIGHT } else { CARD_EDGE });
 }
 
 /// A card under the pointer, over its usual layer. Pressed looks the same:
@@ -161,14 +193,14 @@ pub fn switch_at(p: &mut Painter, right: f32, cy: f32, on: f32, look: Look) -> R
     }
     let (k, kr) = knob(t, on, look);
     let off = faint(if look == Look::Idle { 0xC5 } else { 0xE6 });
-    p.round_rect(k, kr, blend(off, INK, on));
+    p.round_rect(k, kr, blend(off, if is_light() { WHITE } else { INK }, on));
     t
 }
 
 /// The words beside a switch, "On" or "Off", as Windows' Settings shows them.
 /// They get the width they need: "Desactivado" is wider than a fixed 60.
 pub fn switch_words(p: &mut Painter, right: f32, cy: f32, words: &str) {
-    let st = TextStyle { size: 14.0, color: WHITE, align: Align::Right, ..TextStyle::default() };
+    let st = TextStyle { size: 14.0, color: ink(), align: Align::Right, ..TextStyle::default() };
     let w = p.text_width(words, &st).ceil() + 1.0;
     p.text(words, RectF { x: right - SWITCH_W - SWITCH_WORDS_GAP - w, y: cy - 10.0, w, h: 20.0 }, &st);
 }
@@ -196,7 +228,7 @@ const SEG_PAD: f32 = 3.0;
 const SEG_ROOM: f32 = 14.0;
 
 fn seg_style(on: bool) -> TextStyle {
-    TextStyle { size: 13.0, weight: if on { 600 } else { 400 }, color: if on { WHITE } else { faint(0xC8) }, align: Align::Center, ..TextStyle::default() }
+    TextStyle { size: 13.0, weight: if on { 600 } else { 400 }, color: if on { ink() } else { faint(0xC8) }, align: Align::Center, ..TextStyle::default() }
 }
 
 fn segment_widths(p: &Painter, labels: &[&str]) -> Vec<f32> {
@@ -265,7 +297,7 @@ pub fn slider(p: &mut Painter, track: RectF, frac: f32, look: Look) {
     p.round_rect(bar, 2.0, faint(0x60));
     let x = track.x + track.w * frac.clamp(0.0, 1.0);
     p.round_rect(RectF { w: (x - track.x).max(4.0), ..bar }, 2.0, accent);
-    p.circle(x, cy, THUMB_R, THUMB);
+    p.circle(x, cy, THUMB_R, if is_light() { WHITE } else { THUMB });
     let ring = RectF { x: x - THUMB_R, y: cy - THUMB_R, w: 2.0 * THUMB_R, h: 2.0 * THUMB_R };
     p.round_rect_stroke(ring, THUMB_R, 1.0, faint(0x14));
     let dot = match look {
@@ -282,7 +314,7 @@ const BUTTON_ROOM: f32 = 16.0;
 
 /// A button at (`x`, `y`); returns where it is.
 pub fn button(p: &mut Painter, ptr: &Pointer, x: f32, y: f32, label: &str) -> RectF {
-    let st = TextStyle { size: 13.0, color: WHITE, align: Align::Center, ..TextStyle::default() };
+    let st = TextStyle { size: 13.0, color: ink(), align: Align::Center, ..TextStyle::default() };
     let b = RectF { x, y, w: p.text_width(label, &st).ceil() + 2.0 * BUTTON_ROOM, h: BUTTON_H };
     let look = ptr.look(b);
     let fill = match look {
@@ -330,7 +362,7 @@ fn chip_as(p: &mut Painter, ptr: &Pointer, r: RectF, name: &str, sub: Option<&st
     let check = if tick { 22.0 } else { 0.0 };
     let words = RectF { x: r.x + 12.0, w: r.w - 24.0, ..r };
     let short = RectF { w: words.w - check, ..words };
-    let st = TextStyle { size: 12.5, weight: if marked { 600 } else { 400 }, color: if marked { WHITE } else { faint(0xDC) }, ..TextStyle::default() };
+    let st = TextStyle { size: 12.5, weight: if marked { 600 } else { 400 }, color: if marked { ink() } else { faint(0xDC) }, ..TextStyle::default() };
     match sub {
         Some(sub) => {
             p.text(name, RectF { y: r.y + r.h / 2.0 - 16.0, h: 17.0, ..short }, &st);

@@ -109,31 +109,36 @@ impl Default for Contents {
 /// with Start's and the apps' buttons `button` long.
 pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents, button: f32) -> DockParts {
     let Contents { no_start, search, tasks, tray, chevron, mic, lang, net, net_speed, sound, quick, battery, clock, desktop, status_order } = contents;
+    // The status area grows with the apps' icons, so the tray and the rest
+    // stay in the same proportion to them.
+    let k = button / BUTTON_W;
+    let (chevron_w, tray_w) = (CHEVRON_W * k, TRAY_W * k);
     let cell = |at: f32, size: f32| {
         if vertical { RectF { x: 0.0, y: at, w: thick, h: size } } else { RectF { x: at, y: 0.0, w: size, h: thick } }
     };
     let (battery_len, clock_len) = if vertical { (BATTERY_LEN_V, CLOCK_LEN_V) } else { (BATTERY_LEN, CLOCK_LEN) };
+    let (battery_len, clock_len) = (battery_len * k, clock_len * k);
     let battery_len = if battery { battery_len } else { 0.0 };
     let clock_len = if clock { clock_len } else { 0.0 };
     // With nothing after it, there is nothing to divide.
     let divider_len = if tray > 0 || chevron || mic || lang || net || sound || quick || battery || clock || desktop { DIVIDER } else { 0.0 };
     let desktop_len = if desktop { DESKTOP_W } else { 0.0 };
-    let mic_len = if mic { TRAY_W } else { 0.0 };
+    let mic_len = if mic { tray_w } else { 0.0 };
     let net_len = match (net, net_speed, vertical) {
-        (_, false, _) => TRAY_W,
-        (true, true, false) => TRAY_W + SPEED_LEN,
-        (true, true, true) => TRAY_W + SPEED_LEN_V,
-        (false, true, false) => SPEED_ALONE_LEN,
-        (false, true, true) => SPEED_LEN_V,
+        (_, false, _) => tray_w,
+        (true, true, false) => tray_w + SPEED_LEN * k,
+        (true, true, true) => tray_w + SPEED_LEN_V * k,
+        (false, true, false) => SPEED_ALONE_LEN * k,
+        (false, true, true) => SPEED_LEN_V * k,
     };
     let net = net || net_speed;
-    let icons_len = if net { net_len } else { 0.0 } + TRAY_W * (usize::from(sound) + usize::from(quick)) as f32;
+    let icons_len = if net { net_len } else { 0.0 } + tray_w * (usize::from(sound) + usize::from(quick)) as f32;
     let lang_len = match (lang, vertical) {
         (false, _) => 0.0,
-        (true, false) => LANG_LEN,
-        (true, true) => LANG_LEN_V,
+        (true, false) => LANG_LEN * k,
+        (true, true) => LANG_LEN_V * k,
     };
-    let tail = divider_len + if chevron { CHEVRON_W } else { 0.0 } + TRAY_W * tray as f32 + mic_len + lang_len + icons_len + battery_len + clock_len + desktop_len;
+    let tail = divider_len + if chevron { chevron_w } else { 0.0 } + tray_w * tray as f32 + mic_len + lang_len + icons_len + battery_len + clock_len + desktop_len;
     let search_len = if search { button } else { 0.0 };
     let start_len = if no_start { 0.0 } else { button };
     let fixed = DOCK_PAD + start_len + search_len + tail + DOCK_PAD;
@@ -160,14 +165,14 @@ pub fn layout_dock(thick: f32, max_len: f32, vertical: bool, contents: Contents,
     for item in status_order {
         match item {
             StatusItem::Tray => {
-                parts.chevron = chevron.then(|| take(CHEVRON_W));
-                parts.tray = (0..tray).map(|_| take(TRAY_W)).collect();
+                parts.chevron = chevron.then(|| take(chevron_w));
+                parts.tray = (0..tray).map(|_| take(tray_w)).collect();
             }
             StatusItem::Mic => parts.mic = mic.then(|| take(mic_len)),
             StatusItem::Language => parts.lang = lang.then(|| take(lang_len)),
             StatusItem::Network => parts.net = net.then(|| take(net_len)),
-            StatusItem::Sound => parts.sound = sound.then(|| take(TRAY_W)),
-            StatusItem::Quick => parts.quick = quick.then(|| take(TRAY_W)),
+            StatusItem::Sound => parts.sound = sound.then(|| take(tray_w)),
+            StatusItem::Quick => parts.quick = quick.then(|| take(tray_w)),
             StatusItem::Battery => parts.battery = battery.then(|| take(battery_len)),
             StatusItem::Clock => parts.clock = clock.then(|| take(clock_len)),
         }
@@ -277,6 +282,24 @@ mod tests {
         }
     }
 
+    #[test]
+    fn status_items_grow_with_the_icon_size() {
+        for vertical in [false, true] {
+            let normal = layout_dock(48.0, 2000.0, vertical, all_status_items(), BUTTON_W);
+            let bigger = layout_dock(48.0, 2000.0, vertical, all_status_items(), BUTTON_W * 1.5);
+            let lengths = |p: &DockParts| {
+                let len = |r: RectF| if vertical { r.h } else { r.w };
+                [
+                    len(p.chevron.unwrap()), len(p.tray[0]), len(p.mic.unwrap()),
+                    len(p.lang.unwrap()), len(p.net.unwrap()), len(p.sound.unwrap()),
+                    len(p.quick.unwrap()), len(p.battery.unwrap()), len(p.clock.unwrap()),
+                ]
+            };
+            assert_eq!(lengths(&bigger), lengths(&normal).map(|l| l * 1.5), "vertical={vertical}");
+            let len = |r: RectF| if vertical { r.h } else { r.w };
+            assert_eq!(len(bigger.desktop.unwrap()), len(normal.desktop.unwrap()));
+        }
+    }
     fn reordered_dock(vertical: bool) -> DockParts {
         use StatusItem::*;
         let status_order = [Clock, Quick, Battery, Sound, Tray, Network, Language, Mic];

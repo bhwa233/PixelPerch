@@ -64,7 +64,12 @@ pub enum Page {
 
 impl Page {
     pub fn install() -> Page {
-        if winver::build() < winver::OLDEST {
+        Self::install_on(winver::build())
+    }
+
+    /// The install page for a Windows of `build`, or why there is none.
+    pub fn install_on(build: u32) -> Page {
+        if build < winver::OLDEST {
             return Page::Trouble(tr("PixelPerch needs Windows 11, or Windows 10 version 2004 or later.").into());
         }
         Page::Install { dir: install::default_dir(), notifications: true }
@@ -167,7 +172,7 @@ fn create(page: Page) -> Result<HWND> {
         let hwnd = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, CLASS, &title, STYLE, CW_USEDEFAULT, CW_USEDEFAULT, W as i32, H as i32, None, None, Some(instance.into()), None)?;
         let dpi = GetDpiForWindow(hwnd);
         centre(hwnd, dpi);
-        glass(hwnd);
+        glass(hwnd, false);
         let win = Win::new(hwnd, page, dpi as f32 / 96.0)?;
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, Box::into_raw(Box::new(win)) as isize);
         let _ = ShowWindow(hwnd, SW_SHOWNORMAL);
@@ -318,6 +323,7 @@ impl Win {
 
     fn hit_at(&self, lparam: LPARAM) -> Option<Hit> {
         let x = (lparam.0 & 0xFFFF) as i16 as f32 / self.scale;
+        let x = if crate::i18n::rtl() { W - x } else { x };
         let y = ((lparam.0 >> 16) & 0xFFFF) as i16 as f32 / self.scale;
         self.hits.iter().rev().find(|(r, _)| r.contains(x, y)).map(|(_, h)| *h)
     }
@@ -385,8 +391,11 @@ impl Win {
 
     fn redraw(&mut self) {
         let mut hits = Vec::new();
-        let blur = crate::render::transparency_enabled();
+        let blur = crate::render::blur_behind();
         let res = draw_on(&self.surface, &self.dev.dwrite, &self.text, &theme(), self.scale, |p| {
+            if crate::i18n::rtl() {
+                p.mirror(W);
+            }
             if !blur {
                 aurora(p, W, H);
             }
@@ -517,5 +526,20 @@ mod tests {
     fn the_app_runs_even_without_notifications() {
         assert!(matches!(installed_page(Ok(Some(Outcome::Failed("no".into())))), Page::Done(_, t) if t.contains("no. You can do it later")));
         assert!(matches!(installed_page(Err("full".into())), Page::Trouble(t) if t == "full"));
+    }
+
+    #[test]
+    fn an_older_windows_is_told_what_it_needs() {
+        let told = tr("PixelPerch needs Windows 11, or Windows 10 version 2004 or later.");
+        for build in [0, 10240, 17763, 18362, 19040] {
+            assert!(matches!(Page::install_on(build), Page::Trouble(t) if t == told), "{build}");
+        }
+    }
+
+    #[test]
+    fn windows_10_version_2004_and_every_later_windows_can_install() {
+        for build in [19041, 19044, 22000, 22631, 26100] {
+            assert!(matches!(Page::install_on(build), Page::Install { notifications: true, .. }), "{build}");
+        }
     }
 }

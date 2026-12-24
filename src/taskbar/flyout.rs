@@ -20,6 +20,7 @@ use windows::core::{BOOL, PCWSTR, Result, w};
 use super::geometry::{self, Side};
 use super::tray::parse::TrayId;
 use crate::config::{Rgba, Theme};
+use crate::ui::painter::mirror_x;
 use crate::layout::{RectF, RectI};
 use crate::monitors::MonitorInfo;
 use crate::render::device::RenderDevice;
@@ -336,7 +337,12 @@ impl Flyout {
 
     /// Paints the content (DIP coordinates from the flyout's corner).
     pub fn draw(&self, dev: &RenderDevice, text: &TextCache, theme: &Theme, f: impl FnOnce(&mut Painter)) -> Result<()> {
-        draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, f)
+        draw_on(self.visual.content_surface(), &dev.dwrite, text, theme, self.scale, |p| {
+            if crate::i18n::rtl() {
+                p.mirror(self.size.0);
+            }
+            f(p);
+        })
     }
 
     /// Shows it, springing out of its button, and takes focus so a click
@@ -362,7 +368,7 @@ impl Flyout {
     /// Lights up `r` (DIP), or fades the light out.
     pub fn show_hover(&mut self, r: Option<RectF>, theme: &Theme) {
         let s = self.scale;
-        let px = r.map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
+        let px = r.map(|r| self.shown_at(r)).map(|r| RectF { x: r.x * s, y: r.y * s, w: r.w * s, h: r.h * s });
         let c = Rgba(theme.text.0, theme.text.1, theme.text.2, HOVER_ALPHA);
         // Like Windows' menus, the row lights up under the pointer at once.
         if let Err(e) = self.visual.set_highlight_now(px, HOVER_RADIUS * s, c) {
@@ -375,9 +381,15 @@ impl Flyout {
         self.scale
     }
 
-    /// A client point (physical px) in DIP.
+    /// A client point (physical px) in DIP, as what is drawn counts it.
     pub fn to_dip(&self, x: i32, y: i32) -> (f32, f32) {
-        (x as f32 / self.scale, y as f32 / self.scale)
+        let x = x as f32 / self.scale;
+        (if crate::i18n::rtl() { self.size.0 - x } else { x }, y as f32 / self.scale)
+    }
+
+    /// Where something drawn at `r` is on screen: the other side when mirrored.
+    pub fn shown_at(&self, r: RectF) -> RectF {
+        if crate::i18n::rtl() { mirror_x(r, self.size.0) } else { r }
     }
 }
 
