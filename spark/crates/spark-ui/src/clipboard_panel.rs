@@ -12,7 +12,6 @@ use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::empty::{Empty, EmptyDescription, EmptyHeader};
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::kbd::Kbd;
-use gpui_kit::component::list::{List, ListDelegate, ListItem, ListState};
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
 use gpui_kit::component::tag::Tag;
 use gpui_kit::component::{ActiveTheme, Icon, IndexPath, Sizable};
@@ -58,9 +57,17 @@ enum CollectionFilter {
     Pinned,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HistoryRow {
+    Header(usize),
+    Entry(IndexPath),
+    FoldPinned(IndexPath),
+}
+
 struct Entries {
     entries: Vec<Entry>,
     sections: [Vec<Option<usize>>; 3],
+    rows: Vec<HistoryRow>,
     pinned_expanded: bool,
     hidden_pins: usize,
     query: String,
@@ -68,7 +75,6 @@ struct Entries {
     merge_selection: Option<Vec<i64>>,
     selected: Option<IndexPath>,
     commands: async_channel::Sender<Command>,
-    panel: WeakEntity<HistoryPanel>,
     request: u64,
     pending_paste: Option<(u64, i64)>,
     paste_on_release: Option<(i64, bool)>,
@@ -130,6 +136,34 @@ impl Entries {
             }
             pinned.push(None);
         }
+        self.rows.clear();
+        for (section, items) in self.sections.iter().enumerate() {
+            if items.is_empty() {
+                continue;
+            }
+            self.rows.push(HistoryRow::Header(section));
+            for (row, item) in items.iter().enumerate() {
+                let index = IndexPath::new(row).section(section);
+                self.rows.push(match item {
+                    Some(_) => HistoryRow::Entry(index),
+                    None => HistoryRow::FoldPinned(index),
+                });
+            }
+        }
+    }
+
+    fn is_fold_row(&self, index: IndexPath) -> bool {
+        self.sections
+            .get(index.section)
+            .and_then(|rows| rows.get(index.row))
+            .is_some_and(Option::is_none)
+    }
+
+    fn row_index(&self, index: IndexPath) -> Option<usize> {
+        self.rows.iter().position(|row| match *row {
+            HistoryRow::Entry(path) | HistoryRow::FoldPinned(path) => path == index,
+            HistoryRow::Header(_) => false,
+        })
     }
 
     fn entry(&self, index: IndexPath) -> Option<&Entry> {
@@ -196,98 +230,120 @@ impl Entries {
     }
 }
 
-impl ListDelegate for Entries {
-    type Item = ListItem;
-
-    fn sections_count(&self, _: &App) -> usize {
-        self.sections.len()
-    }
-
-    fn items_count(&self, section: usize, _: &App) -> usize {
-        self.sections[section].len()
-    }
-
-    fn render_section_header(
+impl HistoryPanel {
+    fn render_row(
         &mut self,
-        section: usize,
+        row_ix: usize,
         _: &mut Window,
-        cx: &mut Context<ListState<Self>>,
-    ) -> Option<impl IntoElement> {
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let Some(&row) = self.entries.rows.get(row_ix) else {
+            return div().into_any_element();
+        };
+        match row {
+            HistoryRow::Header(section) => self.render_section_header(section, cx),
+            HistoryRow::FoldPinned(index) => self.render_fold_pinned(index, cx),
+            HistoryRow::Entry(index) => self.render_entry_card(index, cx),
+        }
+    }
+
+    fn render_section_header(&self, section: usize, cx: &Context<Self>) -> AnyElement {
         let label = [
             tr("已固定", "Pinned"),
             tr("今天", "Today"),
             tr("较早", "Earlier"),
         ][section];
-        Some(
-            div()
-                .id(("clipboard-section", section))
-                .role(Role::Heading)
-                .aria_label(label)
-                .h(px(22.))
-                .px(px(4.))
-                .flex()
-                .items_center()
-                .text_size(px(11.))
-                .font_weight(FontWeight::MEDIUM)
-                .text_color(cx.theme().muted_foreground)
-                .child(label),
-        )
+        div()
+            .id(("clipboard-section", section))
+            .w_full()
+            .role(Role::Heading)
+            .aria_label(label)
+            .h(px(22.))
+            .px(px(4.))
+            .flex()
+            .items_center()
+            .text_size(px(11.))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(cx.theme().muted_foreground)
+            .child(label)
+            .into_any_element()
     }
 
-    fn perform_search(
-        &mut self,
-        query: &str,
-        _: &mut Window,
-        cx: &mut Context<ListState<Self>>,
-    ) -> Task<()> {
-        self.query = query.to_owned();
-        self.filter();
-        cx.notify();
-        Task::ready(())
-    }
-
-    fn render_item(
-        &mut self,
-        index: IndexPath,
-        _: &mut Window,
-        cx: &mut Context<ListState<Self>>,
-    ) -> Option<Self::Item> {
-        // GPUI Kit's List uses a uniform row height. Give the metadata and two-line
-        // preview separate space so image rows and text rows share the same scroll geometry.
-        let Some(entry) = self.entry(index) else {
-            let label = if self.pinned_expanded {
-                crate::i18n::tr("收起固定条目", "Show fewer pinned entries").to_owned()
-            } else {
-                crate::i18n::tr_format!(
-                    "显示另外 {} 个固定条目",
-                    "Show {} more pinned entries",
-                    self.hidden_pins
-                )
-            };
-            return Some(
-                ListItem::new(index)
-                    .h(px(84.))
-                    .mb(px(5.))
+    fn render_fold_pinned(&self, index: IndexPath, cx: &mut Context<Self>) -> AnyElement {
+        let is_selected = self.entries.selected == Some(index);
+        let (primary, list_active, list_hover, muted) = {
+            let t = cx.theme();
+            (t.primary, t.list_active, t.list_hover, t.muted_foreground)
+        };
+        let label = if self.entries.pinned_expanded {
+            crate::i18n::tr("收起固定条目", "Show fewer pinned entries").to_owned()
+        } else {
+            crate::i18n::tr_format!(
+                "显示另外 {} 个固定条目",
+                "Show {} more pinned entries",
+                self.entries.hidden_pins
+            )
+        };
+        div()
+            .w_full()
+            .pb(px(5.))
+            .child(
+                div()
+                    .id(("clip-fold-pinned", index.row))
+                    .w_full()
+                    .px(px(10.))
+                    .py(px(6.))
                     .rounded(px(6.))
-                    .accessibility_label(label.clone())
+                    .border_1()
+                    .border_color(if is_selected {
+                        primary
+                    } else {
+                        transparent_black()
+                    })
+                    .bg(if is_selected {
+                        list_active
+                    } else {
+                        transparent_black()
+                    })
+                    .when(!is_selected, |el| el.hover(move |s| s.bg(list_hover)))
+                    .cursor_pointer()
+                    .aria_label(label.clone())
+                    .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
+                        if event.pressed_button.is_none() && this.entries.selected != Some(index) {
+                            this.entries.selected = Some(index);
+                            cx.notify();
+                        }
+                    }))
+                    .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                        this.entries.selected = Some(index);
+                        let secondary =
+                            event.modifiers().control || event.modifiers().platform;
+                        this.confirm_selected(secondary, window, cx);
+                    }))
                     .child(
                         div()
                             .flex()
                             .items_center()
                             .gap_2()
                             .text_xs()
-                            .text_color(cx.theme().muted_foreground)
+                            .text_color(muted)
                             .child(Icon::new(IconName::ChevronDown).size(px(14.)))
                             .child(label),
                     ),
-            );
+            )
+            .into_any_element()
+    }
+
+    fn render_entry_card(&self, index: IndexPath, cx: &mut Context<Self>) -> AnyElement {
+        let Some(entry) = self.entries.entry(index) else {
+            return div().into_any_element();
         };
         let id = entry.id;
         let pinned = entry.pinned;
         let favorite = entry.favorite;
         let archived = entry.archived;
-        let is_selected = self.selected == Some(index);
-        let number = self.number(index);
+        let is_selected = self.entries.selected == Some(index);
+        let number = self.entries.number(index);
         let color_swatch = (!entry.files && entry.image.is_none())
             .then(|| parse_clip_color(&entry.text))
             .flatten();
@@ -346,7 +402,7 @@ impl ListDelegate for Entries {
         };
         let commands = self.commands.clone();
         let pin_commands = self.commands.clone();
-        let menu_panel = self.panel.clone();
+        let menu_panel = cx.weak_entity();
         let menu_commands = self.commands.clone();
         let menu_details = entry.details.clone();
         let menu_image = entry.image.clone();
@@ -513,8 +569,16 @@ impl ListDelegate for Entries {
                         .child(first.to_owned()),
                 )
         } else {
+            let normalized = clipboard::normalize_text(&entry.text);
+            let trimmed = normalized.trim_matches('\n');
+            let preview_text = if trimmed.is_empty() {
+                normalized
+            } else {
+                trimmed.to_owned()
+            };
             div()
                 .w_full()
+                .min_w_0()
                 .when(is_code || is_link, |el| {
                     el.font_family(mono_font.clone())
                         .text_size(px(12.))
@@ -524,17 +588,17 @@ impl ListDelegate for Entries {
                     el.text_size(px(13.)).line_height(px(18.))
                 })
                 .text_color(foreground)
-                .line_clamp(2)
-                .child(entry.text.clone())
+                .text_ellipsis()
+                .line_clamp(5)
+                .child(preview_text)
         };
         let show_meta_tags = color_swatch.is_none() && (!note.is_empty() || !tag_items.is_empty());
 
         let card_body = div()
             .id(("clip-card", id as usize))
             .w_full()
-            .h(px(84.))
             .px(px(10.))
-            .py(px(7.))
+            .py(px(5.))
             .rounded(px(6.))
             .bg(if is_selected { list_active } else { group_box })
             .border_1()
@@ -542,7 +606,6 @@ impl ListDelegate for Entries {
             .when(!is_selected, |el| el.hover(move |s| s.bg(list_hover)))
             .flex()
             .flex_col()
-            .justify_between()
             .gap(px(4.))
             .child(
                 div()
@@ -570,7 +633,7 @@ impl ListDelegate for Entries {
                             .text_color(muted)
                             .child(meta),
                     )
-                    .when_some(self.merge_selection.as_ref(), |row, selected| {
+                    .when_some(self.entries.merge_selection.as_ref(), |row, selected| {
                         row.child(
                             Checkbox::new(("merge-item", id as usize))
                                 .checked(selected.contains(&id))
@@ -579,10 +642,8 @@ impl ListDelegate for Entries {
                                     "Select item {}",
                                     index.row + 1
                                 ))
-                                .on_change(cx.listener(move |list, checked, _, cx| {
-                                    if let Some(selected) =
-                                        &mut list.delegate_mut().merge_selection
-                                    {
+                                .on_change(cx.listener(move |this, checked, _, cx| {
+                                    if let Some(selected) = &mut this.entries.merge_selection {
                                         if *checked {
                                             if !selected.contains(&id) {
                                                 selected.push(id);
@@ -840,82 +901,98 @@ impl ListDelegate for Entries {
                 )
             });
 
-        Some(
-            ListItem::new(index)
-                .h(px(84.))
-                .p_0()
-                .mb(px(5.))
-                .rounded(px(6.))
-                .on_mouse_enter(
-                    cx.listener(move |list, event: &MouseMoveEvent, window, cx| {
-                        if event.pressed_button.is_none() && list.selected_index() != Some(index) {
-                            list.set_selected_index(Some(index), window, cx);
+        div()
+            .w_full()
+            .pb(px(5.))
+            .child(
+                div()
+                    .id(("clip-row", id as usize))
+                    .w_full()
+                    .rounded(px(6.))
+                    .cursor_pointer()
+                    .role(Role::Group)
+                    .aria_label(entry.text.clone())
+                    .on_mouse_move(cx.listener(move |this, event: &MouseMoveEvent, _, cx| {
+                        if event.pressed_button.is_none() && this.entries.selected != Some(index) {
+                            this.entries.selected = Some(index);
                             cx.notify();
                         }
-                    }),
-                )
-                .role(Role::Group)
-                .accessibility_label(entry.text.clone())
-                .child(card_body),
-        )
+                    }))
+                    .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                        this.entries.selected = Some(index);
+                        let secondary =
+                            event.modifiers().control || event.modifiers().platform;
+                        this.confirm_selected(secondary, window, cx);
+                    }))
+                    .child(card_body),
+            )
+            .into_any_element()
     }
 
-    fn render_empty(
-        &mut self,
-        _: &mut Window,
-        _: &mut Context<ListState<Self>>,
-    ) -> impl IntoElement {
-        Empty::new().header(
-            EmptyHeader::new().description(
-                EmptyDescription::new()
-                    .child(crate::i18n::tr("没有剪贴板条目", "No clipboard entries")),
-            ),
-        )
+    fn sync_list_state(&self, reset_scroll: bool) {
+        let count = self.entries.rows.len();
+        let prev_top = (!reset_scroll).then(|| self.list_state.logical_scroll_top());
+        self.list_state.reset_with_uniform_height(count, px(54.));
+        if let Some(mut top) = prev_top
+            && count > 0
+        {
+            if top.item_ix >= count {
+                top = ListOffset {
+                    item_ix: count - 1,
+                    offset_in_item: px(0.),
+                };
+            }
+            self.list_state.scroll_to(top);
+        }
     }
 
-    fn set_selected_index(
+    fn reveal_selected(&self, moving_up: bool) {
+        let Some(index) = self.entries.selected else {
+            return;
+        };
+        let Some(mut row_ix) = self.entries.row_index(index) else {
+            return;
+        };
+        if moving_up
+            && index.row == 0
+            && row_ix > 0
+            && matches!(
+                self.entries.rows.get(row_ix - 1),
+                Some(HistoryRow::Header(_))
+            )
+        {
+            row_ix -= 1;
+        }
+        self.list_state.scroll_to_reveal_item(row_ix);
+    }
+
+    fn confirm_selected(
         &mut self,
-        index: Option<IndexPath>,
-        _: &mut Window,
-        _: &mut Context<ListState<Self>>,
+        secondary: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
     ) {
-        self.selected = index;
-    }
-
-    fn confirm(&mut self, secondary: bool, window: &mut Window, cx: &mut Context<ListState<Self>>) {
         if !secondary {
-            if let Some(index) = self.selected
-                && self.sections[index.section]
-                    .get(index.row)
-                    .is_some_and(Option::is_none)
+            if let Some(index) = self.entries.selected
+                && self.entries.is_fold_row(index)
             {
-                self.pinned_expanded = !self.pinned_expanded;
-                self.filter();
-                let fold = self.sections[0].len() - 1;
-                window.on_next_frame({
-                    let list = cx.entity();
-                    move |window, cx| {
-                        list.update(cx, |list, cx| {
-                            list.set_selected_index(Some(IndexPath::new(fold)), window, cx);
-                            list.scroll_to_selected_item(window, cx);
-                        })
-                    }
-                });
+                self.entries.pinned_expanded = !self.entries.pinned_expanded;
+                self.entries.filter();
+                let fold = self.entries.sections[0].len() - 1;
+                self.entries.selected = Some(IndexPath::new(fold));
+                self.sync_list_state(false);
+                self.reveal_selected(false);
             } else {
-                self.request_paste(false, window, cx);
+                self.entries.request_paste(false, window, cx);
             }
         }
         cx.notify();
     }
-
-    fn cancel(&mut self, window: &mut Window, cx: &mut Context<ListState<Self>>) {
-        self.cancel_paste();
-        app::dismiss(window, cx, true);
-    }
 }
 
 pub struct HistoryPanel {
-    entries: Entity<ListState<Entries>>,
+    entries: Entries,
+    list_state: ListState,
     search: Entity<InputState>,
     _search_changes: Subscription,
     _history_keys: Subscription,
@@ -942,7 +1019,6 @@ pub struct HistoryPanel {
     win_v_error: Option<String>,
     merging: bool,
     probe: bool,
-    _changes: Subscription,
     _draft_changes: Subscription,
 }
 
@@ -954,29 +1030,23 @@ impl HistoryPanel {
         probe: bool,
         cx: &mut Context<Self>,
     ) -> Self {
-        let panel_handle = cx.weak_entity();
-        let entries = cx.new(|cx| {
-            ListState::new(
-                Entries {
-                    entries: Vec::new(),
-                    sections: Default::default(),
-                    pinned_expanded: false,
-                    hidden_pins: 0,
-                    query: String::new(),
-                    collection: CollectionFilter::History,
-                    merge_selection: None,
-                    selected: None,
-                    commands: commands.clone(),
-                    panel: panel_handle,
-                    request: 0,
-                    pending_paste: None,
-                    paste_on_release: None,
-                    paste_error: None,
-                },
-                window,
-                cx,
-            )
-        });
+        let entries = Entries {
+            entries: Vec::new(),
+            sections: Default::default(),
+            rows: Vec::new(),
+            pinned_expanded: false,
+            hidden_pins: 0,
+            query: String::new(),
+            collection: CollectionFilter::History,
+            merge_selection: None,
+            selected: None,
+            commands: commands.clone(),
+            request: 0,
+            pending_paste: None,
+            paste_on_release: None,
+            paste_error: None,
+        };
+        let list_state = ListState::new(0, ListAlignment::Top, px(300.));
         let search = cx.new(|cx| {
             InputState::new(window, cx).placeholder(tr("搜索剪贴板", "Search clipboard"))
         });
@@ -1004,9 +1074,8 @@ impl HistoryPanel {
                 cx.stop_propagation();
             }
         });
-        let changes = cx.observe(&entries, |_, _, cx| cx.notify());
         let activation = cx.observe_window_activation(window, |panel, window, cx| {
-            let finishing_paste = panel.entries.read(cx).delegate().pending_paste.is_some()
+            let finishing_paste = panel.entries.pending_paste.is_some()
                 && app::clipboard_target_is_foreground(window, cx);
             if !panel.probe
                 && !window.is_window_active()
@@ -1047,6 +1116,7 @@ impl HistoryPanel {
         });
         Self {
             entries,
+            list_state,
             search,
             _search_changes: search_changes,
             _history_keys: history_keys,
@@ -1073,7 +1143,6 @@ impl HistoryPanel {
             win_v_error: None,
             merging: false,
             probe,
-            _changes: changes,
             _draft_changes: draft_changes,
         }
     }
@@ -1095,9 +1164,8 @@ impl HistoryPanel {
         cx.notify();
     }
 
-    pub fn cancel_paste(&mut self, cx: &mut Context<Self>) {
-        self.entries
-            .update(cx, |list, _| list.delegate_mut().cancel_paste());
+    pub fn cancel_paste(&mut self, _cx: &mut Context<Self>) {
+        self.entries.cancel_paste();
     }
 
     pub fn finish_details(&mut self, success: bool, cx: &mut Context<Self>) {
@@ -1198,10 +1266,7 @@ impl HistoryPanel {
     pub fn finish_merge(&mut self, success: bool, cx: &mut Context<Self>) {
         self.merging = false;
         if success {
-            self.entries.update(cx, |list, cx| {
-                list.delegate_mut().merge_selection = None;
-                cx.notify();
-            });
+            self.entries.merge_selection = None;
         }
         cx.notify();
     }
@@ -1213,13 +1278,10 @@ impl HistoryPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.entries.update(cx, |list, cx| {
-            list.set_selected_index(Some(index), window, cx);
-            let entries = list.delegate_mut();
-            entries.cancel_paste();
-            entries.request_paste(plain_only, window, cx);
-            cx.notify();
-        });
+        self.entries.selected = Some(index);
+        self.entries.cancel_paste();
+        self.entries.request_paste(plain_only, window, cx);
+        cx.notify();
     }
 
     fn open_text_editor(
@@ -1276,8 +1338,7 @@ impl HistoryPanel {
     pub(crate) fn reset_on_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.search
             .update(cx, |search, cx| search.set_value("", window, cx));
-        self.entries
-            .update(cx, |list, _| list.delegate_mut().query.clear());
+        self.entries.query.clear();
         self.search.read(cx).focus_handle(cx).focus(window, cx);
         self.change_collection(CollectionFilter::History, window, cx);
     }
@@ -1296,19 +1357,14 @@ impl HistoryPanel {
             2 => "down",
             3 => "enter",
             4 => {
-                self.entries.update(cx, |list, cx| {
-                    let entries = list.delegate_mut();
-                    if let Some(index) = entries.selected
-                        && entries.sections[index.section]
-                            .get(index.row)
-                            .is_some_and(Option::is_none)
-                    {
-                        entries.confirm(false, window, cx);
-                    } else {
-                        entries.request_paste(true, window, cx);
-                        cx.notify();
-                    }
-                });
+                if let Some(index) = self.entries.selected
+                    && self.entries.is_fold_row(index)
+                {
+                    self.confirm_selected(false, window, cx);
+                } else {
+                    self.entries.request_paste(true, window, cx);
+                    cx.notify();
+                }
                 return;
             }
             5 if (1..=9).contains(&number) => {
@@ -1336,22 +1392,17 @@ impl HistoryPanel {
         self.handle_history_key(&keystroke, true, window, cx);
     }
 
-    fn change_query(&mut self, query: String, window: &mut Window, cx: &mut Context<Self>) {
-        self.entries.update(cx, |list, cx| {
-            let entries = list.delegate_mut();
-            if entries.query == query {
-                return;
-            }
-            entries.cancel_paste();
-            entries.query = query;
-            entries.filter();
-            let selection = entries.index_paths().next();
-            list.set_selected_index(selection, window, cx);
-            list.scroll_handle()
-                .base_handle()
-                .set_offset(point(px(0.), px(0.)));
-            cx.notify();
-        });
+    fn change_query(&mut self, query: String, _window: &mut Window, cx: &mut Context<Self>) {
+        if self.entries.query == query {
+            return;
+        }
+        self.entries.cancel_paste();
+        self.entries.query = query;
+        self.entries.filter();
+        let selected = self.entries.index_paths().next();
+        self.entries.selected = selected;
+        self.sync_list_state(true);
+        cx.notify();
     }
 
     fn handle_history_key(
@@ -1389,10 +1440,10 @@ impl HistoryPanel {
                 && !modifiers.platform
                 && !modifiers.shift =>
             {
-                let list = self.entries.read(cx);
-                if let Some(entry) = list
-                    .selected_index()
-                    .and_then(|index| list.delegate().entry(index))
+                if let Some(entry) = self
+                    .entries
+                    .selected
+                    .and_then(|index| self.entries.entry(index))
                 {
                     let _ = self
                         .commands
@@ -1401,31 +1452,29 @@ impl HistoryPanel {
                 true
             }
             "up" | "down" if plain_key => {
-                self.entries.update(cx, |list, cx| {
-                    let entries = list.delegate();
-                    let current = list.selected_index();
-                    let selection = if keystroke.key == "down" {
-                        entries.index_paths().find(|index| {
-                            current.is_none_or(|current| {
-                                (index.section, index.row) > (current.section, current.row)
+                let current = self.entries.selected;
+                let moving_up = keystroke.key == "up";
+                let selection = if !moving_up {
+                    self.entries.index_paths().find(|index| {
+                        current.is_none_or(|current| {
+                            (index.section, index.row) > (current.section, current.row)
+                        })
+                    })
+                } else {
+                    self.entries
+                        .index_paths()
+                        .take_while(|index| {
+                            current.is_some_and(|current| {
+                                (index.section, index.row) < (current.section, current.row)
                             })
                         })
-                    } else {
-                        entries
-                            .index_paths()
-                            .take_while(|index| {
-                                current.is_some_and(|current| {
-                                    (index.section, index.row) < (current.section, current.row)
-                                })
-                            })
-                            .last()
-                    };
-                    if let Some(selection) = selection {
-                        list.set_selected_index(Some(selection), window, cx);
-                        list.scroll_to_item(selection, ScrollStrategy::Nearest, window, cx);
-                        cx.notify();
-                    }
-                });
+                        .last()
+                };
+                if let Some(selection) = selection {
+                    self.entries.selected = Some(selection);
+                    self.reveal_selected(moving_up);
+                    cx.notify();
+                }
                 true
             }
             "tab"
@@ -1433,10 +1482,10 @@ impl HistoryPanel {
                     && app::host_settings(cx)
                         .module_enabled(crate::settings::ModuleId::Launcher) =>
             {
-                let list = self.entries.read(cx);
-                let entry = list
-                    .selected_index()
-                    .and_then(|index| list.delegate().entry(index))
+                let entry = self
+                    .entries
+                    .selected
+                    .and_then(|index| self.entries.entry(index))
                     .cloned();
                 if let Some(entry) = entry {
                     self.cancel_paste(cx);
@@ -1447,9 +1496,7 @@ impl HistoryPanel {
                 }
             }
             "enter" if plain_key => {
-                self.entries.update(cx, |list, cx| {
-                    list.delegate_mut().confirm(false, window, cx);
-                });
+                self.confirm_selected(false, window, cx);
                 true
             }
             key if modifiers.alt
@@ -1460,23 +1507,21 @@ impl HistoryPanel {
                 let Ok(number @ 1..=9) = key.parse::<usize>() else {
                     return false;
                 };
-                self.entries.update(cx, |list, cx| {
-                    let entries = list.delegate();
-                    let selection = entries
-                        .index_paths()
-                        .find(|&index| entries.number(index) == Some(number));
-                    if let Some(selection) = selection {
-                        list.set_selected_index(Some(selection), window, cx);
-                        let entries = list.delegate_mut();
-                        entries.cancel_paste();
-                        if routed || app::clipboard_over_launcher(cx) {
-                            entries.request_paste(false, window, cx);
-                        } else {
-                            entries.paste_on_release = entries.selected_id().map(|id| (id, false));
-                        }
-                        cx.notify();
+                let selection = self
+                    .entries
+                    .index_paths()
+                    .find(|&index| self.entries.number(index) == Some(number));
+                if let Some(selection) = selection {
+                    self.entries.selected = Some(selection);
+                    self.entries.cancel_paste();
+                    if routed || app::clipboard_over_launcher(cx) {
+                        self.entries.request_paste(false, window, cx);
+                    } else {
+                        self.entries.paste_on_release =
+                            self.entries.selected_id().map(|id| (id, false));
                     }
-                });
+                    cx.notify();
+                }
                 true
             }
             _ => false,
@@ -1486,22 +1531,17 @@ impl HistoryPanel {
     fn change_collection(
         &mut self,
         collection: CollectionFilter,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.entries.update(cx, |list, cx| {
-            let entries = list.delegate_mut();
-            entries.cancel_paste();
-            entries.collection = collection;
-            entries.pinned_expanded = false;
-            entries.filter();
-            let selection = entries.index_paths().next();
-            list.set_selected_index(selection, window, cx);
-            list.scroll_handle()
-                .base_handle()
-                .set_offset(point(px(0.), px(0.)));
-            cx.notify();
-        });
+        self.entries.cancel_paste();
+        self.entries.collection = collection;
+        self.entries.pinned_expanded = false;
+        self.entries.filter();
+        let selected = self.entries.index_paths().next();
+        self.entries.selected = selected;
+        self.sync_list_state(true);
+        cx.notify();
     }
 
     fn open_details(
@@ -1537,7 +1577,7 @@ impl HistoryPanel {
                 loop {
                     let keep_waiting = cx.update(|window, cx| {
                         view.update(cx, |panel, cx| {
-                            let entries = panel.entries.read(cx).delegate();
+                            let entries = &panel.entries;
                             if !platform::visible(window)
                                 || !entries.pending_paste.is_some_and(|(pending, id)| {
                                     pending == request && entries.selected_id() == Some(id)
@@ -1562,64 +1602,61 @@ impl HistoryPanel {
             .detach();
             return;
         }
-        let target = self.entries.update(cx, |list, cx| {
-            let entries = list.delegate_mut();
-            let (pending, id) = entries.pending_paste?;
+        let target = (|| {
+            let (pending, id) = self.entries.pending_paste?;
             if pending != request {
                 return None;
             }
-            if entries.selected_id() != Some(id)
+            if self.entries.selected_id() != Some(id)
                 || !platform::visible(window)
                 || !app::clipboard_has_paste_focus(window, cx)
             {
-                entries.pending_paste = None;
+                self.entries.pending_paste = None;
                 return None;
             }
             match result.and_then(|content| Ok(app::begin_clipboard_paste(window, content, cx)?)) {
                 Ok(target) => Some((id, target)),
                 Err(error) => {
-                    entries.pending_paste = None;
-                    entries.paste_error = Some(error.to_string());
+                    self.entries.pending_paste = None;
+                    self.entries.paste_error = Some(error.to_string());
                     cx.notify();
                     None
                 }
             }
-        });
+        })();
         if let Some((id, target)) = target {
             cx.spawn_in(window, async move |view, cx| {
                 let deadline = Instant::now() + PASTE_FOCUS_BUDGET;
                 loop {
                     let state = cx.update(|window, cx| {
                         view.update(cx, |panel, cx| {
-                            panel.entries.update(cx, |list, cx| {
-                                let entries = list.delegate_mut();
-                                if entries.pending_paste != Some((request, id)) {
-                                    return true;
-                                }
-                                if entries.selected_id() != Some(id) || !platform::visible(window) {
-                                    entries.pending_paste = None;
-                                    return true;
-                                }
-                                let result = match target.ready(window) {
-                                    Ok(true) => target.send(),
-                                    Ok(false) if Instant::now() < deadline => return false,
-                                    Ok(false) => Err(std::io::Error::other(crate::i18n::tr(
-                                        "Windows 未激活粘贴目标",
-                                        "Windows did not activate the paste target",
-                                    ))),
-                                    Err(error) => Err(error),
-                                };
+                            let entries = &mut panel.entries;
+                            if entries.pending_paste != Some((request, id)) {
+                                return true;
+                            }
+                            if entries.selected_id() != Some(id) || !platform::visible(window) {
                                 entries.pending_paste = None;
-                                entries.paste_error = match result {
-                                    Ok(()) => {
-                                        app::dismiss(window, cx, false);
-                                        None
-                                    }
-                                    Err(error) => Some(error.to_string()),
-                                };
-                                cx.notify();
-                                true
-                            })
+                                return true;
+                            }
+                            let result = match target.ready(window) {
+                                Ok(true) => target.send(),
+                                Ok(false) if Instant::now() < deadline => return false,
+                                Ok(false) => Err(std::io::Error::other(crate::i18n::tr(
+                                    "Windows 未激活粘贴目标",
+                                    "Windows did not activate the paste target",
+                                ))),
+                                Err(error) => Err(error),
+                            };
+                            entries.pending_paste = None;
+                            entries.paste_error = match result {
+                                Ok(()) => {
+                                    app::dismiss(window, cx, false);
+                                    None
+                                }
+                                Err(error) => Some(error.to_string()),
+                            };
+                            cx.notify();
+                            true
                         })
                     });
                     if !matches!(state, Ok(Ok(false))) {
@@ -1645,31 +1682,28 @@ impl HistoryPanel {
         &mut self,
         result: crate::storage::Result<Vec<Entry>>,
         preferred: Option<i64>,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         self.error = match result {
             Ok(entries) => {
-                self.entries.update(cx, |list, cx| {
-                    let selected = preferred.or_else(|| {
-                        list.selected_index()
-                            .and_then(|index| list.delegate().entry(index))
-                            .map(|item| item.id)
-                    });
-                    let delegate = list.delegate_mut();
-                    delegate.entries = entries;
-                    delegate.filter();
-                    let selected = delegate
-                        .index_paths()
-                        .find(|&index| {
-                            delegate
-                                .entry(index)
-                                .is_some_and(|entry| Some(entry.id) == selected)
-                        })
-                        .or_else(|| delegate.index_paths().next());
-                    list.set_selected_index(selected, window, cx);
-                    cx.notify();
-                });
+                let selected_id = preferred.or_else(|| self.entries.selected_id());
+                self.entries.entries = entries;
+                self.entries.filter();
+                let selected = self
+                    .entries
+                    .index_paths()
+                    .find(|&index| {
+                        self.entries
+                            .entry(index)
+                            .is_some_and(|entry| Some(entry.id) == selected_id)
+                    })
+                    .or_else(|| self.entries.index_paths().next());
+                self.entries.selected = selected;
+                self.sync_list_state(false);
+                if preferred.is_some() {
+                    self.reveal_selected(false);
+                }
                 None
             }
             Err(error) => Some(error.to_string()),
@@ -1909,17 +1943,16 @@ impl Render for HistoryPanel {
                 });
         }
         let (merging_selection, has_selected, collection, paste_error) = {
-            let list = self.entries.read(cx);
-            let delegate = list.delegate();
-            let selected = list
-                .selected_index()
-                .and_then(|index| delegate.entry(index))
+            let selected = self
+                .entries
+                .selected
+                .and_then(|index| self.entries.entry(index))
                 .is_some();
             (
-                delegate.merge_selection.clone(),
+                self.entries.merge_selection.clone(),
                 selected,
-                delegate.collection,
-                delegate.paste_error.clone(),
+                self.entries.collection,
+                self.entries.paste_error.clone(),
             )
         };
         let probe = self.probe;
@@ -1960,37 +1993,31 @@ impl Render for HistoryPanel {
                     && !modifiers.alt
                     && !modifiers.platform
                 {
-                    this.entries.update(cx, |list, cx| {
-                        let entries = list.delegate_mut();
-                        entries.cancel_paste();
-                        if let Some(index) = entries.selected
-                            && entries.sections[index.section]
-                                .get(index.row)
-                                .is_some_and(Option::is_none)
-                        {
-                            entries.confirm(false, window, cx);
-                        } else if app::clipboard_over_launcher(cx) {
-                            entries.request_paste(true, window, cx);
-                        } else {
-                            entries.paste_on_release = entries.selected_id().map(|id| (id, true));
-                        }
-                    });
+                    this.entries.cancel_paste();
+                    if let Some(index) = this.entries.selected
+                        && this.entries.is_fold_row(index)
+                    {
+                        this.confirm_selected(false, window, cx);
+                    } else if app::clipboard_over_launcher(cx) {
+                        this.entries.request_paste(true, window, cx);
+                        cx.notify();
+                    } else {
+                        this.entries.paste_on_release =
+                            this.entries.selected_id().map(|id| (id, true));
+                        cx.notify();
+                    }
                     window.prevent_default();
                     cx.stop_propagation();
                 }
             }))
             .on_modifiers_changed(
                 cx.listener(|this, event: &ModifiersChangedEvent, window, cx| {
-                    if event.modifiers == Modifiers::default() {
-                        this.entries.update(cx, |list, cx| {
-                            let entries = list.delegate_mut();
-                            if let Some((id, plain_only)) = entries.paste_on_release.take()
-                                && entries.selected_id() == Some(id)
-                            {
-                                entries.request_paste(plain_only, window, cx);
-                                cx.notify();
-                            }
-                        });
+                    if event.modifiers == Modifiers::default()
+                        && let Some((id, plain_only)) = this.entries.paste_on_release.take()
+                        && this.entries.selected_id() == Some(id)
+                    {
+                        this.entries.request_paste(plain_only, window, cx);
+                        cx.notify();
                     }
                 }),
             )
@@ -2086,10 +2113,8 @@ impl Render for HistoryPanel {
                                         .label(crate::i18n::tr("取消", "Cancel"))
                                         .disabled(is_merging)
                                         .on_click(cx.listener(|this, _, _, cx| {
-                                            this.entries.update(cx, |list, cx| {
-                                                list.delegate_mut().merge_selection = None;
-                                                cx.notify();
-                                            });
+                                            this.entries.merge_selection = None;
+                                            cx.notify();
                                         })),
                                 )
                                 .child(
@@ -2123,7 +2148,23 @@ impl Render for HistoryPanel {
                     .border_color(border)
                     .px(px(10.))
                     .pt(px(6.))
-                    .child(List::new(&self.entries).scrollbar_visible(false)),
+                    .child(if self.entries.rows.is_empty() {
+                        div()
+                            .size_full()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .child(Empty::new().header(
+                                EmptyHeader::new().description(EmptyDescription::new().child(
+                                    crate::i18n::tr("没有剪贴板条目", "No clipboard entries"),
+                                )),
+                            ))
+                            .into_any_element()
+                    } else {
+                        list(self.list_state.clone(), cx.processor(Self::render_row))
+                            .size_full()
+                            .into_any_element()
+                    }),
             )
             .child(
                 div()
@@ -2235,15 +2276,13 @@ impl Render for HistoryPanel {
                                                     let panel = panel.clone();
                                                     move |_, _, cx| {
                                                         let _ = panel.update(cx, |this, cx| {
-                                                            this.entries.update(cx, |list, cx| {
-                                                                let entries = list.delegate_mut();
-                                                                entries.cancel_paste();
-                                                                entries.merge_selection = entries
-                                                                    .merge_selection
-                                                                    .is_none()
-                                                                    .then(Vec::new);
-                                                                cx.notify();
-                                                            });
+                                                            this.entries.cancel_paste();
+                                                            this.entries.merge_selection = this
+                                                                .entries
+                                                                .merge_selection
+                                                                .is_none()
+                                                                .then(Vec::new);
+                                                            cx.notify();
                                                         });
                                                     }
                                                 }),
