@@ -386,7 +386,6 @@ Paired	מותאם
 Partly cloudy	מעונן חלקית
 Paste link	הדבק קישור
 Pause	השהיה
-Pause notch	השהה את האי
 Paused	מושהה
 Permission wasn't given	ההרשאה לא ניתנה
 Photos	תמונות
@@ -470,7 +469,6 @@ Show Windows' taskbar	הצג את שורת המשימות של Windows
 Show desktop	הצג את שולחן העבודה
 Show hidden icons	הצג סמלים מוסתרים
 Show it	הצג
-Show notch	הצג את האי
 Show notifications	הצג הודעות
 Show the current line on the closed island while playing	הצגת השורה הנוכחית באי הסגורה בזמן הניגון
 Show tray icon	הצג סמל במגש המערכת
@@ -582,6 +580,8 @@ Troubleshoot	פתרון בעיות
 Try again	נסה שוב
 Turn auto-hide off	בטל הסתרה אוטומטית
 Turn auto-hide on	הפעל הסתרה אוטומטית
+Turn notch off	כבה את האי
+Turn notch on	הפעל את האי
 Turn off an app's banners in Windows to see it only here	כבה את הבאנרים של יישום ב-Windows כדי לראות אותו כאן בלבד
 Turn on location for desktop apps to see networks	הפעל מיקום עבור יישומי שולחן עבודה כדי לראות רשתות
 Turn on the color filter shortcut in Settings once	הפעל פעם אחת את קיצור הדרך למסנן הצבע בהגדרות

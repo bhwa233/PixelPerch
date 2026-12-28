@@ -221,9 +221,9 @@ Drag apps to reorder them. Drop a file on an app to open it there.
 Right-click the Start button for Windows' quick links menu (as Win+X), and an
 app for its Jump List (recent items and tasks), plus **End task** when it is on in Windows' settings. To get
 Windows' own taskbar back, right-click the dock or PixelPerch's tray icon.
-Right-clicking the dock also gives Windows' Task Manager, Settings, Pause
-notch, Restart and Quit,
-so the tray icon can be switched off in **Settings, General** while the dock
+Right-clicking the dock also gives Windows' Task Manager, Settings, Restart and Quit.
+You can also turn the notch on or off from either menu. PixelPerch remembers
+that choice after a restart. The tray icon can be switched off in **Settings, General** while the dock
 is on; with the dock off the icon stays, since it is then the way to Settings
 and Quit. If PixelPerch
 ever stops unexpectedly, Windows' taskbar comes back by itself.

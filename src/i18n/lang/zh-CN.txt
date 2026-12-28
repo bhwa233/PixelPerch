@@ -385,7 +385,6 @@ Paired	已配对
 Partly cloudy	多云
 Paste link	粘贴链接
 Pause	暂停
-Pause notch	暂停刘海
 Paused	已暂停
 Permission wasn't given	未获得许可
 Photos	照片
@@ -469,7 +468,6 @@ Show Windows' taskbar	显示 Windows 任务栏
 Show desktop	显示桌面
 Show hidden icons	显示隐藏的图标
 Show it	显示文件
-Show notch	显示刘海
 Show notifications	显示通知
 Show the current line on the closed island while playing	播放时在关闭状态的灵动岛上显示当前行
 Show tray icon	显示托盘图标
@@ -581,6 +579,8 @@ Troubleshoot	疑难解答
 Try again	重试
 Turn auto-hide off	关闭自动隐藏
 Turn auto-hide on	开启自动隐藏
+Turn notch off	关闭刘海
+Turn notch on	打开刘海
 Turn off an app's banners in Windows to see it only here	在 Windows 中关闭该应用的通知横幅，即可只在灵动岛查看提醒
 Turn on location for desktop apps to see networks	开启桌面应用的位置访问权限以查看网络
 Turn on the color filter shortcut in Settings once	请先在设置中开启一次颜色滤镜快捷键

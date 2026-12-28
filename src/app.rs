@@ -171,7 +171,6 @@ pub struct App {
     area: RectI,
     /// The strip Windows keeps free for the island, when it does (#28).
     reserved: Option<RectI>,
-    paused: bool,
     polling: bool,
     tracking_leave: bool,
     collapse_pending: bool,
@@ -520,7 +519,6 @@ impl App {
             shrinking: false,
             area: RectI::default(),
             reserved: None,
-            paused: false,
             polling: false,
             tracking_leave: false,
             collapse_pending: false,
@@ -655,7 +653,7 @@ impl App {
     }
 
     fn toggle_island(&mut self) {
-        match toggle_action(self.size == SizeClass::Expanded, self.paused) {
+        match toggle_action(self.size == SizeClass::Expanded, self.paused()) {
             ToggleDecision::Collapse => self.collapse(),
             ToggleDecision::Expand if self.presence != Presence::Hidden => {
                 self.open_from_closed();
@@ -735,7 +733,7 @@ impl App {
     /// popup; otherwise Windows handles them and shows its own.
     fn update_volume_keys(&self) {
         let shows = self.cfg.current.popups.volume
-            && allows_island_action(self.paused, self.presence)
+            && allows_island_action(self.paused(), self.presence)
             && self.size != SizeClass::Expanded;
         volume_keys::set_taking(shows && self.volume_keys.is_some());
     }
@@ -746,7 +744,7 @@ impl App {
 
     /// Queues a popup and shows it unless the island is open, hidden or paused.
     fn push_popup(&mut self, k: PopupKind) {
-        if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
+        if !allows_island_action(self.paused(), self.presence) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);
             }
@@ -840,7 +838,7 @@ impl App {
         let closed = self.size != SizeClass::Expanded && !self.size.is_popup();
         let rest = self.rest_size();
         let seen = !unseen(rest, self.is_live(), self.cfg.current.island.idle);
-        closed && !self.paused && self.presence != Presence::Hidden && (self.size != rest || self.visual.is_seen() != seen)
+        closed && self.cfg.current.island.enabled && self.presence != Presence::Hidden && (self.size != rest || self.visual.is_seen() != seen)
     }
 
     /// The closed island takes its new size.
@@ -905,13 +903,13 @@ impl App {
     fn island_area(&self) -> RectI {
         let screen = self.monitor.rect;
         let clear = (BAR_CLEAR_DIP * self.monitor.scale).round() as i32;
-        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.reserve)
+        crate::layout::island_space(screen, crate::monitors::work_area(screen), clear, self.cfg.current.island.keeps_room())
     }
 
     /// Has Windows keep the strip above the closed island free, or stop (#28).
     fn keep_room(&mut self) {
         let island = &self.cfg.current.island;
-        let want = island.reserve.then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
+        let want = island.keeps_room().then(|| crate::layout::reserved_strip(self.monitor.rect, self.monitor.scale, island));
         self.reserved = taskbar::appbar::apply(self.hwnd(), taskbar::geometry::Side::Top, self.reserved, want);
         if want.is_some() && self.reserved.is_none() {
             log::debug("island: Windows wouldn't keep room for it");
@@ -944,7 +942,7 @@ impl App {
     }
 
     fn idle_hidden(&self) -> bool {
-        !allows_island_action(self.paused, self.presence) || unseen(self.size, self.is_live(), self.cfg.current.island.idle)
+        !allows_island_action(self.paused(), self.presence) || unseen(self.size, self.is_live(), self.cfg.current.island.idle)
     }
 
     /// The window has room for the open island. Only the pill should catch clicks when closed.
@@ -1222,10 +1220,10 @@ impl App {
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
             }
-            let live = (self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden)
+            let live = (self.size == SizeClass::Music && self.cfg.current.island.enabled && self.presence != Presence::Hidden)
                 .then(|| self.panels.iter().find_map(|p| p.live()))
                 .flatten();
-            if let Some(ms) = closed_lyric_delay(self.size, self.paused, self.presence, live.as_ref()) {
+            if let Some(ms) = closed_lyric_delay(self.size, self.paused(), self.presence, live.as_ref()) {
                 SetTimer(Some(self.hwnd()), TIMER_LYRIC, ms, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_LYRIC);
@@ -1236,7 +1234,7 @@ impl App {
     /// Equaliser bars on the closed pill while something plays.
     fn update_bars(&mut self) {
         let live = self.panels.iter().find_map(|p| p.live());
-        let show = matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused, self.presence);
+        let show = matches!(self.size, SizeClass::Collapsed | SizeClass::Music) && allows_island_action(self.paused(), self.presence);
         let place = match (show, live) {
             (true, Some(l)) => {
                 let (w, h) = island_size_dip(&self.cfg.current.island, self.size);
@@ -1285,7 +1283,7 @@ impl App {
     }
 
     fn expand(&mut self) {
-        if !allows_island_action(self.paused, self.presence) || self.size == SizeClass::Expanded {
+        if !allows_island_action(self.paused(), self.presence) || self.size == SizeClass::Expanded {
             return;
         }
         self.tab_slide = TabSlide::default();
@@ -1357,7 +1355,7 @@ impl App {
     /// Windows' own quick settings when the notch can't show them.
     fn open_controls(&mut self) {
         let tab = self.panels.iter().position(|p| p.id() == PanelId::Controls);
-        let can = tab.is_some() && allows_island_action(self.paused, self.presence);
+        let can = tab.is_some() && allows_island_action(self.paused(), self.presence);
         let open = self.size == SizeClass::Expanded;
         match (controls_action(can), tab) {
             // A second click closes it, like Windows' own quick settings.
@@ -1575,7 +1573,6 @@ impl App {
                 self.on_identity(how);
                 self.route_to_panels(&e);
             }
-            AppEvent::ShowRequested => self.set_paused(false),
             AppEvent::ConfigError(e) => {
                 log::debug(&format!("config.toml: {e}"));
                 self.push_popup(PopupKind::Error(e.to_string()));
@@ -1712,6 +1709,9 @@ impl App {
     }
 
     fn apply_config(&mut self) {
+        if self.paused() {
+            self.collapse();
+        }
         // Settings may have switched it already; the words are drawn again below.
         if crate::i18n::apply(&self.cfg.current.general.language) {
             // Changed in the file: an open Settings window follows too.
@@ -1749,20 +1749,14 @@ impl App {
         self.redraw();
     }
 
-    fn set_paused(&mut self, paused: bool) {
-        self.paused = paused;
-        taskbar::set_paused(paused);
-        if paused {
-            self.collapse();
-        }
-        self.apply_visibility();
-        self.refresh_rest();
+    fn paused(&self) -> bool {
+        !self.cfg.current.island.enabled
     }
 
     /// Shows/hides the window for pause and fullscreen, and runs the poll only
     /// while the island is visible.
     fn apply_visibility(&mut self) {
-        let show = !self.paused && self.presence != Presence::Hidden;
+        let show = self.cfg.current.island.enabled && self.presence != Presence::Hidden;
         self.sync_closed_input(!self.shrinking);
         self.update_volume_keys();
         let _ = self.visual.set_visible(show);
@@ -1770,7 +1764,7 @@ impl App {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
         let follow = self.cfg.current.general.follow == FollowMode::Follow;
-        self.set_polling(polls(show, self.paused, self.presence, follow, self.monitor_count));
+        self.set_polling(polls(show, self.paused(), self.presence, follow, self.monitor_count));
         for p in self.panels.iter_mut() {
             p.on_visibility(show);
         }
@@ -1951,7 +1945,16 @@ impl App {
         match cmd {
             TrayCommand::OpenSettings => self.open_settings(),
             TrayCommand::Companion(c) => self.companion.send(c),
-            TrayCommand::TogglePause => self.set_paused(!self.paused),
+            TrayCommand::TogglePause => {
+                let value = if self.paused() { "true" } else { "false" };
+                match crate::settings::edit::save_key("island", "enabled", value) {
+                    Ok(_) => self.reload_config(),
+                    Err(e) => {
+                        log::debug(&format!("notch switch failed: {e}"));
+                        self.push_popup(PopupKind::Error(e.to_string()));
+                    }
+                }
+            }
             TrayCommand::Restart => self.restart(),
             TrayCommand::Quit => self.quit(),
             TrayCommand::Update => self.install_update(),
@@ -2038,7 +2041,7 @@ impl App {
 
     /// The tray icon's menu, at the cursor.
     fn show_app_menu(&mut self) {
-        if let Some(cmd) = self.tray.show_menu(self.paused, taskbar::enabled(), matches!(update::status(), Status::Ready(_)), crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
+        if let Some(cmd) = self.tray.show_menu(self.paused(), taskbar::enabled(), matches!(update::status(), Status::Ready(_)), crate::window::tray::wants_dark_menu(self.cfg.current.active_theme())) {
             self.run_tray(cmd);
         }
     }
@@ -2126,7 +2129,6 @@ impl App {
                 Some(LRESULT(0))
             }
             WM_APP_SHOW => {
-                self.set_paused(false);
                 if wparam.0 == 2 && self.companion.ensure_running() {
                     self.companion.send(CompanionCmd::OpenSyncSettings);
                 } else if wparam.0 != 0 {
@@ -2260,7 +2262,7 @@ impl App {
                 unsafe {
                     let _ = KillTimer(Some(self.hwnd()), TIMER_LYRIC);
                 }
-                if self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden {
+                if self.size == SizeClass::Music && self.cfg.current.island.enabled && self.presence != Presence::Hidden {
                     self.redraw();
                 }
                 Some(LRESULT(0))

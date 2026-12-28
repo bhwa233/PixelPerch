@@ -11,7 +11,7 @@ use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_APP};
 
 /// Posted to the overlay window when events are waiting in the channel.
 pub const WM_APP_EVENT: u32 = WM_APP + 1;
-/// Posted by a second instance to ask the running one to show itself.
+/// Requests Settings without changing whether the notch is enabled.
 pub const WM_APP_SHOW: u32 = WM_APP + 2;
 /// Tray icon callback message.
 pub const WM_APP_TRAY: u32 = WM_APP + 3;
@@ -48,7 +48,6 @@ pub enum AppEvent {
     ConfigChanged,
     /// A bar along a screen edge took, moved or gave back its space.
     WorkArea,
-    ShowRequested,
     /// config.toml failed to parse; the last good config stays active.
     ConfigError(crate::config::ConfigError),
     /// Master volume changed (0..=1).

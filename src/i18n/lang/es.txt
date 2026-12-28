@@ -385,7 +385,6 @@ Paired	Emparejado
 Partly cloudy	Parcialmente nublado
 Paste link	Pegar vínculo
 Pause	Pausar
-Pause notch	Pausar muesca
 Paused	En pausa
 Permission wasn't given	No se concedió el permiso
 Photos	Fotos
@@ -469,7 +468,6 @@ Show Windows' taskbar	Mostrar la barra de tareas de Windows
 Show desktop	Mostrar escritorio
 Show hidden icons	Mostrar iconos ocultos
 Show it	Mostrar
-Show notch	Mostrar muesca
 Show notifications	Mostrar notificaciones
 Show the current line on the closed island while playing	Mostrar la línea actual en la isla cerrada durante la reproducción
 Show tray icon	Mostrar icono de bandeja
@@ -581,6 +579,8 @@ Troubleshoot	Solucionar problemas
 Try again	Reintentar
 Turn auto-hide off	Desactivar ocultación automática
 Turn auto-hide on	Activar ocultación automática
+Turn notch off	Desactivar muesca
+Turn notch on	Activar muesca
 Turn off an app's banners in Windows to see it only here	Desactiva los banners de la app en Windows para ver sus avisos solo en la isla
 Turn on location for desktop apps to see networks	Activa la ubicación para aplicaciones de escritorio para ver redes
 Turn on the color filter shortcut in Settings once	Activa una vez el método abreviado del filtro de color en Configuración

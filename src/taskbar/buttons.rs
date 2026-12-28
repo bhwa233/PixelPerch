@@ -51,8 +51,6 @@ const GLYPH_UNPIN: char = '\u{E77A}';
 const GLYPH_SETTINGS: char = '\u{E713}';
 const GLYPH_OPEN: char = '\u{E8A7}';
 const GLYPH_TASKBAR: char = '\u{E75B}';
-const GLYPH_PAUSE: char = '\u{E769}';
-const GLYPH_PLAY: char = '\u{E768}';
 const GLYPH_REFRESH: char = '\u{E72C}';
 /// The pulse the island's own Task Manager tab wears too.
 const GLYPH_TASK_MANAGER: char = '\u{E9D9}';
@@ -114,7 +112,7 @@ enum DockLine {
     /// Windows' Task Manager, as on Windows' own taskbar menu.
     TaskManager,
     Settings,
-    /// Pause the notch, or show it again while paused.
+    /// Turn the notch on if currently paused, or off otherwise.
     Pause(bool),
     /// Turn the dock's auto-hide on or off.
     Autohide(bool),
@@ -129,7 +127,7 @@ impl DockLine {
             DockLine::Update => k!("Install update"),
             DockLine::TaskManager => k!("Task Manager"),
             DockLine::Settings => k!("Settings"),
-            DockLine::Pause(paused) => if paused { k!("Show notch") } else { k!("Pause notch") },
+            DockLine::Pause(paused) => crate::window::tray::notch_toggle_label(paused),
             DockLine::Autohide(on) => if on { k!("Turn auto-hide on") } else { k!("Turn auto-hide off") },
             DockLine::WindowsTaskbar => k!("Show Windows' taskbar"),
             DockLine::Restart => k!("Restart"),
@@ -142,7 +140,7 @@ impl DockLine {
             DockLine::Update => None,
             DockLine::TaskManager => Some(GLYPH_TASK_MANAGER),
             DockLine::Settings => Some(GLYPH_SETTINGS),
-            DockLine::Pause(paused) => Some(if paused { GLYPH_PLAY } else { GLYPH_PAUSE }),
+            DockLine::Pause(paused) => Some(if paused { GLYPH_OPEN } else { GLYPH_CLOSE }),
             DockLine::Autohide(on) => Some(if on { GLYPH_UNPIN } else { GLYPH_PIN }),
             DockLine::WindowsTaskbar => Some(GLYPH_TASKBAR),
             DockLine::Restart => Some(GLYPH_REFRESH),
@@ -702,7 +700,7 @@ impl Host {
 
     /// Right click on the dock itself, at (`x`, `y`) in bar `i` (client px).
     /// PixelPerch's own commands are here as well as on the tray icon, so the
-    /// icon can be hidden without losing Settings, Pause, Restart and Quit.
+    /// icon can be hidden without losing Settings, the notch toggle, Restart and Quit.
     pub(super) fn dock_menu(&mut self, i: usize, x: i32, y: i32) {
         let hides = self.cfg.hiding() != BarHide::Off;
         let update = matches!(crate::update::status(), crate::update::Status::Ready(_));
@@ -1272,14 +1270,14 @@ mod tests {
                 DockLine::Quit
             ]
         );
-        // A ready update goes first; a paused notch offers to show again.
+        // A ready update goes first; a disabled notch can be turned back on.
         let lines = dock_lines(true, false, false, true);
         assert_eq!(lines[0], DockLine::Update);
         assert!(lines.contains(&DockLine::Pause(true)));
         assert!(lines.contains(&DockLine::Autohide(true)));
         // Windows' taskbar is offered only while ours replaces it.
         assert!(!lines.contains(&DockLine::WindowsTaskbar));
-        assert_eq!((DockLine::Pause(true).label(), DockLine::Pause(false).label()), ("Show notch", "Pause notch"));
+        assert_eq!((DockLine::Pause(true).label(), DockLine::Pause(false).label()), ("Turn notch on", "Turn notch off"));
         // Settings, Restart and Quit are always there, Restart and Quit last.
         assert_eq!(lines[lines.len() - 2..], [DockLine::Restart, DockLine::Quit]);
     }

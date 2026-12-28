@@ -385,7 +385,6 @@ Paired	페어링됨
 Partly cloudy	구름 조금
 Paste link	링크 붙여넣기
 Pause	일시 중지
-Pause notch	노치 일시 중지
 Paused	일시 중지됨
 Permission wasn't given	권한이 부여되지 않았습니다
 Photos	사진
@@ -469,7 +468,6 @@ Show Windows' taskbar	Windows 작업 표시줄 표시
 Show desktop	바탕 화면 보기
 Show hidden icons	숨겨진 아이콘 표시
 Show it	폴더에서 보기
-Show notch	노치 표시
 Show notifications	알림 표시
 Show the current line on the closed island while playing	재생 중 닫힌 아일랜드에 현재 가사 줄을 표시합니다
 Show tray icon	트레이 아이콘 표시
@@ -581,6 +579,8 @@ Troubleshoot	문제 해결
 Try again	다시 시도
 Turn auto-hide off	자동 숨기기 끄기
 Turn auto-hide on	자동 숨기기 켜기
+Turn notch off	노치 끄기
+Turn notch on	노치 켜기
 Turn off an app's banners in Windows to see it only here	아일랜드에서만 알림을 보려면 Windows에서 해당 앱의 알림 배너를 끄세요
 Turn on location for desktop apps to see networks	네트워크를 보려면 데스크톱 앱의 위치 액세스를 켜세요
 Turn on the color filter shortcut in Settings once	설정에서 색 필터 바로 가기 키를 한 번 켜세요

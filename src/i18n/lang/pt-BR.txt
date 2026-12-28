@@ -385,7 +385,6 @@ Paired	Emparelhado
 Partly cloudy	Parcialmente nublado
 Paste link	Colar link
 Pause	Pausar
-Pause notch	Pausar notch
 Paused	Pausado
 Permission wasn't given	A permissão não foi concedida
 Photos	Fotos
@@ -469,7 +468,6 @@ Show Windows' taskbar	Mostrar a barra de tarefas do Windows
 Show desktop	Mostrar área de trabalho
 Show hidden icons	Mostrar ícones ocultos
 Show it	Mostrar
-Show notch	Mostrar notch
 Show notifications	Mostrar notificações
 Show the current line on the closed island while playing	Mostrar a linha atual na ilha fechada durante a reprodução
 Show tray icon	Mostrar ícone da bandeja
@@ -581,6 +579,8 @@ Troubleshoot	Solução de problemas
 Try again	Tentar novamente
 Turn auto-hide off	Desativar ocultar automaticamente
 Turn auto-hide on	Ativar ocultar automaticamente
+Turn notch off	Desativar notch
+Turn notch on	Ativar notch
 Turn off an app's banners in Windows to see it only here	Desative os banners do app no Windows para ver os avisos só na ilha
 Turn on location for desktop apps to see networks	Ative a localização para aplicativos da área de trabalho para ver redes
 Turn on the color filter shortcut in Settings once	Ative o atalho do filtro de cor nas Configurações uma vez

@@ -182,6 +182,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_notch_switch_survives_reloading_without_losing_its_reserved_space_setting() {
+        let old = "[island]\nreserve = true\n";
+        assert!(crate::config::parse(old).unwrap().island.enabled);
+        let off = set_value(old, "island", "enabled", "false");
+        let island = crate::config::parse(&off).unwrap().island;
+        assert!(!island.enabled && !island.keeps_room());
+        let on = set_value(&off, "island", "enabled", "true");
+        assert!(crate::config::parse(&on).unwrap().island.keeps_room());
+    }
+
+    #[test]
     fn replaces_a_key_in_its_table_and_keeps_comments() {
         let t = "# mine\n[island]\n# delay\nhover_delay_ms = 250 # fast\nshape = \"hanging\"\n";
         assert_eq!(

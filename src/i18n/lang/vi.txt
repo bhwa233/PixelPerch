@@ -385,7 +385,6 @@ Paired	Đã ghép nối
 Partly cloudy	Có mây rải rác
 Paste link	Dán liên kết
 Pause	Tạm dừng
-Pause notch	Tạm dừng notch
 Paused	Đã tạm dừng
 Permission wasn't given	Chưa được cấp quyền
 Photos	Ảnh
@@ -469,7 +468,6 @@ Show Windows' taskbar	Hiện thanh tác vụ của Windows
 Show desktop	Hiện màn hình nền
 Show hidden icons	Hiện biểu tượng ẩn
 Show it	Hiện nó
-Show notch	Hiện notch
 Show notifications	Hiện thông báo
 Show the current line on the closed island while playing	Hiển thị dòng hiện tại trên đảo đóng khi đang phát
 Show tray icon	Hiện biểu tượng khay hệ thống
@@ -581,6 +579,8 @@ Troubleshoot	Khắc phục sự cố
 Try again	Thử lại
 Turn auto-hide off	Tắt tự động ẩn
 Turn auto-hide on	Bật tự động ẩn
+Turn notch off	Tắt notch
+Turn notch on	Bật notch
 Turn off an app's banners in Windows to see it only here	Tắt biểu ngữ của một ứng dụng trong Windows để chỉ thấy nó ở đây
 Turn on location for desktop apps to see networks	Bật vị trí cho ứng dụng máy tính để xem các mạng
 Turn on the color filter shortcut in Settings once	Hãy bật phím tắt bộ lọc màu trong Cài đặt một lần

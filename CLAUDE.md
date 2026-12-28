@@ -198,7 +198,8 @@ copies ask the newest release for `update-arm64.json`.
 - **Which apps a dock shows** (`[taskbar] apps`): all, only those open on its
   screen with the pins ("screen"), or without them ("open", #185).
 - **Right-clicking the dock** (`buttons.rs`, `dock_lines`) also offers
-  Settings, Pause notch, Restart and Quit, so the tray icon can be hidden
+  Settings, Restart, Quit and a notch switch. Both menus save the switch in
+  `island.enabled` (on by default). The tray icon can be hidden
   (`general.show_tray_icon`, on by default; its menu stays while shown). It
   is visible whenever the dock is off, whatever the switch says: then it is
   the only way to Settings and Quit.

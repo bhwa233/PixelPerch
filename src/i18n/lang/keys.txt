@@ -378,7 +378,6 @@ Paired
 Partly cloudy
 Paste link
 Pause
-Pause notch
 Paused
 Permission wasn't given
 Photos
@@ -462,7 +461,6 @@ Show Windows' taskbar
 Show desktop
 Show hidden icons
 Show it
-Show notch
 Show notifications
 Show the current line on the closed island while playing
 Show tray icon
@@ -574,6 +572,8 @@ Troubleshoot
 Try again
 Turn auto-hide off
 Turn auto-hide on
+Turn notch off
+Turn notch on
 Turn off an app's banners in Windows to see it only here
 Turn on location for desktop apps to see networks
 Turn on the color filter shortcut in Settings once

@@ -385,7 +385,6 @@ Paired	Associé
 Partly cloudy	Partiellement nuageux
 Paste link	Coller le lien
 Pause	Suspendre
-Pause notch	Suspendre l'encoche
 Paused	En pause
 Permission wasn't given	Autorisation refusée
 Photos	Photos
@@ -469,7 +468,6 @@ Show Windows' taskbar	Afficher la barre des tâches Windows
 Show desktop	Afficher le Bureau
 Show hidden icons	Afficher les icônes cachées
 Show it	Afficher
-Show notch	Afficher l'encoche
 Show notifications	Afficher les notifications
 Show the current line on the closed island while playing	Afficher la ligne actuelle sur l'îlot fermé pendant la lecture
 Show tray icon	Afficher l'icône de notification
@@ -581,6 +579,8 @@ Troubleshoot	Résolution des problèmes
 Try again	Réessayer
 Turn auto-hide off	Désactiver le masquage auto
 Turn auto-hide on	Activer le masquage auto
+Turn notch off	Désactiver l’encoche
+Turn notch on	Activer l’encoche
 Turn off an app's banners in Windows to see it only here	Désactivez les bannières de l’application dans Windows pour voir ses alertes uniquement dans l’îlot
 Turn on location for desktop apps to see networks	Activez la localisation pour les applications de bureau afin de voir les réseaux
 Turn on the color filter shortcut in Settings once	Activez une fois le raccourci des filtres de couleur dans Paramètres

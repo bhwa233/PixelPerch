@@ -385,7 +385,6 @@ Paired	ペアリング済み
 Partly cloudy	晴れ時々くもり
 Paste link	リンクを貼り付け
 Pause	一時停止
-Pause notch	ノッチを一時停止
 Paused	一時停止中
 Permission wasn't given	許可されませんでした
 Photos	写真
@@ -469,7 +468,6 @@ Show Windows' taskbar	Windows のタスクバーを表示
 Show desktop	デスクトップの表示
 Show hidden icons	隠れているインジケーターを表示
 Show it	ファイルを表示
-Show notch	ノッチを表示
 Show notifications	通知を表示
 Show the current line on the closed island while playing	再生中に現在の行を閉じたアイランドに表示します
 Show tray icon	トレイアイコンを表示
@@ -581,6 +579,8 @@ Troubleshoot	トラブルシューティング
 Try again	再試行
 Turn auto-hide off	自動的に隠すをオフ
 Turn auto-hide on	自動的に隠すをオン
+Turn notch off	ノッチをオフにする
+Turn notch on	ノッチをオンにする
 Turn off an app's banners in Windows to see it only here	通知をアイランドだけに表示するには、Windows でそのアプリの通知バナーをオフにします
 Turn on location for desktop apps to see networks	ネットワークを表示するには、デスクトップ アプリの位置情報をオンにしてください
 Turn on the color filter shortcut in Settings once	設定でカラー フィルターのショートカットを一度オンにしてください

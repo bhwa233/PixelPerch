@@ -43,6 +43,10 @@ const ID_USE_PIXELPERCH: u32 = 7;
 /// A separator line in `menu_items`.
 const SEPARATOR: u32 = 0;
 
+pub(crate) fn notch_toggle_label(paused: bool) -> &'static str {
+    if paused { k!("Turn notch on") } else { k!("Turn notch off") }
+}
+
 /// The menu's entries, top to bottom: (command id, label); id 0 is a
 /// separator. "Show Windows taskbar" appears only while our bar replaces it,
 /// "Install update" only when there is one.
@@ -57,7 +61,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'stat
         (ID_SPARK_SYNC, "Cloud Sync & Spark Settings"),
         (SEPARATOR, ""),
         (ID_SETTINGS, tr("Settings")),
-        (ID_PAUSE, if paused { tr("Show notch") } else { tr("Pause notch") }),
+        (ID_PAUSE, tr(notch_toggle_label(paused))),
     ]);
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
@@ -233,7 +237,8 @@ mod tests {
         }
         assert!(menu_items(false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
         assert!(!menu_items(false, false, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));
-        assert!(menu_items(true, false, false).iter().any(|(_, s)| *s == "Show notch"));
+        assert!(menu_items(false, false, false).contains(&(ID_PAUSE, "Turn notch off")));
+        assert!(menu_items(true, false, false).contains(&(ID_PAUSE, "Turn notch on")));
         let has = |update| menu_items(false, false, update).iter().any(|(_, s)| *s == "Install update");
         assert!(has(true) && !has(false));
     }

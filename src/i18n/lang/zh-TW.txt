@@ -385,7 +385,6 @@ Paired	已配對
 Partly cloudy	多雲
 Paste link	貼上連結
 Pause	暫停
-Pause notch	暫停瀏海
 Paused	已暫停
 Permission wasn't given	未取得權限
 Photos	照片
@@ -469,7 +468,6 @@ Show Windows' taskbar	顯示 Windows 工作列
 Show desktop	顯示桌面
 Show hidden icons	顯示隱藏的圖示
 Show it	顯示檔案
-Show notch	顯示瀏海
 Show notifications	顯示通知
 Show the current line on the closed island while playing	播放時在收起的靈動島上顯示目前的歌詞行
 Show tray icon	顯示系統匣圖示
@@ -581,6 +579,8 @@ Troubleshoot	疑難解答
 Try again	重試
 Turn auto-hide off	關閉自動隱藏
 Turn auto-hide on	開啟自動隱藏
+Turn notch off	關閉瀏海
+Turn notch on	開啟瀏海
 Turn off an app's banners in Windows to see it only here	在 Windows 中關閉該應用程式的通知橫幅，即可只在靈動島檢視提醒
 Turn on location for desktop apps to see networks	開啟桌面應用程式的位置存取權限以檢視網路
 Turn on the color filter shortcut in Settings once	請先在設定中開啟一次顏色濾鏡快速鍵

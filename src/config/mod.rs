@@ -163,6 +163,7 @@ impl Default for General {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct IslandCfg {
+    pub enabled: bool,
     pub shape: Shape,
     pub collapsed_w: f32,
     pub collapsed_h: f32,
@@ -208,6 +209,10 @@ pub const CLOCK_SIZE_MIN: f32 = 100.0;
 pub const CLOCK_SIZE_MAX: f32 = 150.0;
 
 impl IslandCfg {
+    pub fn keeps_room(&self) -> bool {
+        self.enabled && self.reserve
+    }
+
     /// Scale factor for the closed idle clock pill (`1.0..=1.5`).
     pub fn clock_scale(&self) -> f32 {
         self.clock_size.clamp(CLOCK_SIZE_MIN, CLOCK_SIZE_MAX) / 100.0
@@ -217,6 +222,7 @@ impl IslandCfg {
 impl Default for IslandCfg {
     fn default() -> Self {
         Self {
+            enabled: true,
             shape: Shape::Hanging,
             collapsed_w: 200.0,
             collapsed_h: 34.0,

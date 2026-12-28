@@ -212,8 +212,8 @@ thread_local! {
     static QUEUE: RefCell<VecDeque<Deferred>> = const { RefCell::new(VecDeque::new()) };
     /// Whether our bar is replacing Windows' (readable while busy).
     static ENABLED: Cell<bool> = const { Cell::new(false) };
-    /// Whether the island is paused, as `App` last said; the dock menu's
-    /// "Pause notch" line reads it.
+    /// Whether the island is paused, as `App` last said; the dock menu uses it
+    /// to offer the opposite action.
     static PAUSED: Cell<bool> = const { Cell::new(false) };
     /// The shell hook's message id (0 until registered; readable while busy).
     static SHELL_MSG: Cell<u32> = const { Cell::new(0) };
@@ -404,6 +404,7 @@ fn run(job: Deferred) {
 
 /// Starts, changes or stops the taskbar to match `cfg.taskbar`.
 pub fn sync(cfg: &Config, dev: &RenderDevice, tx: &EventSender) {
+    PAUSED.with(|p| p.set(!cfg.island.enabled));
     run(Deferred::Sync(Box::new(cfg.clone()), dev.clone(), tx.clone()));
 }
 
@@ -487,11 +488,6 @@ pub fn shutdown() {
 /// Whether our bar is replacing Windows' right now (not a preview).
 pub fn enabled() -> bool {
     ENABLED.get()
-}
-
-/// Tells the dock whether the island is paused (App on the UI thread).
-pub fn set_paused(paused: bool) {
-    PAUSED.with(|p| p.set(paused));
 }
 
 /// Whether the island is paused, as `App` last said.

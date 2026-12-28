@@ -385,7 +385,6 @@ Paired	युग्मित
 Partly cloudy	आंशिक बादल
 Paste link	लिंक पेस्ट करें
 Pause	रोकें
-Pause notch	नॉच रोकें
 Paused	रुका हुआ
 Permission wasn't given	अनुमति नहीं दी गई
 Photos	फ़ोटो
@@ -469,7 +468,6 @@ Show Windows' taskbar	Windows का टास्कबार दिखाएँ
 Show desktop	डेस्कटॉप दिखाएँ
 Show hidden icons	छिपे हुए आइकन दिखाएँ
 Show it	फ़ोल्डर में दिखाएँ
-Show notch	नॉच दिखाएँ
 Show notifications	सूचनाएँ दिखाएँ
 Show the current line on the closed island while playing	प्ले करते समय बंद आइलैंड पर वर्तमान लाइन दिखाएं
 Show tray icon	ट्रे आइकन दिखाएँ
@@ -581,6 +579,8 @@ Troubleshoot	समस्या निवारण
 Try again	फिर से प्रयास करें
 Turn auto-hide off	स्वतः छिपाना बंद करें
 Turn auto-hide on	स्वतः छिपाना चालू करें
+Turn notch off	नॉच बंद करें
+Turn notch on	नॉच चालू करें
 Turn off an app's banners in Windows to see it only here	सूचनाएँ सिर्फ़ आइलैंड पर देखने के लिए Windows में उस ऐप के बैनर बंद करें
 Turn on location for desktop apps to see networks	नेटवर्क देखने के लिए डेस्कटॉप ऐप्स के लिए स्थान चालू करें
 Turn on the color filter shortcut in Settings once	सेटिंग्स में एक बार रंग फ़िल्टर शॉर्टकट चालू करें

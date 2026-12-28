@@ -385,7 +385,6 @@ Paired	Eşleştirildi
 Partly cloudy	Parçalı bulutlu
 Paste link	Bağlantıyı yapıştır
 Pause	Duraklat
-Pause notch	Çentiği duraklat
 Paused	Duraklatıldı
 Permission wasn't given	İzin verilmedi
 Photos	Fotoğraflar
@@ -469,7 +468,6 @@ Show Windows' taskbar	Windows görev çubuğunu göster
 Show desktop	Masaüstünü göster
 Show hidden icons	Gizli simgeleri göster
 Show it	Göster
-Show notch	Çentiği göster
 Show notifications	Bildirimleri göster
 Show the current line on the closed island while playing	Oynatma sırasında mevcut satırı kapalı adada göster
 Show tray icon	Tepsi simgesini göster
@@ -581,6 +579,8 @@ Troubleshoot	Sorun giderme
 Try again	Yeniden dene
 Turn auto-hide off	Otomatik gizlemeyi kapat
 Turn auto-hide on	Otomatik gizlemeyi aç
+Turn notch off	Çentiği kapat
+Turn notch on	Çentiği aç
 Turn off an app's banners in Windows to see it only here	Bildirimleri yalnızca burada görmek için uygulamanın bildirim bantlarını Windows’ta kapatın
 Turn on location for desktop apps to see networks	Ağları görmek için masaüstü uygulamalarında konumu açın
 Turn on the color filter shortcut in Settings once	Ayarlar'da renk filtresi kısayolunu bir kez açın

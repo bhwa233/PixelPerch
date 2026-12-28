@@ -385,7 +385,6 @@ Paired	Сопряжено
 Partly cloudy	Переменная облачность
 Paste link	Вставить ссылку
 Pause	Пауза
-Pause notch	Приостановить вырез
 Paused	Пауза
 Permission wasn't given	Разрешение не получено
 Photos	Фотографии
@@ -469,7 +468,6 @@ Show Windows' taskbar	Показать панель задач Windows
 Show desktop	Показать рабочий стол
 Show hidden icons	Показать скрытые значки
 Show it	Показать
-Show notch	Показать вырез
 Show notifications	Показывать уведомления
 Show the current line on the closed island while playing	Показывать текущую строку на закрытом острове во время воспроизведения
 Show tray icon	Показывать значок в трее
@@ -581,6 +579,8 @@ Troubleshoot	Устранение неполадок
 Try again	Повторить
 Turn auto-hide off	Выключить автоскрытие
 Turn auto-hide on	Включить автоскрытие
+Turn notch off	Выключить вырез
+Turn notch on	Включить вырез
 Turn off an app's banners in Windows to see it only here	Отключите баннеры приложения в Windows, чтобы видеть уведомления только на острове
 Turn on location for desktop apps to see networks	Включите доступ к расположению для классических приложений, чтобы видеть сети
 Turn on the color filter shortcut in Settings once	Один раз включите сочетание клавиш для цветовых фильтров в Параметрах
