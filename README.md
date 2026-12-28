@@ -223,7 +223,10 @@ app for its Jump List (recent items and tasks), plus **End task** when it is on 
 Windows' own taskbar back, right-click the dock or PixelPerch's tray icon.
 Right-clicking the dock also gives Windows' Task Manager, Settings, Restart and Quit.
 You can also turn the notch on or off from either menu. PixelPerch remembers
-that choice after a restart. The tray icon can be switched off in **Settings, General** while the dock
+that choice after a restart. With the notch off, a new Windows notification
+can still appear for three seconds. The latest notification restarts the timer.
+Turn off notification popups in Settings to keep the notch completely hidden.
+The tray icon can be switched off in **Settings, General** while the dock
 is on; with the dock off the icon stays, since it is then the way to Settings
 and Quit. If PixelPerch
 ever stops unexpectedly, Windows' taskbar comes back by itself.

@@ -742,9 +742,13 @@ impl App {
         unsafe { GetTickCount64() }
     }
 
-    /// Queues a popup and shows it unless the island is open, hidden or paused.
+    /// Only a new app notification can wake the switched-off notch.
     fn push_popup(&mut self, k: PopupKind) {
-        if !allows_island_action(self.paused(), self.presence) || self.size == SizeClass::Expanded {
+        if notification_only(&self.cfg.current) && matches!(&k, PopupKind::Notification { .. }) {
+            // Pointer polling is off between notifications.
+            self.follow_cursor();
+        }
+        if !allows_popup(&self.cfg.current, self.presence, &k) || self.size == SizeClass::Expanded {
             if k.can_wait() {
                 self.waiting.push(k);
             }
@@ -775,7 +779,7 @@ impl App {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
             }
             if self.size.is_popup() {
-                if opens_on_hover(self.cfg.current.island.open_on) && self.cursor_inside() {
+                if !self.paused() && opens_on_hover(self.cfg.current.island.open_on) && self.cursor_inside() {
                     self.expand();
                 } else {
                     self.close_popup();
@@ -800,6 +804,10 @@ impl App {
             self.sync_closed_input(!self.shrinking);
             self.redraw();
         }
+        // Show only after the notification is drawn, without enabling hover or hotkeys.
+        if self.paused() {
+            self.set_window_visible(true);
+        }
         if let Some(deadline) = self.popups.deadline() {
             let wait = deadline.saturating_sub(now).max(1) as u32;
             unsafe {
@@ -810,6 +818,14 @@ impl App {
 
     /// Back to the closed island from a popup.
     fn close_popup(&mut self) {
+        if self.paused() {
+            // Hide before changing shape so the clock or music never flashes.
+            self.set_window_visible(false);
+            if let Err(e) = self.place(self.rest_size(), false) {
+                log::debug(&format!("hidden popup close failed: {e}"));
+            }
+            return;
+        }
         let _ = self.visual.fade_content(0.0, FADE_OUT_MS, 0);
         if let Err(e) = self.place(self.rest_size(), true) {
             log::debug(&format!("popup close failed: {e}"));
@@ -1711,6 +1727,7 @@ impl App {
     fn apply_config(&mut self) {
         if self.paused() {
             self.collapse();
+            self.cancel_popup();
         }
         // Settings may have switched it already; the words are drawn again below.
         if crate::i18n::apply(&self.cfg.current.general.language) {
@@ -1753,20 +1770,24 @@ impl App {
         !self.cfg.current.island.enabled
     }
 
-    /// Shows/hides the window for pause and fullscreen, and runs the poll only
-    /// while the island is visible.
-    fn apply_visibility(&mut self) {
-        let show = self.cfg.current.island.enabled && self.presence != Presence::Hidden;
-        self.sync_closed_input(!self.shrinking);
-        self.update_volume_keys();
+    fn set_window_visible(&self, show: bool) {
         let _ = self.visual.set_visible(show);
         unsafe {
             let _ = ShowWindow(self.hwnd(), if show { SW_SHOWNOACTIVATE } else { SW_HIDE });
         }
+    }
+
+    fn apply_visibility(&mut self) {
+        let show = !self.paused() && self.presence != Presence::Hidden;
+        let listen = notification_only(&self.cfg.current);
+        self.sync_closed_input(!self.shrinking);
+        self.update_volume_keys();
+        self.set_window_visible(show);
         let follow = self.cfg.current.general.follow == FollowMode::Follow;
         self.set_polling(polls(show, self.paused(), self.presence, follow, self.monitor_count));
         for p in self.panels.iter_mut() {
-            p.on_visibility(show);
+            // Keep the fallback listener current even during fullscreen suppression.
+            p.on_visibility(show || (listen && p.id() == PanelId::Notifications));
         }
         self.update_tick();
     }
@@ -1819,6 +1840,16 @@ impl App {
         presence(fullscreen, maximized, cfg)
     }
 
+    fn cancel_popup(&mut self) {
+        self.waiting.extend(self.popups.clear());
+        unsafe {
+            let _ = KillTimer(Some(self.hwnd()), TIMER_POPUP);
+        }
+        if self.size.is_popup() {
+            self.close_popup();
+        }
+    }
+
     fn on_foreground(&mut self) {
         let new = self.compute_presence();
         if new == self.presence {
@@ -1826,6 +1857,12 @@ impl App {
         }
         let was_hidden = self.presence == Presence::Hidden;
         self.presence = new;
+        if self.paused() {
+            if new.blocks_island() {
+                self.cancel_popup();
+            }
+            return;
+        }
         if new == Presence::Hidden {
             self.collapse();
             self.dwell = HoverDwell::default();
@@ -2728,7 +2765,16 @@ fn island_region(target: RectI, window: RectI) -> RectI {
 /// How long the notch, opened from elsewhere, waits for the pointer.
 const DOCK_HOLD_MS: u64 = 5_000;
 
-/// Whether popups, expanding the island, Quick Controls and volume-key capture
+fn notification_only(cfg: &Config) -> bool {
+    !cfg.island.enabled && cfg.notifications.enabled && cfg.popups.notifications
+}
+
+fn allows_popup(cfg: &Config, presence: Presence, kind: &PopupKind) -> bool {
+    !presence.blocks_island() && (cfg.island.enabled
+        || (notification_only(cfg) && matches!(kind, PopupKind::Notification { .. })))
+}
+
+/// Whether expanding the island, Quick Controls and volume-key capture
 /// are allowed: blocked while paused or in fullscreen suppression (`Hidden` or
 /// clock-only `FullscreenClock`).
 fn allows_island_action(paused: bool, presence: Presence) -> bool {
@@ -2796,6 +2842,45 @@ fn music_colour(live: Option<crate::config::Rgba>, on: bool, size: SizeClass) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "shows a synthetic notification for three seconds on the Windows desktop"]
+    fn live_notification_wakes_the_hidden_window_until_its_timer_runs() {
+        use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW, SendMessageW};
+        let mut cfg = Config::default();
+        cfg.island.enabled = false;
+        cfg.taskbar.enabled = false;
+        cfg.preview.enabled = false;
+        cfg.general.updates = false;
+        cfg.general.show_tray_icon = false;
+        cfg.panels = vec!["todo".into()];
+        cfg.popups = crate::config::PopupsCfg {
+            volume: false, mic: false, caps_lock: false, brightness: false, bluetooth: false, bluetooth_gone: false, notifications: true, wifi: false, duration_ms: 1500,
+        };
+        let _queue = crate::ui_thread().unwrap();
+        let hwnd = overlay::create().unwrap();
+        let (tx, rx) = EventSender::new(hwnd);
+        let mut app = Box::new(App::new(cfg, tx, rx, HANDLE::default()).unwrap());
+        let visible = || unsafe { IsWindowVisible(hwnd).as_bool() };
+        assert!(!visible());
+        app.push_popup(PopupKind::Brightness(50));
+        assert!(!visible());
+        app.push_popup(notice("test"));
+        assert!(visible() && !app.polling && app.paused());
+        overlay::attach(hwnd, app);
+        let start = std::time::Instant::now();
+        while visible() && start.elapsed().as_secs() < 5 {
+            let mut msg = MSG::default();
+            while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {
+                unsafe { DispatchMessageW(&msg) };
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let elapsed = start.elapsed().as_millis();
+        let hidden = !visible();
+        unsafe { SendMessageW(hwnd, WM_APP_QUIT, None, None) };
+        assert!(hidden && (2900..5000).contains(&elapsed), "hidden={hidden}, duration={elapsed}ms");
+    }
 
     /// The whole app for real, opened, its tabs turned quickly, and closed:
     /// what each step does to the memory. Nothing of the installed app's is
@@ -3073,6 +3158,35 @@ mod tests {
 
     fn notice(aumid: &str) -> PopupKind {
         PopupKind::Notification { app: "App".into(), title: "Hi".into(), body: String::new(), aumid: aumid.into() }
+    }
+
+    #[test]
+    fn switching_off_the_notch_allows_only_enabled_notifications_outside_fullscreen() {
+        let mut cfg = Config::default();
+        cfg.island.enabled = false;
+        let n = notice("chat");
+        assert!(allows_popup(&cfg, Presence::Normal, &n));
+        assert!(allows_popup(&cfg, Presence::Slim, &n));
+        assert!(!allows_popup(&cfg, Presence::Hidden, &n));
+        assert!(!allows_popup(&cfg, Presence::FullscreenClock, &n));
+        assert!(!allows_popup(&cfg, Presence::Normal, &PopupKind::Brightness(50)));
+        assert!(!allows_popup(&cfg, Presence::Normal, &PopupKind::Volume { level: 0.5, muted: false }));
+        cfg.notifications.enabled = false;
+        assert!(!allows_popup(&cfg, Presence::Normal, &n));
+        cfg.notifications.enabled = true;
+        cfg.popups.notifications = false;
+        assert!(!allows_popup(&cfg, Presence::Normal, &n));
+    }
+
+    #[test]
+    fn the_latest_notification_gets_three_seconds_before_the_notch_hides() {
+        let mut queue = PopupQueue::default();
+        queue.push(notice("first"), 0, 1500);
+        queue.push(notice("second"), 2500, 1500);
+        assert_eq!(queue.current(3000), Some(&notice("second")));
+        assert!(queue.current(5499).is_some());
+        assert!(queue.current(5500).is_none());
+        assert!(queue.deadline().is_none());
     }
 
     #[test]

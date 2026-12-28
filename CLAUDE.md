@@ -487,7 +487,10 @@ When trying things in the running app on somebody's PC:
   window and read its pixels.
 - Bash heredocs here drop a backslash before `,`, `;` and `u` in some scripts:
   write code with backslashes through the editor, not `cat <<EOF` or `python -c`.
-- A popup pushed while the island is open, hidden or paused is dropped. One that
+- With `island.enabled = false`, only Windows notifications can briefly show
+  the window. Both `notifications.enabled` and `popups.notifications` must be on.
+  The listener stays active without the pointer poll. Fullscreen suppression
+  still applies. Other popups pushed while open, hidden or paused are dropped. One that
   must be seen says so in `PopupKind::can_wait` and is shown afterwards.
 - A character outside the basic plane (an emoji) comes as two `WM_CHAR`s;
   `app.rs` joins them.
