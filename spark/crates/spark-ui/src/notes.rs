@@ -11,10 +11,13 @@ pub struct Attachment {
     pub path: PathBuf,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Note {
     pub id: i64,
     pub draft: Draft,
+    /// List metadata, independent from the autosave draft.
+    pub updated: i64,
+    pub reminder: Option<i64>,
 }
 
 #[derive(Clone, Default, PartialEq, Eq)]
@@ -162,9 +165,16 @@ pub(crate) fn track_sync(db: &Connection, context: &str) -> rusqlite::Result<()>
 
 pub fn list(db: &Connection, deleted: bool) -> rusqlite::Result<Vec<Note>> {
     let mut statement = db.prepare(
-        "SELECT id, title, body, category FROM notes WHERE deleted = ?1 ORDER BY updated DESC, id DESC",
+        "SELECT n.id, n.title, n.body, n.category, n.updated, r.due
+         FROM notes n LEFT JOIN note_reminders r ON r.note_id=n.id
+         WHERE n.deleted = ?1 ORDER BY n.updated DESC, n.id DESC",
     )?;
-    statement.query_map([deleted], read_note)?.collect()
+    statement.query_map([deleted], |row| {
+        let mut note = read_note(row)?;
+        note.updated = row.get(4)?;
+        note.reminder = row.get(5)?;
+        Ok(note)
+    })?.collect()
 }
 
 fn read_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
@@ -175,6 +185,7 @@ fn read_note(row: &rusqlite::Row<'_>) -> rusqlite::Result<Note> {
             body: row.get(2)?,
             category: row.get(3)?,
         },
+        ..Default::default()
     })
 }
 
@@ -521,6 +532,20 @@ pub fn acknowledge_reminder(db: &Connection, note: i64, due: i64) -> rusqlite::R
 #[cfg(test)]
 mod reminder_tests {
     use super::*;
+
+    #[test]
+    fn note_index_includes_due_times_without_filtering_out_normal_notes() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut db = open(&directory.path().join("notes.sqlite3")).unwrap();
+        let regular=save(&mut db, None, &Draft {title:"plain".into(), ..Default::default()}, false).unwrap();
+        let scheduled=save(&mut db, None, &Draft {title:"due".into(), ..Default::default()}, false).unwrap();
+        set_reminder(&db, scheduled, Some(1_900_000_000)).unwrap();
+        let rows=list(&db,false).unwrap();
+        assert_eq!(rows.len(),2);
+        assert!(rows.iter().all(|r|r.updated>0));
+        assert_eq!(rows.iter().find(|r|r.id==regular).unwrap().reminder,None);
+        assert_eq!(rows.iter().find(|r|r.id==scheduled).unwrap().reminder,Some(1_900_000_000));
+    }
 
     #[test]
     fn stale_acknowledgement_cannot_clear_a_rescheduled_reminder() {

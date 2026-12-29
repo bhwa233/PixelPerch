@@ -1,5 +1,4 @@
-//! The companion's settings adapter. PixelPerch owns the visible settings window;
-//! this hidden controller retains existing validation, sync and backup workflows.
+//! Shared adapter for the managed settings window and the parent IPC bridge.
 
 use super::*;
 use super::super::ipc::settings_protocol::{Kind, Request, Response, Setting};
@@ -10,7 +9,7 @@ struct RecordingLease(u64);
 impl Global for RecordingLease {}
 
 pub(crate) fn handle(request: Request, reply: Option<Sender<Response>>, cx: &mut App) {
-    let result = controller(cx).and_then(|(handle, view)| {
+    let result = ensure_settings_window(cx).and_then(|(handle, view)| {
         handle.update(cx, |_, window, cx| {
             view.update(cx, |view, cx| {
                 let error = view.apply_unified(&request, window, cx).err();
@@ -24,26 +23,6 @@ pub(crate) fn handle(request: Request, reply: Option<Sender<Response>>, cx: &mut
     if let Some(reply) = reply {
         let _ = reply.send(result.unwrap_or_else(|error| Response { status: Some(error.clone()), error: Some(error), ..Response::default() }));
     }
-}
-
-fn controller(cx: &mut App) -> Result<(AnyWindowHandle, WeakEntity<SettingsView>), String> {
-    if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>() {
-        if view.upgrade().is_some() { return Ok((*handle, view.clone())); }
-    }
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(900.), px(620.)), cx))),
-        window_min_size: Some(size(px(760.), px(520.))),
-        show: false,
-        titlebar: None,
-        ..Default::default()
-    };
-    let (handle, view) = WindowHost::open(options, Mode::Passive, cx, |window, cx| {
-        window.set_window_title("PixelPerch settings controller");
-        cx.new(|cx| SettingsView::new(window, cx))
-    })?;
-    let weak = view.downgrade();
-    cx.set_global(SettingsHost(handle, weak.clone()));
-    Ok((handle, weak))
 }
 
 struct Catalog {
@@ -77,13 +56,21 @@ impl SettingsView {
         let mut c = Catalog { chinese, rows: Vec::new() };
         let host = &self.host;
         c.add("General", "host.show_card_desktop_trigger", "显示桌面卡片入口", "Desktop cards edge trigger", Kind::Toggle, json!(host.show_card_desktop_trigger));
-        c.choice("Appearance", "host.theme", "浮动面板主题", "Floating panel theme", json!(host.theme), &[
-            ("跟随系统", "System", json!("system")), ("浅色", "Light", json!("light")), ("深色", "Dark", json!("dark")),
+        let (mode, accent) = super::super::perch::effective_appearance(host, cx);
+        c.choice("Appearance", "host.theme", "主题模式", "Theme mode", json!(mode), &[
+            ("浅色", "Light", json!("light")), ("深色", "Dark", json!("dark")), ("跟随系统", "System", json!("system")),
         ]);
-        c.choice("Appearance", "host.accent_color", "浮动面板强调色", "Floating panel accent", json!(host.accent_color), &[
+        c.choice("Appearance", "host.accent_color", "强调色", "Accent color", json!(accent), &[
+            ("青色", "Cyan", json!("#2BE4EA")), ("雾蓝", "Mist blue", json!("#5874c9")),
+            ("薄荷绿", "Emerald", json!("#34d399")), ("薰衣草紫", "Lavender", json!("#9985de")),
+            ("玫瑰红", "Rose", json!("#ef7378")), ("琥珀黄", "Amber", json!("#fbbf24")),
             ("跟随系统", "System", json!("system")), ("极简白", "Monochrome", json!("#fafafa")),
-            ("薄荷绿", "Emerald", json!("#34d399")), ("琥珀黄", "Amber", json!("#fbbf24")), ("雾蓝", "Mist blue", json!("#5874c9")),
         ]);
+        let opacity = c.add("Appearance", "host.window_opacity", "窗口不透明度", "Window opacity", Kind::Choice, json!(host.window_opacity.clamp(35,100)));
+        opacity.keywords.push_str(" @slider");
+        opacity.options = (35..=100).map(|v| (format!("{v}%"), json!(v))).collect();
+        c.add("Appearance", "host.window_blur", "背景模糊", "Background blur", Kind::Toggle, json!(host.window_blur));
+        c.add("Appearance", "host.follow_island", "跟随刘海主题", "Match the notch theme", Kind::Toggle, json!(host.follow_island));
         c.add("Appearance", "host.font_family", "浮动面板字体", "Floating panel font", Kind::Text, json!(host.font_family));
         c.add("Translation", "draft.google_key", "Google 翻译 API Key", "Google Translation API key", Kind::Text, Value::Null)
             .description = c.words("使用 Cloud Translation Basic v2，仅在本机加密保存。", "Cloud Translation Basic v2. Encrypted on this device only.");
@@ -293,7 +280,18 @@ impl SettingsView {
             let value = request.value.as_str().ok_or("Expected text")?.to_owned();
             input.update(cx, |input, cx| input.set_value(value, window, cx));
         } else if let Some(path) = id.strip_prefix("host.") {
-            let mut host = serde_json::to_value(super::super::host_settings(cx)).map_err(|e| e.to_string())?;
+            let mut preferences = super::super::host_settings(cx);
+            if matches!(path, "theme" | "accent_color") && preferences.follow_island {
+                // Detach without losing the other currently displayed value.
+                let (mode, accent) = super::super::perch::effective_appearance(&preferences, cx);
+                preferences.theme = mode;
+                preferences.accent_color = accent;
+                preferences.follow_island = false;
+            }
+            if path == "window_opacity" && !request.value.as_u64().is_some_and(|v| (35..=100).contains(&v)) {
+                return Err(tr("不透明度超出范围", "Opacity is out of range").into());
+            }
+            let mut host = serde_json::to_value(preferences).map_err(|e| e.to_string())?;
             let pointer = format!("/{}", path.replace('.', "/"));
             let current = host.pointer_mut(&pointer).ok_or("Unknown setting")?;
             *current = if path == "large_files_directory" && request.value.as_str() == Some("") { Value::Null } else { request.value.clone() };

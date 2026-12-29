@@ -155,82 +155,87 @@ pub(crate) fn open_translation_settings(cx: &mut App) {
 
 fn open_with_tab(tab: Option<Tab>, translation: bool, cx: &mut App) {
     cx.defer(move |cx| {
-        if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>() {
-            let (handle, view) = (*handle, view.clone());
-            if handle
-                .update(cx, |_, window, cx| {
-                    WindowHost::show(window, cx);
-                    let _ = view.update(cx, |v, cx| {
-                        if let Some(tab) = tab {
-                            v.tab = tab;
-                        }
-                        v.refresh(cx);
-                        v.open_center(tab, translation, window, cx);
-                    });
-                })
-                .is_ok()
-            {
+        let (handle, view) = match ensure_settings_window(cx) {
+            Ok(pair) => pair,
+            Err(error) => {
+                platform::startup_error(error, cx).detach();
                 return;
             }
-        }
-        let display = platform::host::cursor_monitor()
-            .and_then(|monitor| {
-                cx.displays()
-                    .into_iter()
-                    .find(|display| display.id() == monitor.display)
-            })
-            .or_else(|| cx.primary_display());
-        let preferred = size(px(900.), px(620.));
-        let bounds = display.as_ref().map_or_else(
-            || Bounds::centered(None, preferred, cx),
-            |display| {
-                let work = display.visible_bounds();
-                // Pane opens Settings above center on the pointer's display.
-                let edge = px(8.);
-                let origin = point(
-                    work.left() + ((work.size.width - preferred.width) / 2.).max(edge),
-                    work.top() + ((work.size.height - preferred.height) / 4.).max(edge),
-                );
-                Bounds::new(origin, preferred)
-            },
-        );
-        let options = WindowOptions {
-            display_id: display.map(|display| display.id()),
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            // Use the same minimum tracking size as the original Settings window.
-            window_min_size: Some(size(px(760.), px(520.))),
-            kind: WindowKind::Normal,
-            is_resizable: true,
-            is_minimizable: true,
-            titlebar: None,
-            show: false,
-            window_background: WindowBackgroundAppearance::MicaBackdrop,
-            ..Default::default()
         };
-        match WindowHost::open(options, Mode::Activate, cx, |window, cx| {
-            window.set_window_title(tr("PixelPerch 设置", "PixelPerch Settings"));
-            let view = cx.new(|cx| {
-                let mut v = SettingsView::new(window, cx);
+        let _ = handle.update(cx, |_, window, cx| {
+            let _ = view.update(cx, |v, cx| {
                 if let Some(tab) = tab {
                     v.tab = tab;
                 }
+                v.refresh(cx);
                 v.open_center(tab, translation, window, cx);
-                v
             });
-            let closing = view.downgrade();
-            window.on_window_should_close(cx, move |window, cx| {
-                let _ = closing.update(cx, |view, cx| view.hide(window, cx));
-                false
-            });
-            view
-        }) {
-            Ok((handle, view)) => {
-                cx.set_global(SettingsHost(handle, view.downgrade()));
-                let _ = handle.update(cx, |_, window, cx| WindowHost::show(window, cx));
-            }
-            Err(error) => platform::startup_error(error, cx).detach(),
-        }
+            WindowHost::show(window, cx);
+        });
     });
+}
+
+/// An IPC snapshot can precede the first visible open. Both paths must get the
+/// same activatable settings window, including its material and close behavior.
+fn ensure_settings_window(
+    cx: &mut App,
+) -> Result<(AnyWindowHandle, WeakEntity<SettingsView>), String> {
+    if let Some(SettingsHost(handle, view)) = cx.try_global::<SettingsHost>()
+        && view.upgrade().is_some()
+    {
+        return Ok((*handle, view.clone()));
+    }
+    let display = platform::host::cursor_monitor()
+        .and_then(|monitor| {
+            cx.displays()
+                .into_iter()
+                .find(|display| display.id() == monitor.display)
+        })
+        .or_else(|| cx.primary_display());
+    let preferred = size(px(990.), px(680.));
+    let bounds = display.as_ref().map_or_else(
+        || Bounds::centered(None, preferred, cx),
+        |display| {
+            let work = display.visible_bounds();
+            // Pane opens Settings above center on the pointer's display.
+            let edge = px(8.);
+            let origin = point(
+                work.left() + ((work.size.width - preferred.width) / 2.).max(edge),
+                work.top() + ((work.size.height - preferred.height) / 4.).max(edge),
+            );
+            let size = size(
+                preferred.width.min((work.size.width - edge * 2.).max(px(760.))),
+                preferred.height.min((work.size.height - edge * 2.).max(px(520.))),
+            );
+            Bounds::new(origin, size)
+        },
+    );
+    let options = WindowOptions {
+        display_id: display.map(|display| display.id()),
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        // Use the same minimum tracking size as the original Settings window.
+        window_min_size: Some(size(px(760.), px(520.))),
+        kind: WindowKind::Normal,
+        is_resizable: true,
+        is_minimizable: true,
+        titlebar: None,
+        show: false,
+        window_background: WindowBackgroundAppearance::MicaBackdrop,
+        ..Default::default()
+    };
+    let (handle, view) = WindowHost::open_perch(options, Mode::Activate, cx, |window, cx| {
+        window.set_window_title(tr("PixelPerch 设置", "PixelPerch Settings"));
+        let view = cx.new(|cx| SettingsView::new(window, cx));
+        let closing = view.downgrade();
+        window.on_window_should_close(cx, move |window, cx| {
+            let _ = closing.update(cx, |view, cx| view.hide(window, cx));
+            false
+        });
+        view
+    })?;
+    let weak = view.downgrade();
+    cx.set_global(SettingsHost(handle, weak.clone()));
+    Ok((handle, weak))
 }
 
 pub(crate) fn mark_quit_aborted(message: String, cx: &mut App) {

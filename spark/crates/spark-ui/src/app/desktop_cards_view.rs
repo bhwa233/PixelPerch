@@ -1,4 +1,6 @@
+mod overview;
 use super::{Mode, WindowHost};
+use crate::i18n::tr;
 use crate::{
     desktop_cards::{CardEntry, CardKind, DesktopCardsState, NoteVisibility},
     platform,
@@ -7,11 +9,14 @@ use crate::{
 use gpui_kit::assets::IconName;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::{
+    Icon, Sizable,
     button::{Button, ButtonVariants},
-    checkbox::Checkbox,
+    menu::{DropdownMenu, PopupMenuItem},
+    switch::Switch,
 };
 use gpui_kit::prelude::*;
 use gpui_kit::*;
+use overview::OverviewView;
 use std::collections::HashMap;
 
 struct OverviewHost(AnyWindowHandle, WeakEntity<OverviewView>);
@@ -31,11 +36,11 @@ pub(super) fn cards_topmost(bounds: PinBounds, cx: &App) -> bool {
 }
 
 pub(super) fn note_visibility(bounds: PinBounds, cx: &App) -> NoteVisibility {
-    NoteVisibility::resolve(cards_hidden(cx), covered(bounds, cx))
+    NoteVisibility::resolve(cards_hidden(cx), !cards_topmost(bounds, cx))
 }
 
 pub(super) fn capsule_visible(bounds: PinBounds, hidden: bool, cx: &App) -> bool {
-    NoteVisibility::resolve(hidden, covered(bounds, cx)) == NoteVisibility::Visible
+    NoteVisibility::resolve(hidden, !cards_topmost(bounds, cx)) == NoteVisibility::Visible
 }
 
 fn covered(bounds: PinBounds, cx: &App) -> bool {
@@ -169,7 +174,7 @@ pub(super) fn toggle_cards(cx: &mut App) {
     super::note_capsules::notify_changed(cx);
 }
 
-fn refresh_overview(cx: &mut App) {
+pub(super) fn refresh_overview(cx: &mut App) {
     if let Some(OverviewHost(_, view)) = cx.try_global::<OverviewHost>() {
         let view = view.clone();
         cx.defer(move |cx| {
@@ -367,7 +372,15 @@ pub(crate) fn remove_card(key: &str, cx: &mut App) {
 
 fn unpin(kind: &CardKind, cx: &mut App) -> Result<(), String> {
     match kind {
-        CardKind::Note { id } => super::note_cards::unpin(*id, cx),
+        CardKind::Note { id } => {
+            if super::note_cards::has_card(*id, cx) {
+                super::note_cards::unpin(*id, cx)
+            } else {
+                super::note_capsules::remove_from_queue(*id, cx);
+                remove_card(&kind.key(), cx);
+                Ok(())
+            }
+        }
         CardKind::Screenshot { id } => {
             super::screenshot_cards::unpin(id, cx).map_err(|error| error.to_string())
         }
@@ -403,10 +416,10 @@ pub(crate) fn open_overview(cx: &mut App) {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                 None,
-                size(px(560.), px(420.)),
+                size(px(1000.), px(720.)),
                 cx,
             ))),
-            window_min_size: Some(size(px(440.), px(320.))),
+            window_min_size: Some(size(px(480.), px(380.))),
             kind: WindowKind::Normal,
             is_resizable: true,
             is_minimizable: true,
@@ -415,7 +428,7 @@ pub(crate) fn open_overview(cx: &mut App) {
             window_background: WindowBackgroundAppearance::MicaBackdrop,
             ..Default::default()
         };
-        match WindowHost::open(options, Mode::Activate, cx, |window, cx| {
+        match WindowHost::open_perch(options, Mode::Activate, cx, |window, cx| {
             window.set_window_title(crate::i18n::tr("桌面卡片总览", "Desktop Cards"));
             cx.new(OverviewView::new)
         }) {
@@ -423,264 +436,4 @@ pub(crate) fn open_overview(cx: &mut App) {
             Err(error) => platform::startup_error(error, cx).detach(),
         }
     });
-}
-
-struct OverviewView {
-    state: DesktopCardsState,
-    message: Option<String>,
-}
-
-impl OverviewView {
-    fn new(cx: &mut Context<Self>) -> Self {
-        let state = cx
-            .try_global::<CardsRuntime>()
-            .map(|r| r.state.clone())
-            .unwrap_or_default();
-        Self {
-            state,
-            message: None,
-        }
-    }
-
-    fn refresh(&mut self, cx: &mut Context<Self>) {
-        if let Some(rt) = cx.try_global::<CardsRuntime>() {
-            self.state = rt.state.clone();
-        }
-        cx.notify();
-    }
-}
-
-impl Render for OverviewView {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let cards: Vec<CardEntry> = self
-            .state
-            .cards
-            .values()
-            .filter(|card| !matches!(card.kind, CardKind::Plugin { .. }))
-            .cloned()
-            .collect();
-        let empty = cards.is_empty();
-        let runtime = cx.global::<CardsRuntime>();
-        let hidden = runtime.hidden;
-        let can_toggle = hidden || !runtime.windows.is_empty();
-        div()
-            .size_full()
-            .p_3()
-            .flex()
-            .flex_col()
-            .gap_2()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .window_control_area(WindowControlArea::Drag)
-                            .child(crate::i18n::tr("桌面卡片总览", "Desktop Cards Overview")),
-                    )
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_1()
-                            .child(super::chrome::window_caption_controls(
-                                "cards-overview-win",
-                                window,
-                                false,
-                            ))
-                            .child(
-                                Button::new("cards-overview-close")
-                                    .icon(IconName::X)
-                                    .ghost()
-                                    .tooltip(crate::i18n::tr(
-                                        "关闭桌面卡片总览",
-                                        "Close desktop cards overview",
-                                    ))
-                                    .accessibility_label(crate::i18n::tr(
-                                        "关闭桌面卡片总览",
-                                        "Close desktop cards overview",
-                                    ))
-                                    .on_click(|_, window, cx| WindowHost::hide(window, cx, true)),
-                            ),
-                    ),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
-                    .child(
-                        Button::new("cards-toggle-visibility")
-                            .label(if hidden {
-                                crate::i18n::tr("显示卡片", "Show Cards")
-                            } else {
-                                crate::i18n::tr("隐藏卡片", "Hide Cards")
-                            })
-                            .disabled(!can_toggle)
-                            .on_click(|_, _, cx| toggle_cards(cx)),
-                    )
-                    .child(
-                        Button::new("cards-toggle-capsules")
-                            .label(crate::i18n::tr("切换便签胶囊", "Toggle Note Capsules"))
-                            .on_click(|_, _, cx| super::note_capsules::toggle_bar(cx)),
-                    )
-                    .child(
-                        Button::new("cards-move-here")
-                            .label(crate::i18n::tr(
-                                "将卡片组移至鼠标所在屏幕",
-                                "Move Group to Cursor Screen",
-                            ))
-                            .on_click(cx.listener(|view, _, _, cx| {
-                                if let Some(mon) = platform::host::cursor_monitor() {
-                                    view.refresh(cx);
-                                    view.state.move_group_to_work_area(mon.work);
-                                    let rt = cx.global::<CardsRuntime>();
-                                    let placements: Vec<_> = rt
-                                        .windows
-                                        .iter()
-                                        .filter_map(|(key, handle)| {
-                                            Some((*handle, view.state.cards.get(key)?.bounds))
-                                        })
-                                        .collect();
-                                    let result =
-                                        placements.into_iter().try_for_each(|(handle, bounds)| {
-                                            handle
-                                                .update(cx, |_, window, cx| {
-                                                    platform::set_pin_bounds(
-                                                        window,
-                                                        bounds,
-                                                        cards_topmost(bounds, cx),
-                                                    )?;
-                                                    // SetWindowPos sends WM_MOVE while GPUI holds this window's update.
-                                                    window.bounds_changed(cx);
-                                                    Ok::<_, std::io::Error>(())
-                                                })
-                                                .map_err(|error| error.to_string())?
-                                                .map_err(|error| error.to_string())
-                                        });
-                                    match result {
-                                        Ok(()) => {
-                                            view.refresh(cx);
-                                            view.message = Some(
-                                                crate::i18n::tr(
-                                                    "已将卡片移至当前屏幕",
-                                                    "Moved cards to current screen",
-                                                )
-                                                .to_owned(),
-                                            );
-                                        }
-                                        Err(error) => {
-                                            view.refresh(cx);
-                                            view.message = Some(error);
-                                        }
-                                    }
-                                    cx.notify();
-                                } else {
-                                    view.message =
-                                        Some("Could not identify the cursor screen".to_owned());
-                                    cx.notify();
-                                }
-                            })),
-                    ),
-            )
-            .child(
-                Checkbox::new("cards-yield-fs")
-                    .label(crate::i18n::tr(
-                        "全屏应用时退让",
-                        "Yield behind fullscreen applications",
-                    ))
-                    .checked(self.state.yield_fullscreen)
-                    .on_click(|checked: &bool, _, cx| {
-                        cx.global_mut::<CardsRuntime>().state.yield_fullscreen = *checked;
-                        save_layout(cx);
-                    }),
-            )
-            .child(
-                div()
-                    .id("cards-list")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .children(cards.into_iter().map(|card| {
-                        let key = card.kind.key();
-                        let unpin_kind = card.kind.clone();
-                        let kind = card.kind.clone();
-                        div()
-                            .flex()
-                            .items_center()
-                            .justify_between()
-                            .px_2()
-                            .py_1()
-                            .child(format!(
-                                "[{}] {} ({}x{} at {},{})",
-                                card.kind.kind_label(),
-                                card.title,
-                                card.bounds.width,
-                                card.bounds.height,
-                                card.bounds.x,
-                                card.bounds.y
-                            ))
-                            .child(
-                                div()
-                                    .flex()
-                                    .gap_1()
-                                    .child(
-                                        Button::new(SharedString::from(format!("card-open:{key}")))
-                                            .ghost()
-                                            .label(crate::i18n::tr("打开", "Open"))
-                                            .accessibility_label(crate::i18n::tr_format!(
-                                                "打开 {}",
-                                                "Open {}",
-                                                card.title
-                                            ))
-                                            .on_click(move |_, _, cx| match &kind {
-                                                CardKind::Note { id } => super::open_note(*id, cx),
-                                                CardKind::Screenshot { .. } => {
-                                                    super::open_screenshot_history(cx)
-                                                }
-                                                CardKind::Plugin { .. } => unreachable!(),
-                                            }),
-                                    )
-                                    .child(
-                                        Button::new(SharedString::from(format!(
-                                            "card-remove:{key}"
-                                        )))
-                                        .icon(IconName::Close)
-                                        .ghost()
-                                        .tooltip(crate::i18n::tr(
-                                            "从桌面卡片总览移除",
-                                            "Remove from desktop cards overview",
-                                        ))
-                                        .accessibility_label(crate::i18n::tr_format!(
-                                            "从桌面卡片总览移除 {}",
-                                            "Remove {} from desktop cards overview",
-                                            card.title
-                                        ))
-                                        .on_click(
-                                            cx.listener(move |view, _, _, cx| {
-                                                view.message = unpin(&unpin_kind, cx).err();
-                                                cx.notify();
-                                            }),
-                                        ),
-                                    ),
-                            )
-                    }))
-                    .when(empty, |list| {
-                        list.child(div().p_2().text_sm().child(crate::i18n::tr(
-                            "暂无固定的桌面卡片",
-                            "No pinned desktop cards yet.",
-                        )))
-                    }),
-            )
-            .when_some(self.message.clone(), |pane, msg| {
-                pane.child(div().text_sm().child(msg))
-            })
-    }
 }

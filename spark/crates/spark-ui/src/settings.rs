@@ -311,6 +311,9 @@ pub struct HostSettings {
     pub language: Language,
     pub theme: ThemeMode,
     pub accent_color: String,
+    pub follow_island: bool,
+    pub window_opacity: u8,
+    pub window_blur: bool,
     pub font_family: String,
     pub start_with_windows: bool,
     pub show_tray_icon: bool,
@@ -349,7 +352,10 @@ impl Default for HostSettings {
             version: 1,
             language: Language::Auto,
             theme: ThemeMode::System,
-            accent_color: "system".to_owned(),
+            accent_color: "#2BE4EA".to_owned(),
+            follow_island: true,
+            window_opacity: 58,
+            window_blur: true,
             font_family: "MiSans".to_owned(),
             start_with_windows: false,
             show_tray_icon: true,
@@ -439,6 +445,9 @@ impl HostSettings {
             "language": self.language,
             "theme": self.theme,
             "accent_color": self.accent_color,
+            "follow_island": self.follow_island,
+            "window_opacity": self.window_opacity,
+            "window_blur": self.window_blur,
             "font_family": self.font_family,
             "modules": self.modules,
             "words": self.words,
@@ -463,6 +472,15 @@ impl HostSettings {
         }
         if let Some(v) = obj.get("accent_color").and_then(|v| v.as_str()) {
             self.accent_color = v.to_owned();
+        }
+        if let Some(v) = obj.get("follow_island").and_then(|v| v.as_bool()) {
+            self.follow_island = v;
+        }
+        if let Some(v) = obj.get("window_blur").and_then(|v| v.as_bool()) {
+            self.window_blur = v;
+        }
+        if let Some(v) = obj.get("window_opacity").and_then(|v| v.as_u64()) {
+            self.window_opacity = v.clamp(35, 100) as u8;
         }
         if let Some(v) = obj.get("font_family").and_then(|v| v.as_str()) {
             self.font_family = v.to_owned();

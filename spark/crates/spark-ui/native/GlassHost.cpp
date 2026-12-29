@@ -17,6 +17,10 @@ struct Host {
     comp::Desktop::DesktopWindowTarget target{nullptr};
     winrt::Windows::UI::ViewManagement::UISettings settings;
     bool dark{};
+    bool note{};
+    bool manually_sized{};
+    bool backdrop_supported{};
+    uint32_t glass{};
 
     explicit Host(HWND window) : input(window) {}
     ~Host() {
@@ -34,7 +38,7 @@ struct Host {
         winrt::check_bool(ClientToScreen(input, &origin));
         float scale = GetDpiForWindow(input) / 96.f;
         int pad = MulDiv(48, GetDpiForWindow(input), 96);
-        scene.resize({bounds.right/scale,bounds.bottom/scale}, scale, 8.f);
+        scene.resize({bounds.right/scale,bounds.bottom/scale}, scale, note ? 14.f : glass ? 20.f : 8.f);
         winrt::check_bool(SetWindowPos(visual,input,origin.x-pad,origin.y-pad,
             bounds.right+2*pad,bounds.bottom+MulDiv(112,GetDpiForWindow(input),96),
             SWP_NOACTIVATE|SWP_SHOWWINDOW|SWP_NOOWNERZORDER));
@@ -45,7 +49,7 @@ struct Host {
     }
     void appearance(bool value) {
         dark = value;
-        scene.appearance(dark,settings.AdvancedEffectsEnabled());
+        scene.appearance(dark,backdrop_supported && settings.AdvancedEffectsEnabled(),glass);
     }
 };
 
@@ -56,6 +60,9 @@ LRESULT CALLBACK host_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR id,DW
         delete h;
         return DefSubclassProc(hwnd,msg,wp,lp);
     }
+    // Only interactive sizing locks a note. Moving, restoring and automatic
+    // SetWindowPos calls must leave content fitting enabled.
+    if (h->note && msg == WM_SIZING) h->manually_sized = true;
     auto result = DefSubclassProc(hwnd,msg,wp,lp);
     DWORD_PTR current{};
     if (!GetWindowSubclass(hwnd,host_proc,id,&current)) return result;
@@ -67,12 +74,14 @@ LRESULT CALLBACK host_proc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR id,DW
 }
 }
 
-extern "C" HRESULT pane_glass_attach(HWND input,bool dark) noexcept {
+extern "C" HRESULT pane_glass_attach(HWND input,bool dark,uint32_t glass) noexcept {
     using namespace pane_glass;
     try {
         DWORD_PTR data{};
         if (GetWindowSubclass(input,host_proc,1,&data)) {
-            reinterpret_cast<Host*>(data)->appearance(dark);
+            auto host = reinterpret_cast<Host*>(data);
+            host->glass = glass;
+            host->appearance(dark);
             return S_OK;
         }
         static thread_local winrt::Windows::System::DispatcherQueueController controller{nullptr};
@@ -81,6 +90,7 @@ extern "C" HRESULT pane_glass_attach(HWND input,bool dark) noexcept {
             winrt::check_hresult(CreateDispatcherQueueController(options,reinterpret_cast<ABI::Windows::System::IDispatcherQueueController**>(winrt::put_abi(controller))));
         }
         auto host = std::make_unique<Host>(input);
+        host->glass = glass;
         host->visual = CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_NOREDIRECTIONBITMAP,
             L"STATIC",L"spark233 Glass",WS_POPUP,0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
         winrt::check_bool(host->visual != nullptr);
@@ -89,14 +99,15 @@ extern "C" HRESULT pane_glass_attach(HWND input,bool dark) noexcept {
         DWM_WINDOW_CORNER_PREFERENCE corner = DWMWCP_DONOTROUND;
         COLORREF border = DWMWA_COLOR_NONE;
         for (HWND hwnd : {host->visual,input}) {
-            winrt::check_hresult(DwmSetWindowAttribute(hwnd,DWMWA_WINDOW_CORNER_PREFERENCE,&corner,sizeof(corner)));
-            winrt::check_hresult(DwmSetWindowAttribute(hwnd,DWMWA_BORDER_COLOR,&border,sizeof(border)));
+            // Older Windows builds have neither custom corners nor host backdrop.
+            DwmSetWindowAttribute(hwnd,DWMWA_WINDOW_CORNER_PREFERENCE,&corner,sizeof(corner));
+            DwmSetWindowAttribute(hwnd,DWMWA_BORDER_COLOR,&border,sizeof(border));
         }
         // The active content window still draws an accent line with DWMWA_COLOR_NONE.
         DWMNCRENDERINGPOLICY policy = DWMNCRP_DISABLED;
         winrt::check_hresult(DwmSetWindowAttribute(input,DWMWA_NCRENDERING_POLICY,&policy,sizeof(policy)));
         BOOL enable=TRUE;
-        winrt::check_hresult(DwmSetWindowAttribute(host->visual,DWMWA_USE_HOSTBACKDROPBRUSH,&enable,sizeof(enable)));
+        host->backdrop_supported = SUCCEEDED(DwmSetWindowAttribute(host->visual,DWMWA_USE_HOSTBACKDROPBRUSH,&enable,sizeof(enable)));
         auto interop=host->scene.c.as<ABI::Windows::UI::Composition::Desktop::ICompositorDesktopInterop>();
         winrt::check_hresult(interop->CreateDesktopWindowTarget(host->visual,false,reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget**>(winrt::put_abi(host->target))));
         host->target.Root(host->scene.root);
@@ -106,4 +117,12 @@ extern "C" HRESULT pane_glass_attach(HWND input,bool dark) noexcept {
         host.release();
         return S_OK;
     } catch (...) { return winrt::to_hresult(); }
+}
+
+extern "C" bool pane_note_manually_sized(HWND input) noexcept {
+    DWORD_PTR data{};
+    if (!GetWindowSubclass(input, pane_glass::host_proc, 1, &data)) return false;
+    auto host = reinterpret_cast<pane_glass::Host*>(data);
+    host->note = true;
+    return host->manually_sized;
 }

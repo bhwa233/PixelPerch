@@ -574,7 +574,7 @@ impl App {
         popup::osd::watch();
         app.tell_tabs();
         crate::shelf::drop::accept(hwnd, app.tx.clone());
-        app.companion.sync_theme(crate::window::tray::wants_dark_menu(app.cfg.current.active_theme()));
+        app.companion.sync_theme(app.cfg.current.active_theme());
         app.apply_autostart();
         app.look_at_wallpaper(false);
         match update::finish() {
@@ -1710,7 +1710,7 @@ impl App {
         if let Err(e) = self.visual.set_theme(&theme) {
             log::debug(&format!("theme failed: {e}"));
         }
-        self.companion.sync_theme(crate::window::tray::wants_dark_menu(&theme));
+        self.companion.sync_theme(self.cfg.current.active_theme());
     }
 
     /// Tints the island with the playing music's colour, or stops.

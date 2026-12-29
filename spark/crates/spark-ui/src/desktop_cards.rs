@@ -41,9 +41,9 @@ impl CardKind {
 
     pub fn kind_label(&self) -> &'static str {
         match self {
-            Self::Note { .. } => "Note",
-            Self::Screenshot { .. } => "Screenshot",
-            Self::Plugin { .. } => "Plugin",
+            Self::Note { .. } => crate::i18n::tr("便签","Note"),
+            Self::Screenshot { .. } => crate::i18n::tr("截图","Screenshot"),
+            Self::Plugin { .. } => crate::i18n::tr("插件","Plugin"),
         }
     }
 }

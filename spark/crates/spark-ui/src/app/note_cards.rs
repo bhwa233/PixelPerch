@@ -1,4 +1,4 @@
-use super::{Mode, WindowHost, desktop_cards_view::note_visibility};
+use super::{Mode, WindowHost, desktop_cards_view::note_visibility, perch};
 use crate::desktop_cards::NoteVisibility;
 use crate::i18n::tr;
 use crate::{
@@ -13,7 +13,9 @@ use gpui_kit::base::Disableable;
 use gpui_kit::component::{
     ActiveTheme, Sizable,
     button::{Button, ButtonVariants},
-    input::{Input, InputEvent, InputHitArea, InputState, Textarea, TextareaState, default_context_menu},
+    input::{
+        Input, InputEvent, InputHitArea, InputState, Textarea, TextareaState, default_context_menu,
+    },
 };
 use gpui_kit::prelude::*;
 use gpui_kit::*;
@@ -25,18 +27,124 @@ use std::{
 
 actions!(pane, [EditCard, CopyCard, PinCard, FoldCard, CloseCard]);
 
+// GPUI Kit scales a custom button's icon to 75%. Override the hit box
+// separately so all toolbar glyphs stay at 14 DIP, including on narrow cards.
+const CARD_ICON_SIZE: f32 = 14.;
+const ICON_BUTTON_SIZE: f32 = CARD_ICON_SIZE / 0.75;
+const HEADER: f32 = 30.;
+const FOOTER: f32 = 28.;
+const ROW: f32 = 20.;
+const MAX_HEIGHT: f32 = 412.;
+
+const PIN_TRANSITION: Duration = Duration::from_millis(120);
+
+fn pin_color(tint: u8, dark: bool) -> Rgba {
+    let base = perch::note_tint(tint).unwrap_or(rgb(0x2be4ea));
+    let wash = if dark {
+        rgba(0xffffff60)
+    } else {
+        rgba(0x00000060)
+    };
+    Rgba { a: 1., ..base }.blend(wash)
+}
+
+// Use a single silhouette for both states. Only the fill and ink change.
+fn pin_glyph(mut color: Rgba, progress: f32, hovered: bool, dark: bool) -> impl IntoElement {
+    let neutral = if dark { rgb(0xffffff) } else { rgb(0x14141a) };
+    color.a = progress;
+    let mut ink = neutral.blend(color);
+    ink.a = if hovered { 1. } else { 0.5 + 0.35 * progress };
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            let p = |x, y| bounds.origin + point(px(x), px(y));
+            let head = [
+                p(3., 1.4),
+                p(11., 1.4),
+                p(11., 2.6),
+                p(9.7, 3.4),
+                p(9.7, 6.1),
+                p(11.8, 8.2),
+                p(11.8, 9.2),
+                p(2.2, 9.2),
+                p(2.2, 8.2),
+                p(4.3, 6.1),
+                p(4.3, 3.4),
+                p(3., 2.6),
+            ];
+            if progress > 0. {
+                let mut fill = PathBuilder::fill();
+                fill.add_polygon(&head, true);
+                if let Ok(path) = fill.build() {
+                    window.paint_path(
+                        path,
+                        Rgba {
+                            a: ink.a * progress,
+                            ..ink
+                        },
+                    );
+                }
+            }
+            let mut stroke = PathBuilder::stroke(px(1.3));
+            stroke.add_polygon(&head, true);
+            stroke.move_to(p(7., 9.2));
+            stroke.line_to(p(7., 13.4));
+            if let Ok(path) = stroke.build() {
+                window.paint_path(path, ink);
+            }
+        },
+    )
+    .size(px(CARD_ICON_SIZE))
+}
+
+fn manually_sized(window: &Window) -> bool {
+    unsafe extern "C" {
+        fn pane_note_manually_sized(input: windows_sys::Win32::Foundation::HWND) -> bool;
+    }
+    unsafe { pane_note_manually_sized(platform::hwnd(window)) }
+}
+
+fn fitted_height(rows: usize, images: f32, footer: bool) -> f32 {
+    let text = ROW * rows.max(1) as f32;
+    (HEADER + 22. + text + images + if footer { FOOTER } else { 0. }).min(MAX_HEIGHT)
+}
+
 impl Render for Card {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let editing = editing(self.id, cx);
         let accent = cx.theme().primary;
-        let radius = cx.theme().window_radius;
+        let radius = px(14.);
+        let g = perch::glass(cx);
+        let tint = perch::note_tint(self.tint);
+        let tools = editing || self.hovered;
+        let compact = window.viewport_size().width < px(280.);
+        let footer = editing && (!self.fixed_size || window.viewport_size().height >= px(104.));
         let attention = self.attention_active.then_some(self.attention_seq);
         let pinned = self.topmost;
+        let narrow = window.viewport_size().width < px(190.);
+        let action_size = px(if narrow { 20. } else { 22. });
+        let pin_action = if pinned {
+            tr("取消窗口置顶", "Turn off always on top")
+        } else {
+            tr("窗口置顶", "Always on top")
+        };
+        let dark = cx.theme().is_dark();
+        let pin_ink = pin_color(self.tint, dark);
+        let progress = self.pin_progress(Instant::now());
+        if progress != f32::from(pinned) {
+            let view = cx.weak_entity();
+            window.on_next_frame(move |_, cx| {
+                let _ = view.update(cx, |_, cx| cx.notify());
+            });
+        } else {
+            self.pin_transition = None;
+        }
         let viewport = window.viewport_size();
-        let content_width = (f32::from(viewport.width) - 26.0).max(80.0);
-        let edit_images_max_h = (f32::from(viewport.height) * 0.55).max(120.0);
+        let content_width = (f32::from(viewport.width) - 20.0).max(80.0);
+        let edit_images_max_h =
+            (f32::from(viewport.height) - if footer { 100. } else { 72. }).clamp(0., 224.);
         let images = self.render_images(content_width, cx);
-        let has_images = !images.is_empty();
+
         let input = if editing {
             &self.body
         } else {
@@ -47,7 +155,67 @@ impl Render for Card {
             input.update(cx, |display, cx| display.set_value(value, window, cx));
         }
         let menu_input = input.downgrade();
+        let text = input.read(cx).value();
+        let checklist = !editing && perch::tasks::is_checklist(&text);
+        if self.bounds.is_some() && !self.fixed_size && !self.closing && !window.is_maximized() {
+            let checklist_rows =
+                checklist.then(|| perch::tasks::compact_rows(&text, content_width, window));
+            let input = input.clone();
+            let media = self
+                .attachments
+                .iter()
+                .filter(|(a, _)| notes::is_image_attachment(&a.path))
+                .map(|(_, aspect)| {
+                    aspect.map(|r| (content_width / r).max(40.)).unwrap_or(140.) + 6.
+                })
+                .sum::<f32>();
+            let media = (media + if media > 0. { 6. } else { 0. }).min(224.);
+            // Read the textarea after layout so wrapping uses its actual font,
+            // right margin, and editor width in both read and edit mode.
+            let owner = cx.weak_entity();
+            window.defer(cx, move |w, cx| {
+                let Some(view) = owner.upgrade() else {
+                    return;
+                };
+                let rows =
+                    checklist_rows.unwrap_or_else(|| input.read(cx).display_map().wrap_row_count());
+                let height = fitted_height(rows, media, footer);
+                let card = view.read(cx);
+                if card.fixed_size
+                    || card.closing
+                    || w.is_maximized()
+                    || manually_sized(w)
+                    || (f32::from(w.viewport_size().height) - height).abs() < 1.
+                {
+                    return;
+                }
+                if let Err(error) =
+                    platform::resize_window(w, f32::from(w.viewport_size().width), height)
+                {
+                    if card.error.is_none() {
+                        view.update(cx, |card, cx| {
+                            card.error = Some(error.to_string());
+                            cx.notify();
+                        });
+                    }
+                } else {
+                    w.bounds_changed(cx);
+                }
+            });
+        }
+        let checklist_owner = cx.weak_entity();
         let inner = div()
+            .id("desktop-card-surface")
+            .on_hover(cx.listener(|card, over: &bool, _, cx| {
+                if card.hovered != *over {
+                    card.hovered = *over;
+                    cx.notify();
+                }
+            }))
+            .when_some(tint, |d, color| d.bg(color))
+            .text_color(g.ink)
+            .rounded(radius)
+            .overflow_hidden()
             .on_action(cx.listener(|card, _: &EditCard, window, cx| card.begin_edit(window, cx)))
             .on_action(cx.listener(|card, _: &CopyCard, window, cx| {
                 if let Err(error) =
@@ -157,116 +325,260 @@ impl Render for Card {
             .flex_col()
             .capture_any_mouse_down(
                 cx.listener(move |card, event: &MouseDownEvent, window, cx| {
-                    if !editing && event.button == MouseButton::Left {
+                    if !editing
+                        && !checklist
+                        && event.button == MouseButton::Left
+                        && event.position.y >= px(HEADER)
+                    {
                         card.press(event, window, cx);
                     }
                 }),
             )
-            .when(editing, |pane| {
-                pane.child(
-                    div()
-                        .id("desktop-note-header")
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .gap_1()
-                        .px(px(12.))
-                        .pt(px(12.))
-                        .pb(px(0.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .when(self.renaming, |d| {
-                                    let theme = cx.theme();
-                                    let focused =
-                                        self.title_input.read(cx).focus_handle(cx).is_focused(window);
-                                    d.ml(px(-5.)).child(
-                                        Input::new(&self.title_input)
-                                            .bordered(false)
-                                            .border_1()
-                                            .px(px(4.))
-                                            .border_color(if focused {
-                                                theme.ring
-                                            } else {
-                                                theme.input
-                                            }),
-                                    )
-                                })
-                                .when(!self.renaming, |d| {
-                                    d.py_1()
-                                        .truncate()
-                                        .on_mouse_down(
-                                            MouseButton::Left,
-                                            cx.listener(|card, event: &MouseDownEvent, window, cx| {
-                                                card.press_title_bar(event, window, cx);
-                                            }),
-                                        )
-                                        .child(if self.title.trim().is_empty() {
-                                            tr("未命名便签", "Untitled note").to_string()
+            .child(
+                div()
+                    .id("desktop-note-header")
+                    .h(px(HEADER))
+                    .flex_shrink_0()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(if narrow { 2. } else { 3.5 }))
+                    .pl(px(10.))
+                    .pr(px(if narrow { 5. } else { 10. }))
+                    .child(perch::dot(perch::note_dot(self.tint, &self.category, cx)))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .when(self.renaming, |d| {
+                                let theme = cx.theme();
+                                let focused = self
+                                    .title_input
+                                    .read(cx)
+                                    .focus_handle(cx)
+                                    .is_focused(window);
+                                d.ml(px(-5.)).child(
+                                    Input::new(&self.title_input)
+                                        .bordered(false)
+                                        .border_1()
+                                        .px(px(4.))
+                                        .border_color(if focused {
+                                            theme.ring
                                         } else {
-                                            self.title.clone()
+                                            theme.input
+                                        }),
+                                )
+                            })
+                            .when(!self.renaming, |d| {
+                                d.py_0()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .text_size(px(14.))
+                                    .truncate()
+                                    .on_mouse_down(
+                                        MouseButton::Left,
+                                        cx.listener(
+                                            move |card, event: &MouseDownEvent, window, cx| {
+                                                if editing {
+                                                    card.press_title_bar(event, window, cx);
+                                                } else if event.click_count >= 2 {
+                                                    card.begin_edit(window, cx);
+                                                } else {
+                                                    card.press = Some((event.position, false));
+                                                }
+                                            },
+                                        ),
+                                    )
+                                    .child(if self.title.trim().is_empty() {
+                                        tr("未命名便签", "Untitled note").to_string()
+                                    } else {
+                                        self.title.clone()
+                                    })
+                            }),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(if narrow { 0. } else { 2. }))
+                            .when(!tools, |d| d.hidden())
+                            .when(!editing || !footer, |d| {
+                                d.child(
+                                    Button::new("edit-desktop-note")
+                                        .icon(if editing {
+                                            IconName::Check
+                                        } else {
+                                            IconName::Pencil
                                         })
+                                        .with_size(px(ICON_BUTTON_SIZE))
+                                        .size(action_size)
+                                        .ghost()
+                                        .tooltip(if editing {
+                                            tr("完成编辑", "Finish editing")
+                                        } else {
+                                            tr("编辑", "Edit")
+                                        })
+                                        .accessibility_label(if editing {
+                                            tr("完成编辑", "Finish editing")
+                                        } else {
+                                            tr("编辑", "Edit")
+                                        })
+                                        .on_click(cx.listener(move |card, _, window, cx| {
+                                            if editing {
+                                                card.end_edit(cx)
+                                            } else {
+                                                card.begin_edit(window, cx)
+                                            }
+                                        })),
+                                )
+                            })
+                            .child(
+                                Button::new("fold-desktop-note")
+                                    .icon(IconName::ChevronRight)
+                                    .ghost()
+                                    .with_size(px(ICON_BUTTON_SIZE))
+                                    .size(action_size)
+                                    .disabled(self.draft_id.is_some() || self.closing)
+                                    .tooltip(tr("折叠为边缘胶囊", "Fold to edge capsule"))
+                                    .accessibility_label(tr(
+                                        "折叠为边缘胶囊",
+                                        "Fold to edge capsule",
+                                    ))
+                                    .on_click(cx.listener(|card, _, _, cx| {
+                                        card.detach_card(Some(usize::MAX), cx)
+                                    })),
+                            )
+                            .child(
+                                Button::new("unpin-desktop-note")
+                                    .icon(IconName::X)
+                                    .ghost()
+                                    .with_size(px(ICON_BUTTON_SIZE))
+                                    .size(action_size)
+                                    .tooltip(tr("取消固定便签", "Unpin note"))
+                                    .accessibility_label(tr("取消固定便签", "Unpin note"))
+                                    .on_click(cx.listener(|card, _, _, cx| card.unpin(cx))),
+                            ),
+                    )
+                    .child(
+                        div()
+                            .id("card-pin-hover")
+                            .size(px(24.))
+                            .flex_shrink_0()
+                            .on_hover(cx.listener(|card, over: &bool, _, cx| {
+                                card.pin_hovered = *over;
+                                cx.notify();
+                            }))
+                            .child(
+                                Button::new("pin-desktop-note")
+                                    .ghost()
+                                    .size(px(24.))
+                                    .p_0()
+                                    .rounded(px(7.))
+                                    .bg(Hsla::from(pin_ink).opacity(if self.pin_hovered {
+                                        0.12
+                                    } else {
+                                        0.
+                                    }))
+                                    .child(pin_glyph(pin_ink, progress, self.pin_hovered, dark))
+                                    .tooltip(pin_action)
+                                    .accessibility_label(pin_action)
+                                    .on_click(cx.listener(|card, _, window, cx| {
+                                        card.toggle_topmost(window, cx)
+                                    })),
+                            ),
+                    ),
+            )
+            .child(
+                div()
+                    .id("desktop-note-body")
+                    .px(px(if checklist { 10. } else { 6. }))
+                    .pt(px(4.))
+                    .pb(px(4.))
+                    .flex_1()
+                    .min_h_0()
+                    .flex()
+                    .flex_col()
+                    .when(checklist, |d| {
+                        d.child(
+                            div()
+                                .id("desktop-checklist")
+                                .size_full()
+                                .overflow_y_scroll()
+                                .on_mouse_down(
+                                    MouseButton::Left,
+                                    cx.listener(|card, e: &MouseDownEvent, w, cx| {
+                                        if e.click_count == 2 {
+                                            card.begin_edit(w, cx);
+                                        }
+                                    }),
+                                )
+                                .child(perch::tasks::rows(
+                                    &text,
+                                    self.closing,
+                                    true,
+                                    cx,
+                                    move |i, w, cx| {
+                                        let _ = checklist_owner.update(cx, |card, cx| {
+                                            if !card.closing
+                                                && perch::tasks::toggle(&card.body, i, w, cx)
+                                            {
+                                                card.save(false, None, cx).detach();
+                                            }
+                                        });
+                                    },
+                                )),
+                        )
+                    })
+                    .when(!checklist, |d| {
+                        d.child(
+                            Textarea::new(input)
+                                .size_full()
+                                .readonly(!editing || self.closing)
+                                .appearance(false)
+                                .text_size(px(14.))
+                                .xsmall()
+                                .line_height(px(ROW))
+                                .p_0()
+                                .context_menu(move |menu, _, cx| {
+                                    let Some(input) = menu_input.upgrade() else {
+                                        return menu;
+                                    };
+                                    let menu = default_context_menu(
+                                        menu,
+                                        input.read(cx).context_menu_capabilities(),
+                                    );
+                                    let menu = if editing {
+                                        menu
+                                    } else {
+                                        menu.menu(tr("编辑", "Edit"), Box::new(EditCard))
+                                    };
+                                    menu.separator()
+                                        .menu(tr("复制全文", "Copy all"), Box::new(CopyCard))
+                                        .separator()
+                                        .menu_with_check(
+                                            tr("窗口置顶", "Always on top"),
+                                            pinned,
+                                            Box::new(PinCard),
+                                        )
+                                        .menu(
+                                            tr("折叠回胶囊", "Fold into capsule"),
+                                            Box::new(FoldCard),
+                                        )
+                                        .menu(
+                                            tr("关闭桌面便签", "Close desktop note"),
+                                            Box::new(CloseCard),
+                                        )
                                 }),
                         )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(2.))
-                                .child(
-                                    Button::new("edit-desktop-note")
-                                        .icon(IconName::Check)
-                                        .ghost()
-                                        .tooltip(tr("完成编辑", "Finish editing"))
-                                        .accessibility_label(tr("完成编辑", "Finish editing"))
-                                        .on_click(cx.listener(|card, _, _, cx| {
-                                            card.end_edit(cx);
-                                        })),
-                                )
-                                .child(
-                                    Button::new("pin-desktop-note")
-                                        .icon(IconName::Pin)
-                                        .when(!pinned, |b| b.ghost())
-                                        .when(pinned, |b| b.primary())
-                                        .tooltip(tr("窗口置顶", "Always on top"))
-                                        .accessibility_label(tr("窗口置顶", "Always on top"))
-                                        .on_click(cx.listener(|card, _, window, cx| {
-                                            card.toggle_topmost(window, cx);
-                                        })),
-                                )
-                                .child(
-                                    Button::new("fold-desktop-note")
-                                        .icon(IconName::ChevronRight)
-                                        .ghost()
-                                        .disabled(self.draft_id.is_some() || self.closing)
-                                        .tooltip(tr("折叠为边缘胶囊", "Fold to edge capsule"))
-                                        .accessibility_label(tr(
-                                            "折叠为边缘胶囊",
-                                            "Fold to edge capsule",
-                                        ))
-                                        .on_click(cx.listener(|card, _, _, cx| {
-                                            card.detach_card(Some(usize::MAX), cx);
-                                        })),
-                                )
-                                .child(
-                                    Button::new("unpin-desktop-note")
-                                        .icon(IconName::X)
-                                        .ghost()
-                                        .tooltip(tr("取消固定便签", "Unpin note"))
-                                        .accessibility_label(tr("取消固定便签", "Unpin note"))
-                                        .on_click(cx.listener(|card, _, _, cx| card.unpin(cx))),
-                                ),
-                        ),
-                )
-            })
+                    }),
+            )
             .when(!images.is_empty(), |pane| {
                 pane.child(
                     div()
                         .id("desktop-note-images")
-                        .px(px(12.))
-                        .pt(if editing { px(8.) } else { px(12.) })
+                        .px(px(10.))
+                        .pb(px(8.))
                         .max_h(px(edit_images_max_h))
+                        .flex_shrink_0()
                         .overflow_y_scroll()
                         .flex()
                         .flex_col()
@@ -274,56 +586,59 @@ impl Render for Card {
                         .children(images),
                 )
             })
-            .child(
-                div()
-                    .id("desktop-note-body")
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .child(
-                        Textarea::new(input)
-                            .size_full()
-                            .readonly(!editing || self.closing)
-                            .appearance(false)
-                            .text_size(px(16.))
-                            .line_height(px(26.))
-                            .px(px(2.))
-                            .pt(if editing || has_images {
-                                px(0.)
-                            } else {
-                                px(4.)
-                            })
-                            .pb(px(4.))
-                            .context_menu(move |menu, _, cx| {
-                                let Some(input) = menu_input.upgrade() else {
-                                    return menu;
-                                };
-                                let menu = default_context_menu(
-                                    menu,
-                                    input.read(cx).context_menu_capabilities(),
-                                );
-                                let menu = if editing {
-                                    menu
-                                } else {
-                                    menu.menu(tr("编辑", "Edit"), Box::new(EditCard))
-                                };
-                                menu.separator()
-                                    .menu(tr("复制全文", "Copy all"), Box::new(CopyCard))
-                                    .separator()
-                                    .menu_with_check(
-                                        tr("窗口置顶", "Always on top"),
-                                        pinned,
-                                        Box::new(PinCard),
-                                    )
-                                    .menu(tr("折叠回胶囊", "Fold into capsule"), Box::new(FoldCard))
-                                    .menu(
-                                        tr("关闭桌面便签", "Close desktop note"),
-                                        Box::new(CloseCard),
-                                    )
-                            }),
-                    ),
-            )
+            .when(footer, |d| {
+                d.child(
+                    div()
+                        .flex_shrink_0()
+                        .mx(px(10.))
+                        .h(px(FOOTER))
+                        .border_t_1()
+                        .border_color(g.line)
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(
+                            Button::new("card-attach")
+                                .icon(IconName::Paperclip)
+                                .ghost()
+                                .with_size(px(ICON_BUTTON_SIZE))
+                                .min_w(px(24.))
+                                .h(px(24.))
+                                .when(!compact, |b| b.label(tr("附件", "Attach")))
+                                .tooltip(tr("添加图片", "Attach image"))
+                                .accessibility_label(tr("添加图片", "Attach image"))
+                                .disabled(self.id <= 0 || self.closing)
+                                .on_click(cx.listener(|card, _, _, cx| card.pick_image(cx))),
+                        )
+                        .child(
+                            Button::new("card-tint")
+                                .icon(IconName::Palette)
+                                .ghost()
+                                .with_size(px(ICON_BUTTON_SIZE))
+                                .min_w(px(24.))
+                                .h(px(24.))
+                                .when(!compact, |b| b.label(tr("颜色", "Tint")))
+                                .tooltip(tr("切换便签底色", "Cycle note tint"))
+                                .accessibility_label(tr("切换便签底色", "Cycle note tint"))
+                                .on_click(cx.listener(|card, _, _, cx| {
+                                    card.tint =
+                                        (card.tint + 1) % (perch::NOTE_TINTS.len() as u8 + 1);
+                                    if card.id > 0 {
+                                        super::note_capsules::set_tint(card.id, card.tint, cx);
+                                    }
+                                    cx.notify();
+                                })),
+                        )
+                        .child(div().flex_1())
+                        .child(
+                            Button::new("card-done")
+                                .small()
+                                .h(px(24.))
+                                .label(tr("完成编辑", "Done"))
+                                .on_click(cx.listener(|v, _, _, cx| v.end_edit(cx))),
+                        ),
+                )
+            })
             .when_some(self.error.clone(), |element, error| {
                 element.child(div().px(px(8.)).pb(px(4.)).text_xs().child(error))
             });
@@ -424,12 +739,16 @@ fn note_window_title(id: i64, title: &str) -> String {
     }
 }
 
-pub(crate) fn sync_title(id: i64, title: String, cx: &mut App) {
+pub(crate) fn sync_title(id: i64, title: String, category: String, cx: &mut App) {
     if let Some(entry) = cx.global::<Cards>().0.get(&id) {
         let (handle, view) = (entry.handle, entry.view.clone());
         cx.defer(move |cx| {
             let _ = handle.update(cx, |_, window, cx| {
                 let _ = view.update(cx, |card, cx| {
+                    if card.category != category {
+                        card.category = category;
+                        cx.notify();
+                    }
                     if !card.title_dirty && !card.renaming && card.title != title {
                         card.title = title.clone();
                         card.title_input
@@ -444,6 +763,7 @@ pub(crate) fn sync_title(id: i64, title: String, cx: &mut App) {
 }
 
 pub(super) fn refresh_after_sync(notes: &[Note], cx: &mut App) {
+    super::note_capsules::refresh_all(cx);
     let cards: Vec<_> = cx
         .global::<Cards>()
         .0
@@ -464,6 +784,7 @@ pub(super) fn refresh_after_sync(notes: &[Note], cx: &mut App) {
                 }
                 match note {
                     Some(note) => {
+                        card.category = note.draft.category.clone();
                         card.title = note.draft.title.clone();
                         card.title_input.update(cx, |input, cx| {
                             input.set_value(note.draft.title, window, cx);
@@ -472,7 +793,7 @@ pub(super) fn refresh_after_sync(notes: &[Note], cx: &mut App) {
                         card.body
                             .update(cx, |body, cx| body.set_value(note.draft.body, window, cx));
                         window.set_window_title(&note_window_title(id, &card.title));
-                        super::note_capsules::refresh_note(id, cx);
+                        cx.notify();
                     }
                     None => {
                         cx.defer(move |cx| {
@@ -599,7 +920,7 @@ pub(super) fn set_topmost(id: i64, topmost: bool, cx: &mut App) {
         .map(|entry| entry.view.clone())
     {
         let _ = view.update(cx, |card, cx| {
-            card.topmost = topmost;
+            card.change_topmost(topmost);
             cx.notify();
         });
     }
@@ -731,6 +1052,7 @@ pub(super) fn new_draft(
                 body,
                 ..Default::default()
             },
+            ..Default::default()
         },
         None,
         bounds,
@@ -800,14 +1122,14 @@ pub(crate) fn display(
         show: false,
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None,
-            size(px(300.), px(240.)),
+            size(px(340.), px(290.)),
             cx,
         ))),
-        window_min_size: Some(size(px(210.), px(150.))),
+        window_min_size: Some(size(px(160.), px(72.))),
         window_background: WindowBackgroundAppearance::MicaBackdrop,
         ..Default::default()
     };
-    let (handle, view) = WindowHost::open(options, Mode::Card, cx, |window, cx| {
+    let (handle, view) = WindowHost::open_perch(options, Mode::Card, cx, |window, cx| {
         window.set_window_title(&note_window_title(id, &note.draft.title));
         cx.new(|cx| {
             let body = shared.unwrap_or_else(|| {
@@ -881,7 +1203,11 @@ pub(crate) fn display(
                 id,
                 draft_id: (id < 0).then(|| Arc::new(AtomicI64::new(0))),
                 bounds: None,
+                fixed_size: super::note_capsules::fixed_size(id, cx),
+                hovered: false,
                 title: note.draft.title,
+                category: note.draft.category,
+                tint: super::note_capsules::tint(id, cx),
                 hidden_for_fullscreen: false,
                 last_body: note.draft.body,
                 pending_body: None,
@@ -889,6 +1215,8 @@ pub(crate) fn display(
                 save_failed: false,
                 closing: false,
                 topmost: pinned,
+                pin_hovered: false,
+                pin_transition: None,
                 attachments: Vec::new(),
                 attachment_load: None,
                 body,
@@ -922,6 +1250,7 @@ pub(crate) fn display(
         window.bounds_changed(cx);
         view.update(cx, |card, cx| {
             card.layout(Some(bounds), window, cx);
+            cx.notify();
             if id > 0 {
                 card.load_attachments(cx);
             }
@@ -1015,7 +1344,11 @@ struct Card {
     id: i64,
     draft_id: Option<Arc<AtomicI64>>,
     bounds: Option<PinBounds>,
+    fixed_size: bool,
+    hovered: bool,
     title: String,
+    category: String,
+    tint: u8,
     title_input: Entity<InputState>,
     renaming: bool,
     title_dirty: bool,
@@ -1032,6 +1365,8 @@ struct Card {
     save_failed: bool,
     closing: bool,
     topmost: bool,
+    pin_hovered: bool,
+    pin_transition: Option<(Instant, f32)>,
     attachments: Vec<(Attachment, Option<f32>)>,
     attachment_load: Option<Task<()>>,
     commands: async_channel::Sender<Command>,
@@ -1055,9 +1390,31 @@ fn image_aspect(path: &std::path::Path) -> Option<f32> {
 }
 
 impl Card {
+    fn pin_progress(&self, now: Instant) -> f32 {
+        let target = f32::from(self.topmost);
+        let Some((start, from)) = self.pin_transition else {
+            return target;
+        };
+        let fraction =
+            now.saturating_duration_since(start).as_secs_f32() / PIN_TRANSITION.as_secs_f32();
+        if fraction >= 1. {
+            target
+        } else {
+            from + (target - from) * fraction
+        }
+    }
+
+    fn change_topmost(&mut self, next: bool) {
+        if self.topmost != next {
+            let now = Instant::now();
+            self.pin_transition = Some((now, self.pin_progress(now)));
+            self.topmost = next;
+        }
+    }
+
     fn toggle_topmost(&mut self, window: &Window, cx: &mut Context<Self>) {
         let next = !self.topmost;
-        self.topmost = next;
+        self.change_topmost(next);
         if self.id > 0 {
             let id = self.id;
             cx.defer(move |cx| set_topmost(id, next, cx));
@@ -1071,6 +1428,37 @@ impl Card {
             }
         }
         cx.notify();
+    }
+
+    fn pick_image(&self, cx: &mut Context<Self>) {
+        let id = self.id;
+        let pick = cx.prompt_for_paths(PathPromptOptions {
+            files: true,
+            directories: false,
+            multiple: false,
+            prompt: Some(tr("添加图片", "Attach image").into()),
+        });
+        cx.spawn(async move |view, cx| {
+            let result = pick
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()));
+            let _ = view.update(cx, |card, cx| {
+                match result {
+                    Ok(Some(mut files)) => {
+                        if let Some(path) = files.pop()
+                            && let Err(e) = card.commands.try_send(Command::AddAttachment(id, path))
+                        {
+                            card.error = Some(e.to_string())
+                        }
+                    }
+                    Err(e) => card.error = Some(e),
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn load_attachments(&mut self, cx: &mut Context<Self>) {
@@ -1112,7 +1500,7 @@ impl Card {
 
     fn render_images(&self, content_width: f32, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let border = cx.theme().border;
-        let surface = cx.theme().background.opacity(0.82);
+        let surface = perch::glass(cx).popup;
         self.attachments
             .iter()
             .filter(|(att, _)| notes::is_image_attachment(&att.path))
@@ -1129,7 +1517,7 @@ impl Card {
                     .group(group.clone())
                     .relative()
                     .w_full()
-                    .rounded(px(4.))
+                    .rounded(px(12.))
                     .overflow_hidden()
                     .border_1()
                     .border_color(border)
@@ -1137,6 +1525,7 @@ impl Card {
                         img(path)
                             .w_full()
                             .h(px(height))
+                            .rounded(px(12.))
                             .object_fit(ObjectFit::Contain),
                     )
                     .when(editing(self.id, cx), |image| {
@@ -1158,7 +1547,8 @@ impl Card {
                                     Button::new(("note-img-copy", att_id as usize))
                                         .icon(IconName::Copy)
                                         .ghost()
-                                        .xsmall()
+                                        .with_size(px(ICON_BUTTON_SIZE))
+                                        .size(px(22.))
                                         .tooltip(crate::i18n::tr("复制图片", "Copy image"))
                                         .accessibility_label(crate::i18n::tr(
                                             "复制图片",
@@ -1172,7 +1562,8 @@ impl Card {
                                     Button::new(("note-img-remove", att_id as usize))
                                         .icon(IconName::X)
                                         .ghost()
-                                        .xsmall()
+                                        .with_size(px(ICON_BUTTON_SIZE))
+                                        .size(px(22.))
                                         .tooltip(crate::i18n::tr("删除图片", "Remove image"))
                                         .accessibility_label(crate::i18n::tr(
                                             "删除图片",
@@ -1383,8 +1774,16 @@ impl Card {
                         view.layout(view.bounds, window, cx);
                         let saved_id = *id;
                         let saved_bounds = view.bounds;
+                        let tint = view.tint;
+                        let fixed_size = view.fixed_size;
                         cx.defer(move |cx| {
                             super::note_capsules::track_note(saved_id, saved_bounds, cx);
+                            if fixed_size {
+                                super::note_capsules::remember_manual_size(saved_id, cx);
+                            }
+                            if tint > 0 {
+                                super::note_capsules::set_tint(saved_id, tint, cx);
+                            }
                         });
                     }
                     if result.is_ok() && title.as_ref() == Some(&view.title) {
@@ -1440,6 +1839,12 @@ impl Card {
             != self.hidden_for_fullscreen
         {
             cx.defer(|cx| sync_visibility(false, cx));
+        }
+        if manually_sized(window) && !self.fixed_size {
+            self.fixed_size = true;
+            if self.id > 0 {
+                super::note_capsules::remember_manual_size(self.id, cx);
+            }
         }
         self.bounds = bounds;
         if self.draft_id.is_some() || self.closing {
@@ -1524,5 +1929,17 @@ impl Card {
         })
         .detach();
         cx.notify();
+    }
+}
+
+#[cfg(test)]
+mod density_tests {
+    #[test]
+    fn fit_keeps_text_rows_and_limits_tall_media() {
+        use super::fitted_height;
+        assert_eq!(fitted_height(0, 0., false), 72.);
+        assert_eq!(fitted_height(5, 0., false), 152.);
+        assert_eq!(fitted_height(3, 100., true), 240.);
+        assert_eq!(fitted_height(18, 90., false), 412.);
     }
 }

@@ -104,6 +104,25 @@ thread, using settings/edit.rs to preserve configuration comments. Spark
 controls call the existing local adapter directly. The native window remains
 a recovery option when the companion executable is absent.
 
+**Local startup check.** Keep `pixelperch.exe`, `spark-ui.exe` and `Pane.Native.dll`
+together, with `NativeCapture/ScreenCapture.exe` underneath. Start the host
+with `--settings` to open the managed window on the first launch. Exercise the
+default screenshot prewarm as well as Settings, Notes and Desktop cards.
+`--window-probe` skips the normal prewarm path. Unoptimized MSVC builds of
+`spark-ui` reserve 8 MiB of stack in the UI crate's build script because the
+hidden screenshot history view can exceed the default 1 MiB during startup.
+
+**Desktop windows.** The managed settings document, notes library, desktop
+notes, reminders and card overview use Spark's `app/perch.rs` surfaces and
+`WindowHost::open_perch`. The parent sends its configured palette at startup,
+on palette changes and after companion restarts. Spark keeps that palette
+separate from saved user preferences. The two processes continue to render
+their own windows. Preserve the native island and its theme controls when
+editing the companion. `notes_panel/view.rs` renders the library and uses the
+existing notes service for edits. Folded notes remain in `note-capsules.json`
+without a live card window. The desktop overview merges those entries by ID
+for display only. Never write the merged list back as window positions.
+
 GPUI Kit uses a single accent edge for focus (theme.focus_ring is false in
 window_host.rs). Wrap bordered inputs in field_style::hover for the neutral
 hover tint. Leave intentionally borderless launcher and card fields alone.

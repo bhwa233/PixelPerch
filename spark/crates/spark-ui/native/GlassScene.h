@@ -69,7 +69,12 @@ struct Scene {
         root.Children().InsertAtTop(edges);
     }
 
-    void appearance(bool dark, bool advanced_effects) {
+    void appearance(bool dark, bool advanced_effects, uint32_t glass) {
+        // Zero retains the original material on non-Perch windows.
+        const auto opacity = static_cast<uint8_t>(glass >> 24);
+        const auto ink = Color{opacity, static_cast<uint8_t>(glass >> 16),
+                               static_cast<uint8_t>(glass >> 8), static_cast<uint8_t>(glass)};
+        advanced_effects = advanced_effects && opacity != 255;
         if (advanced_effects) {
             comp::CompositionEffectSourceParameter backdrop(L"Backdrop");
             winrt::Windows::Graphics::Effects::IGraphicsEffect effect{nullptr};
@@ -79,11 +84,12 @@ struct Scene {
             brush.SetSourceParameter(L"Backdrop", c.CreateHostBackdropBrush());
             material.Brush(brush);
         } else {
-            material.Brush(c.CreateColorBrush(dark ? Color{255,22,22,25} : Color{255,249,249,250}));
+            material.Brush(c.CreateColorBrush(glass ? Color{255,ink.R,ink.G,ink.B}
+                                                : dark ? Color{255,22,22,25} : Color{255,249,249,250}));
         }
         luminosity.Brush(c.CreateColorBrush(dark ? Color{97,10,10,12} : Color{97,255,255,255}));
-        tint.Brush(c.CreateColorBrush(dark ? Color{107,28,28,32} : Color{107,246,246,248}));
-        luminosity.IsVisible(advanced_effects);
+        tint.Brush(c.CreateColorBrush(glass ? ink : dark ? Color{107,28,28,32} : Color{107,246,246,248}));
+        luminosity.IsVisible(advanced_effects && !glass);
         tint.IsVisible(advanced_effects);
         outer_color.Color({static_cast<uint8_t>(dark ? 0 : 18),0,0,0});
         const float dark_strength[] = {1,.6f,.45f,.65f}, light_strength[] = {1,.3f,.1f,.45f};

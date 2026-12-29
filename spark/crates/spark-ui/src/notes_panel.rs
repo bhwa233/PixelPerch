@@ -1,13 +1,15 @@
+//! Notes service bindings and edit lifecycle shared with desktop cards.
+mod view;
 use crate::{
     app,
     notes::service::{Command, Response},
     notes::{Attachment, Draft, Note, Version},
 };
 use gpui_kit::assets::IconName;
-use gpui_kit::base::{Disableable, Selectable, StyledExt};
-use gpui_kit::component::alert::Alert;
+use gpui_kit::base::{Disableable, StyledExt};
+
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::empty::{Empty, EmptyDescription, EmptyHeader};
+
 use gpui_kit::component::input::{Input, InputEvent, InputState, Textarea, TextareaState};
 use gpui_kit::component::menu::{DropdownMenu, PopupMenuItem};
 use gpui_kit::component::text::TextView;
@@ -26,7 +28,21 @@ enum EditorTarget {
     New,
 }
 
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum Scope {
+    #[default]
+    All,
+    Desktop,
+    Reminders,
+}
+
 pub struct NotesPanel {
+    scope: Scope,
+    collapse_sidebar: bool,
+    folders_overlay: bool,
+    reminder_date: Entity<InputState>,
+    reminder_time: Entity<InputState>,
+    reminder_error: Option<String>,
     notes: Vec<Note>,
     id: Option<i64>,
     title: Entity<InputState>,
@@ -45,7 +61,8 @@ pub struct NotesPanel {
     autosave: Option<Task<()>>,
     last_checkpoint: Option<Instant>,
     versions: Option<Vec<Version>>,
-    preview: usize,
+    // None shows the current saved note, Some(index) a read-only snapshot.
+    preview: Option<usize>,
     error: Option<String>,
     status: Option<String>,
     reminder: Option<i64>,
@@ -110,8 +127,9 @@ impl NotesPanel {
                 this.schedule_autosave(cx);
             }
         });
-        let search_changed = cx.subscribe(&search, |_, _, event: &InputEvent, cx| {
+        let search_changed = cx.subscribe_in(&search, window, |v, _, event: &InputEvent, w, cx| {
             if matches!(event, InputEvent::Change) {
+                v.select_visible(w, cx);
                 cx.notify();
             }
         });
@@ -150,6 +168,12 @@ impl NotesPanel {
         });
         Self {
             notes: Vec::new(),
+            scope: Scope::All,
+            collapse_sidebar: false,
+            folders_overlay: false,
+            reminder_date: cx.new(|cx| InputState::new(window, cx).placeholder("YYYY-MM-DD")),
+            reminder_time: cx.new(|cx| InputState::new(window, cx).placeholder("HH:MM")),
+            reminder_error: None,
             id: None,
             title,
             body,
@@ -167,7 +191,7 @@ impl NotesPanel {
             autosave: None,
             last_checkpoint: None,
             versions: None,
-            preview: 0,
+            preview: None,
             error: None,
             status: None,
             reminder: None,
@@ -236,10 +260,11 @@ impl NotesPanel {
         self.last_checkpoint = None;
         self.versions = None;
         self.id = note.as_ref().map(|note| note.id);
-        self.reminder = None;
+        self.reminder = note.as_ref().and_then(|n| n.reminder);
         self.choosing_reminder = false;
         self.attachments.clear();
         self.saved = note.map(|note| note.draft).unwrap_or_default();
+        self.markdown_preview = app::perch::tasks::is_checklist(&self.saved.body);
         self.title.update(cx, |title, cx| {
             title.set_value(self.saved.title.clone(), window, cx)
         });
@@ -301,11 +326,20 @@ impl NotesPanel {
             Command::ReadReminder(id) | Command::SetReminder(id, _) => {
                 match result {
                     Ok(Response::Reminder(due)) => {
+                        if matches!(command, Command::SetReminder(..)) {
+                            app::note_capsules::refresh_note(*id, cx);
+                        }
+                        if let Some(note) = self.notes.iter_mut().find(|note| note.id == *id) {
+                            note.reminder = due;
+                        }
                         if self.id == Some(*id) {
                             self.reminder = due;
                         }
                         if matches!(command, Command::SetReminder(..)) {
                             self.choosing_reminder = false;
+                            if self.scope == Scope::Reminders && due.is_none() {
+                                self.select_visible(window, cx);
+                            }
                         }
                     }
                     Err(error) => self.error = Some(error.to_string()),
@@ -366,6 +400,9 @@ impl NotesPanel {
             | Command::RemoveAttachment(..) => {
                 match result {
                     Ok(Response::Attachments(id, items)) => {
+                        if !matches!(command, Command::LoadAttachments(..)) {
+                            app::note_capsules::refresh_note(id, cx);
+                        }
                         if self.id == Some(id) {
                             self.attachments = items;
                         }
@@ -396,7 +433,12 @@ impl NotesPanel {
                     self.saved.title = draft.title.clone();
                     self.saved.category = draft.category.clone();
                 }
-                app::note_cards::sync_title(id, self.saved.title.clone(), cx);
+                app::note_cards::sync_title(
+                    id,
+                    self.saved.title.clone(),
+                    self.saved.category.clone(),
+                    cx,
+                );
                 app::note_capsules::refresh_note(id, cx);
                 self.error = None;
                 if self.closing {
@@ -412,10 +454,25 @@ impl NotesPanel {
             Ok(Response::Notes(notes)) => {
                 self.notes = notes;
                 if let Command::List(deleted) = command {
+                    self.folders_overlay = false;
                     self.deleted = *deleted;
+                    self.scope = Scope::All;
                     self.category_filter = None;
                 }
                 if let Command::Category(_, to, _) = command {
+                    // A category rename can change several open and folded notes at once.
+                    let desktop = app::note_capsules::desktop_ids(cx);
+                    for note in self.notes.iter().filter(|n| n.draft.category == *to) {
+                        if desktop.contains(&note.id) {
+                            app::note_cards::sync_title(
+                                note.id,
+                                note.draft.title.clone(),
+                                to.clone(),
+                                cx,
+                            );
+                        }
+                    }
+                    app::note_capsules::refresh_all(cx);
                     self.category_filter = Some(to.clone());
                     self.show_category_editor = false;
                 }
@@ -433,19 +490,31 @@ impl NotesPanel {
                             body.set_value(self.saved.body.clone(), window, cx)
                         });
                     }
+                    app::note_cards::sync_title(
+                        *id,
+                        self.saved.title.clone(),
+                        self.saved.category.clone(),
+                        cx,
+                    );
                     app::note_capsules::refresh_note(*id, cx);
                 }
                 if let Command::Recycle(id, true) = command {
                     app::note_capsules::remove_from_queue(*id, cx);
                     app::note_cards::close(*id, cx);
                 }
+                if matches!(
+                    command,
+                    Command::List(..) | Command::Recycle(..) | Command::Category(..)
+                ) {
+                    self.select_visible(window, cx);
+                }
                 if self.closing {
                     self.request_close(window, cx);
                 }
             }
             Ok(Response::Versions(versions)) => {
+                self.preview = (!versions.is_empty()).then_some(0);
                 self.versions = Some(versions);
-                self.preview = 0;
                 self.error = None;
                 if self.closing {
                     self.request_close(window, cx);
@@ -526,7 +595,14 @@ impl NotesPanel {
                 }
             }
             EditorTarget::New => {
+                self.search
+                    .update(cx, |field, cx| field.set_value("", window, cx));
                 self.load(None, window, cx);
+                if let Some(category) = self.category_filter.clone() {
+                    self.category
+                        .update(cx, |state, cx| state.set_value(category, window, cx));
+                }
+                self.scope = Scope::All;
                 self.title.update(cx, |input, cx| input.focus(window, cx));
             }
         }
@@ -662,954 +738,17 @@ impl NotesPanel {
         .detach();
     }
 
-    fn render_category_filter(&self, disabled: bool, cx: &mut Context<Self>) -> impl IntoElement {
-        let panel = cx.weak_entity();
-        let label = self.category_filter.as_deref().map_or(
-            crate::i18n::tr("全部分类", "All categories"),
-            |name| {
-                if name.is_empty() {
-                    crate::i18n::tr("未分类", "Uncategorized")
-                } else {
-                    name
-                }
-            },
-        );
-        Button::new("category-filter")
-            .label(label.to_owned())
-            .accessibility_label(crate::i18n::tr(
-                "按分类筛选便签",
-                "Filter notes by category",
-            ))
-            .ghost()
-            .disabled(disabled)
-            .dropdown_menu(move |menu, _, cx| {
-                let Some(view) = panel.upgrade() else {
-                    return menu;
-                };
-                let mut choices: Vec<_> = view
-                    .read(cx)
-                    .notes
-                    .iter()
-                    .map(|note| note.draft.category.clone())
-                    .filter(|name| !name.is_empty())
-                    .collect();
-                choices.sort_unstable();
-                choices.dedup();
-                std::iter::once((
-                    None,
-                    crate::i18n::tr("全部分类", "All categories").to_owned(),
-                ))
-                .chain(std::iter::once((
-                    Some(String::new()),
-                    crate::i18n::tr("未分类", "Uncategorized").to_owned(),
-                )))
-                .chain(
-                    choices
-                        .iter()
-                        .cloned()
-                        .map(|name| (Some(name.clone()), name)),
-                )
-                .fold(menu, |menu, (choice, text)| {
-                    let panel = panel.clone();
-                    menu.item(PopupMenuItem::new(text).on_click(move |_, _, cx| {
-                        let _ = panel.update(cx, |panel, cx| {
-                            panel.category_filter = choice.clone();
-                            panel.show_category_editor = false;
-                            cx.notify();
-                        });
-                    }))
-                })
-            })
-    }
-
-    fn render_history(&self, versions: &[Version], cx: &mut Context<Self>) -> impl IntoElement {
-        let selected = versions.get(self.preview);
-        let restore = self.id.zip(selected.map(|version| version.id));
-        div()
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .gap_3()
-            .child(
-                div()
-                    .id("note-versions")
-                    .w(px(190.))
-                    .overflow_y_scroll()
-                    .flex()
-                    .flex_col()
-                    .children(versions.iter().enumerate().map(|(index, version)| {
-                        Button::new(("version", index))
-                            .label(version.saved.clone())
-                            .ghost()
-                            .disabled(self.busy)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.preview = index;
-                                cx.notify();
-                            }))
-                    })),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .child(
-                        div()
-                            .flex()
-                            .items_center()
-                            .gap_2()
-                            .child(
-                                Button::new("back")
-                                    .label(crate::i18n::tr("返回", "Back"))
-                                    .ghost()
-                                    .disabled(self.busy)
-                                    .on_click(cx.listener(|this, _, _, cx| {
-                                        this.versions = None;
-                                        cx.notify();
-                                    })),
-                            )
-                            .child(
-                                Button::new("restore-version")
-                                    .label(crate::i18n::tr("恢复版本", "Restore version"))
-                                    .disabled(restore.is_none() || self.busy)
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        if let Some((note, version)) = restore {
-                                            this.submit(
-                                                Command::Restore(note, version, this.saved.clone()),
-                                                cx,
-                                            );
-                                        }
-                                    })),
-                            ),
-                    )
-                    .when_some(selected, |pane, version| {
-                        pane.child(div().font_semibold().child(version.title.clone()))
-                            .child(
-                                div()
-                                    .id("version-body")
-                                    .flex_1()
-                                    .min_h_0()
-                                    .overflow_y_scroll()
-                                    .children(
-                                        version.body.split('\n').map(|line| {
-                                            div().min_h(px(19.)).child(line.to_owned())
-                                        }),
-                                    ),
-                            )
-                    })
-                    .when(versions.is_empty(), |pane| {
-                        pane.child(crate::i18n::tr("没有历史版本", "No previous versions"))
-                    }),
-            )
-    }
-}
-
-impl Render for NotesPanel {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::i18n::refresh_placeholder!(
-            self.custom_reminder,
-            crate::i18n::tr("分钟", "Minutes"),
-            window,
-            cx
-        );
-
-        crate::i18n::refresh_placeholder!(
-            self.category,
-            crate::i18n::tr("分类", "Category"),
-            window,
-            cx
-        );
-
-        crate::i18n::refresh_placeholder!(self.title, crate::i18n::tr("标题", "Title"), window, cx);
-        crate::i18n::refresh_placeholder!(
-            self.search,
-            crate::i18n::tr("搜索便签", "Search notes"),
-            window,
-            cx
-        );
-        crate::i18n::refresh_placeholder!(
-            self.rename_category,
-            crate::i18n::tr("分类名称", "Category name"),
-            window,
-            cx
-        );
-        crate::i18n::refresh_placeholder!(self.body, crate::i18n::tr("便签", "Note"), window, cx);
-
-        let draft = self.draft(cx);
-        let dirty = self.saveable(&draft);
-        let disabled = self.busy || dirty;
-        let deleted = self.deleted;
-        let can_save = !self.busy && dirty;
-        let on_card = self.id.is_some_and(|id| app::note_cards::editing(id, cx));
-        let manager = cx.weak_entity();
-        let reminder = self.reminder;
-        let query = self.search.read(cx).value().trim().to_lowercase();
-        let active_category = self.category_filter.clone();
-        let managed = active_category
-            .as_ref()
-            .filter(|name| !name.is_empty())
-            .cloned();
-        if let Some(versions) = &self.versions {
-            return div()
-                .size_full()
-                .bg(cx.theme().background)
-                .p_4()
-                .flex()
-                .flex_col()
-                .gap_3()
-                .child(crate::i18n::tr("版本历史", "Version history"))
-                .child(self.render_history(versions, cx))
-                .when_some(self.error.clone(), |panel, error| {
-                    panel.child(div().text_sm().child(error))
-                });
+    pub(crate) fn reminder_fired(&mut self, id: i64, due: i64, cx: &mut Context<Self>) {
+        if let Some(note) = self
+            .notes
+            .iter_mut()
+            .find(|n| n.id == id && n.reminder == Some(due))
+        {
+            note.reminder = None;
         }
-        let note_actions = |cx: &mut Context<Self>| {
-            div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(
-                    Button::new("note-reminder")
-                        .icon(IconName::Clock)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("便签提醒", "Note reminder"))
-                        .accessibility_label(crate::i18n::tr("便签提醒", "Note reminder"))
-                        .disabled(disabled || deleted || self.id.is_none())
-                        .dropdown_menu(move |menu, _, _| {
-                            let menu = if let Some(time) =
-                                reminder.and_then(|due| chrono::DateTime::from_timestamp(due, 0))
-                            {
-                                menu.item(PopupMenuItem::new(crate::i18n::tr_format!(
-                                    "到期时间 {}",
-                                    "Due {}",
-                                    time.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M")
-                                )))
-                            } else {
-                                menu
-                            };
-                            let menu = [
-                                (10, crate::i18n::tr("10 分钟后", "In 10 minutes")),
-                                (15, crate::i18n::tr("15 分钟后", "In 15 minutes")),
-                                (30, crate::i18n::tr("30 分钟后", "In 30 minutes")),
-                                (60, crate::i18n::tr("1 小时后", "In 1 hour")),
-                                (180, crate::i18n::tr("3 小时后", "In 3 hours")),
-                            ]
-                            .into_iter()
-                            .fold(menu, |menu, (minutes, label)| {
-                                let manager = manager.clone();
-                                menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                                    let _ = manager.update(cx, |view, cx| {
-                                        view.set_reminder(
-                                            Some(chrono::Utc::now().timestamp() + minutes * 60),
-                                            cx,
-                                        );
-                                    });
-                                }))
-                            });
-                            let custom = manager.clone();
-                            let cancel = manager.clone();
-                            let menu = [
-                                (true, crate::i18n::tr("明天晚上", "Tomorrow evening")),
-                                (false, crate::i18n::tr("明天早晨", "Tomorrow morning")),
-                            ]
-                            .into_iter()
-                            .fold(menu, |menu, (evening, label)| {
-                                let manager = manager.clone();
-                                menu.item(PopupMenuItem::new(label).on_click(move |_, _, cx| {
-                                    let _ = manager.update(cx, |view, cx| {
-                                        if let Some(due) = app::note_reminders::next_local_preset(
-                                            chrono::Local::now().naive_local(),
-                                            evening,
-                                        ) {
-                                            view.set_reminder(Some(due), cx);
-                                        } else {
-                                            view.card_error(
-                                                "The selected local time is unavailable".to_owned(),
-                                                cx,
-                                            );
-                                        }
-                                    });
-                                }))
-                            });
-                            let menu = menu.item(
-                                PopupMenuItem::new(crate::i18n::tr("自定义延迟", "Custom delay"))
-                                    .on_click(move |_, window, cx| {
-                                        let _ = custom.update(cx, |view, cx| {
-                                            view.choosing_reminder = true;
-                                            view.custom_reminder.update(cx, |input, cx| {
-                                                input.set_value("", window, cx);
-                                                input.focus(window, cx);
-                                            });
-                                            cx.notify();
-                                        });
-                                    }),
-                            );
-                            if reminder.is_some() {
-                                menu.item(
-                                    PopupMenuItem::new(crate::i18n::tr(
-                                        "取消提醒",
-                                        "Cancel reminder",
-                                    ))
-                                    .on_click(
-                                        move |_, _, cx| {
-                                            let _ = cancel
-                                                .update(cx, |view, cx| view.set_reminder(None, cx));
-                                        },
-                                    ),
-                                )
-                            } else {
-                                menu
-                            }
-                        }),
-                )
-                .child(
-                    Button::new("pin-note")
-                        .icon(IconName::Pin)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("固定便签到桌面", "Pin note to desktop"))
-                        .accessibility_label(crate::i18n::tr(
-                            "固定便签到桌面",
-                            "Pin note to desktop",
-                        ))
-                        .disabled(disabled || deleted || self.id.is_none())
-                        .on_click(cx.listener(|view, _, _, cx| {
-                            if let Some(id) = view.id {
-                                let note = Note {
-                                    id,
-                                    draft: view.saved.clone(),
-                                };
-                                let body = view.body.clone();
-                                let commands = view.commands.clone();
-                                let manager = cx.weak_entity();
-                                cx.defer(move |cx| {
-                                    if let Err(error) = app::note_cards::display(
-                                        note,
-                                        Some(body),
-                                        None,
-                                        commands,
-                                        cx,
-                                    ) {
-                                        let _ = manager
-                                            .update(cx, |view, cx| view.card_error(error, cx));
-                                    }
-                                });
-                            }
-                        })),
-                )
-                .child(
-                    Button::new("markdown-preview")
-                        .label(if self.markdown_preview {
-                            crate::i18n::tr("编辑", "Edit")
-                        } else {
-                            crate::i18n::tr("预览", "Preview")
-                        })
-                        .ghost()
-                        .tooltip(crate::i18n::tr(
-                            "切换 Markdown 预览",
-                            "Toggle Markdown preview",
-                        ))
-                        .disabled(disabled)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.markdown_preview = !this.markdown_preview;
-                            cx.notify();
-                        })),
-                )
-                .child(
-                    Button::new("attach-image")
-                        .label(crate::i18n::tr("添加附件", "Attach"))
-                        .ghost()
-                        .tooltip(crate::i18n::tr("为便签添加图片", "Attach image to note"))
-                        .disabled(disabled || deleted || self.id.is_none())
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            let Some(note_id) = this.id else {
-                                return;
-                            };
-                            let pick = cx.prompt_for_paths(PathPromptOptions {
-                                files: true,
-                                directories: false,
-                                multiple: false,
-                                prompt: Some(crate::i18n::tr("添加图片", "Attach image").into()),
-                            });
-                            this.choose_document(
-                                async move {
-                                    pick.await
-                                        .map_err(|error| error.to_string())?
-                                        .map(|paths| {
-                                            paths
-                                                .and_then(|mut list| list.pop())
-                                                .map(|path| Command::AddAttachment(note_id, path))
-                                        })
-                                        .map_err(|error| error.to_string())
-                                },
-                                window,
-                                cx,
-                            );
-                        })),
-                )
-                .child(
-                    Button::new("import-note")
-                        .icon(IconName::Upload)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("导入 TXT", "Import TXT"))
-                        .accessibility_label(crate::i18n::tr("导入 TXT", "Import TXT"))
-                        .disabled(disabled || deleted)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            let pick = cx.prompt_for_paths(PathPromptOptions {
-                                files: true,
-                                directories: false,
-                                multiple: true,
-                                prompt: Some(crate::i18n::tr("导入 TXT", "Import TXT").into()),
-                            });
-                            this.choose_document(
-                                async move {
-                                    pick.await
-                                        .map_err(|error| error.to_string())?
-                                        .map(|paths| paths.map(Command::Import))
-                                        .map_err(|error| error.to_string())
-                                },
-                                window,
-                                cx,
-                            );
-                        })),
-                )
-                .child(
-                    Button::new("export-note")
-                        .icon(IconName::Download)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("另存为 TXT", "Save TXT as"))
-                        .accessibility_label(crate::i18n::tr("另存为 TXT", "Save TXT as"))
-                        .disabled(disabled || deleted || self.id.is_none())
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            let body = this.saved.body.clone();
-                            let suggestion =
-                                crate::notes::suggested_file_name(&this.saved.title, &body);
-                            let pick = cx.prompt_for_new_path(Path::new(""), Some(&suggestion));
-                            this.choose_document(
-                                async move {
-                                    pick.await
-                                        .map_err(|error| error.to_string())?
-                                        .map(|path| path.map(|path| Command::Export(path, body)))
-                                        .map_err(|error| error.to_string())
-                                },
-                                window,
-                                cx,
-                            );
-                        })),
-                )
-        };
-        let toolbar = |actions: Div, cx: &mut Context<Self>| {
-            actions
-                .child(
-                    Button::new("new")
-                        .primary()
-                        .small()
-                        .icon(IconName::Plus)
-                        .label(crate::i18n::tr("新建", "New"))
-                        .tooltip(crate::i18n::tr("新建便签", "New note"))
-                        .accessibility_label(crate::i18n::tr("新建便签", "New note"))
-                        .disabled(disabled || deleted)
-                        .on_click(cx.listener(|this, _, window, cx| {
-                            this.new_note(window, cx);
-                        })),
-                )
-                .child(
-                    Button::new("save")
-                        .icon(IconName::Save)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("保存便签", "Save note"))
-                        .accessibility_label(crate::i18n::tr("保存便签", "Save note"))
-                        .disabled(!can_save)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.save(true, cx);
-                        })),
-                )
-                .child(
-                    Button::new("history")
-                        .icon(IconName::Clock)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("版本历史", "Version history"))
-                        .accessibility_label(crate::i18n::tr("版本历史", "Version history"))
-                        .disabled(disabled || deleted || self.id.is_none())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if let Some(id) = this.id {
-                                this.submit(Command::History(id), cx);
-                            }
-                        })),
-                )
-                .child(
-                    Button::new("recycle")
-                        .icon(if deleted {
-                            IconName::RotateCcw
-                        } else {
-                            IconName::Trash
-                        })
-                        .ghost()
-                        .tooltip(if deleted {
-                            crate::i18n::tr("恢复便签", "Restore note")
-                        } else {
-                            crate::i18n::tr("移至回收站", "Move to recycle bin")
-                        })
-                        .accessibility_label(if deleted {
-                            crate::i18n::tr("恢复便签", "Restore note")
-                        } else {
-                            crate::i18n::tr("移至回收站", "Move to recycle bin")
-                        })
-                        .disabled(disabled || self.id.is_none())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if let Some(id) = this.id {
-                                this.submit(Command::Recycle(id, !this.deleted), cx);
-                            }
-                        })),
-                )
-                .child(
-                    Button::new("switch")
-                        .label(if deleted {
-                            crate::i18n::tr("便签", "Notes")
-                        } else {
-                            crate::i18n::tr("回收站", "Recycle bin")
-                        })
-                        .ghost()
-                        .disabled(disabled)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.submit(Command::List(!this.deleted), cx)
-                        })),
-                )
-                .child(app::chrome::window_caption_controls(
-                    "notes-win",
-                    window,
-                    false,
-                ))
-                .child(
-                    Button::new("close")
-                        .icon(IconName::X)
-                        .ghost()
-                        .tooltip(crate::i18n::tr("关闭", "Close"))
-                        .accessibility_label(crate::i18n::tr("关闭便签", "Close notes"))
-                        .on_click(
-                            cx.listener(|this, _, window, cx| this.request_close(window, cx)),
-                        ),
-                )
-        };
-        crate::ui::form_with_tab_navigation()
-            .size_full()
-            .bg(cx.theme().background)
-            .flex()
-            .flex_col()
-            .child(
-                app::chrome::secondary_header(
-                    IconName::FileText,
-                    if deleted {
-                        crate::i18n::tr("回收站", "Recycle bin")
-                    } else {
-                        crate::i18n::tr("便签", "Notes")
-                    },
-                    cx,
-                )
-                .child(toolbar(note_actions(cx), cx)),
-            )
-            .when(self.choosing_reminder, |pane| {
-                pane.child(
-                    div()
-                        .px_4()
-                        .py_2()
-                        .border_b_1()
-                        .border_color(cx.theme().border)
-                        .bg(cx.theme().group_box)
-                        .flex()
-                        .items_center()
-                        .gap_2()
-                        .child(crate::field_style::hover(&self.custom_reminder, Input::new(&self.custom_reminder)))
-                        .child(
-                            Button::new("save-reminder-delay")
-                                .label(crate::i18n::tr("设置提醒", "Set reminder"))
-                                .on_click(cx.listener(|view, _, _, cx| {
-                                    let minutes =
-                                        view.custom_reminder.read(cx).value().trim().parse::<i64>();
-                                    // Keep the original note reminder's custom-delay range of one year.
-                                    const MAX_MINUTES: i64 = 365 * 24 * 60;
-                                    if let Ok(minutes) = minutes
-                                        && (1..=MAX_MINUTES).contains(&minutes)
-                                    {
-                                        view.set_reminder(
-                                            Some(chrono::Utc::now().timestamp() + minutes * 60),
-                                            cx,
-                                        );
-                                    } else {
-                                        view.card_error(
-                                            crate::i18n::tr_format!(
-                                                "请输入 1 至 {MAX_MINUTES} 分钟",
-                                                "Use 1 to {MAX_MINUTES} minutes"
-                                            ),
-                                            cx,
-                                        );
-                                    }
-                                })),
-                        )
-                        .child(
-                            Button::new("cancel-reminder-delay")
-                                .label(crate::i18n::tr("取消", "Cancel"))
-                                .ghost()
-                                .on_click(cx.listener(|view, _, _, cx| {
-                                    view.choosing_reminder = false;
-                                    cx.notify();
-                                })),
-                        ),
-                )
-            })
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .child(
-                        div()
-                            .w(px(240.))
-                            .flex_shrink_0()
-                            .bg(cx.theme().sidebar)
-                            .border_r_1()
-                            .border_color(cx.theme().border)
-                            .p_3()
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(crate::field_style::hover(&self.search, Input::new(&self.search)))
-                            .child(self.render_category_filter(disabled, cx))
-                            .when_some(managed.clone(), |sidebar, name| {
-                                sidebar.child(if self.show_category_editor {
-                                    div()
-                                        .flex()
-                                        .items_center()
-                                        .gap_1()
-                                        .child(div().flex_1().min_w_0().child(
-                                            crate::field_style::hover(&self.rename_category, Input::new(&self.rename_category).disabled(disabled)),
-                                        ))
-                                        .child(
-                                            Button::new("apply-category-name")
-                                                .icon(IconName::Check)
-                                                .ghost()
-                                                .tooltip(crate::i18n::tr(
-                                                    "保存分类名称",
-                                                    "Save category name",
-                                                ))
-                                                .accessibility_label(crate::i18n::tr(
-                                                    "保存分类名称",
-                                                    "Save category name",
-                                                ))
-                                                .disabled(disabled)
-                                                .on_click(cx.listener(move |this, _, _, cx| {
-                                                    let updated = this
-                                                        .rename_category
-                                                        .read(cx)
-                                                        .value()
-                                                        .trim()
-                                                        .to_owned();
-                                                    if !updated.is_empty() {
-                                                        this.submit(
-                                                            Command::Category(
-                                                                name.clone(),
-                                                                updated,
-                                                                this.deleted,
-                                                            ),
-                                                            cx,
-                                                        );
-                                                    }
-                                                })),
-                                        )
-                                        .child(
-                                            Button::new("cancel-category-name")
-                                                .icon(IconName::X)
-                                                .ghost()
-                                                .tooltip(crate::i18n::tr(
-                                                    "取消重命名",
-                                                    "Cancel rename",
-                                                ))
-                                                .accessibility_label(crate::i18n::tr(
-                                                    "取消重命名",
-                                                    "Cancel rename",
-                                                ))
-                                                .on_click(cx.listener(|this, _, _, cx| {
-                                                    this.show_category_editor = false;
-                                                    cx.notify();
-                                                })),
-                                        )
-                                } else {
-                                    let remove_name = name.clone();
-                                    div()
-                                        .flex()
-                                        .gap_1()
-                                        .child(
-                                            Button::new("rename-category")
-                                                .icon(IconName::Pencil)
-                                                .ghost()
-                                                .tooltip(crate::i18n::tr(
-                                                    "重命名分类",
-                                                    "Rename category",
-                                                ))
-                                                .accessibility_label(crate::i18n::tr(
-                                                    "重命名分类",
-                                                    "Rename category",
-                                                ))
-                                                .disabled(disabled)
-                                                .on_click(cx.listener(
-                                                    move |this, _, window, cx| {
-                                                        this.rename_category.update(
-                                                            cx,
-                                                            |input, cx| {
-                                                                input.set_value(
-                                                                    name.clone(),
-                                                                    window,
-                                                                    cx,
-                                                                );
-                                                                input.focus(window, cx);
-                                                            },
-                                                        );
-                                                        this.show_category_editor = true;
-                                                        cx.notify();
-                                                    },
-                                                )),
-                                        )
-                                        .child(
-                                            Button::new("remove-category")
-                                                .icon(IconName::X)
-                                                .ghost()
-                                                .tooltip(crate::i18n::tr(
-                                                    "从便签中移除分类",
-                                                    "Remove category from its notes",
-                                                ))
-                                                .accessibility_label(crate::i18n::tr(
-                                                    "移除分类",
-                                                    "Remove category",
-                                                ))
-                                                .disabled(disabled)
-                                                .on_click(cx.listener(move |this, _, _, cx| {
-                                                    this.submit(
-                                                        Command::Category(
-                                                            remove_name.clone(),
-                                                            String::new(),
-                                                            this.deleted,
-                                                        ),
-                                                        cx,
-                                                    );
-                                                })),
-                                        )
-                                })
-                            })
-                            .child(
-                                div()
-                                    .id("notes-list")
-                                    .flex_1()
-                                    .min_h_0()
-                                    .overflow_y_scroll()
-                                    .flex()
-                                    .flex_col()
-                                    .children(
-                                        self.notes
-                                            .iter()
-                                            .filter(|note| {
-                                                active_category
-                                                    .as_ref()
-                                                    .is_none_or(|name| note.draft.category == *name)
-                                                    && (note
-                                                        .draft
-                                                        .title
-                                                        .to_lowercase()
-                                                        .contains(&query)
-                                                        || note
-                                                            .draft
-                                                            .body
-                                                            .to_lowercase()
-                                                            .contains(&query)
-                                                        || note
-                                                            .draft
-                                                            .category
-                                                            .to_lowercase()
-                                                            .contains(&query))
-                                            })
-                                            .cloned()
-                                            .map(|note| {
-                                                let label = if note.draft.title.is_empty() {
-                                                    crate::i18n::tr("无标题", "Untitled").to_owned()
-                                                } else {
-                                                    note.draft.title.clone()
-                                                };
-                                                Button::new(("note", note.id as usize))
-                                                    .label(label)
-                                                    .justify_start()
-                                                    .selected(self.id == Some(note.id))
-                                                    .when(self.id != Some(note.id), |b| b.ghost())
-                                                    .disabled(disabled)
-                                                    .on_click(cx.listener(
-                                                        move |this, _, window, cx| {
-                                                            this.load(
-                                                                Some(note.clone()),
-                                                                window,
-                                                                cx,
-                                                            );
-                                                        },
-                                                    ))
-                                            }),
-                                    )
-                                    .when(self.notes.is_empty(), |list| {
-                                        list.child(Empty::new().header(
-                                            EmptyHeader::new().description(
-                                                EmptyDescription::new().child(crate::i18n::tr(
-                                                    "暂无便签",
-                                                    "No notes yet",
-                                                )),
-                                            ),
-                                        ))
-                                    }),
-                            ),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .p_4()
-                            .flex()
-                            .flex_col()
-                            .gap_3()
-                            .child(
-                                crate::field_style::hover(&self.title, Input::new(&self.title)
-                                    .disabled(deleted || self.busy && !self.saving)),
-                            )
-                            .child(
-                                div()
-                                    .id("note-body")
-                                    .flex_1()
-                                    .min_h_0()
-                                    .when(!on_card && !self.markdown_preview, |pane| {
-                                        pane.child(
-                                            crate::field_style::hover(&self.body, Textarea::new(&self.body)
-                                                .size_full()
-                                                .disabled(deleted || self.busy && !self.saving)),
-                                        )
-                                    })
-                                    .when(!on_card && self.markdown_preview, |pane| {
-                                        pane.child(
-                                            div()
-                                                .id("note-md-preview")
-                                                .size_full()
-                                                .overflow_y_scroll()
-                                                .p_2()
-                                                .child(TextView::markdown(
-                                                    "note-md-content",
-                                                    self.body.read(cx).value().to_string(),
-                                                )),
-                                        )
-                                    })
-                                    .when(on_card, |pane| {
-                                        pane.flex()
-                                            .flex_col()
-                                            .gap_2()
-                                            .child(
-                                                div()
-                                                    .id("card-note-preview")
-                                                    .flex_1()
-                                                    .min_h_0()
-                                                    .overflow_y_scroll()
-                                                    .child(self.body.read(cx).value()),
-                                            )
-                                            .child(
-                                                Button::new("edit-note-here")
-                                                    .label(crate::i18n::tr("在此编辑", "Edit here"))
-                                                    .on_click(cx.listener(
-                                                        |view, _, window, cx| {
-                                                            if let Some(id) = view.id {
-                                                                app::note_cards::edit_in_manager(
-                                                                    id, cx,
-                                                                );
-                                                                view.body.update(cx, |body, cx| {
-                                                                    body.focus(window, cx)
-                                                                });
-                                                                cx.notify();
-                                                            }
-                                                        },
-                                                    )),
-                                            )
-                                    }),
-                            )
-                            .when(!self.attachments.is_empty(), |col| {
-                                let note_id = self.id;
-                                col.child(
-                                    div()
-                                        .id("note-attachments")
-                                        .flex()
-                                        .flex_wrap()
-                                        .items_center()
-                                        .gap_2()
-                                        .children(self.attachments.iter().map(|att| {
-                                            let att_id = att.id;
-                                            let attachment = att.clone();
-                                            let path = att.path.clone();
-                                            div()
-                                                .relative()
-                                                .flex()
-                                                .items_center()
-                                                .gap_1()
-                                                .child(
-                                                    img(path)
-                                                        .w(px(56.))
-                                                        .h(px(40.))
-                                                        .object_fit(ObjectFit::Cover),
-                                                )
-                                                .when_some(note_id, |item, nid| {
-                                                    item.child(
-                                                        Button::new(("rm-att", att_id as usize))
-                                                            .icon(IconName::X)
-                                                            .ghost()
-                                                            .tooltip(crate::i18n::tr(
-                                                                "移除附件",
-                                                                "Remove attachment",
-                                                            ))
-                                                            .on_click(cx.listener(
-                                                                move |this, _, _, cx| {
-                                                                    if let Err(error) = this.commands.try_send(
-                                                                        Command::RemoveAttachment(nid, attachment.clone()),
-                                                                    ) {
-                                                                        this.error = Some(error.to_string());
-                                                                        cx.notify();
-                                                                    }
-                                                                },
-                                                            )),
-                                                    )
-                                                })
-                                        })),
-                                )
-                            })
-                            .child(
-                                crate::field_style::hover(&self.category, Input::new(&self.category)
-                                    .disabled(deleted || self.busy && !self.saving)),
-                            ),
-                    ),
-            )
-            .when_some(
-                self.error.clone().or_else(|| self.status.clone()),
-                |panel, error| {
-                    panel.child(
-                        div()
-                            .px_4()
-                            .pb_2()
-                            .child(Alert::info("notes-status-alert", error)),
-                    )
-                },
-            )
-            .child(
-                app::chrome::secondary_footer(cx)
-                    .child(if self.saving {
-                        crate::i18n::tr("正在保存…", "Saving...")
-                    } else if dirty {
-                        crate::i18n::tr("未保存更改", "Unsaved changes")
-                    } else {
-                        crate::i18n::tr("已自动保存", "Saved automatically")
-                    })
-                    .child(crate::i18n::tr_format!(
-                        "共 {} 条便签",
-                        "{} notes",
-                        self.notes.len()
-                    )),
-            )
+        if self.id == Some(id) && self.reminder == Some(due) {
+            self.reminder = None;
+        }
+        cx.notify();
     }
 }

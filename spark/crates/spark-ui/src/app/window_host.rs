@@ -15,6 +15,7 @@ struct HostedWindow {
     handle: AnyWindowHandle,
     mode: Mode,
     use_glass: bool,
+    perch: bool,
     previous: Option<HWND>,
     hotkey: Option<platform::Hotkey>,
     hotkey_task: Option<Task<()>>,
@@ -48,8 +49,27 @@ impl WindowHost {
     }
 
     pub(super) fn open<V: Render>(
+        options: WindowOptions,
+        mode: Mode,
+        cx: &mut App,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    ) -> Result<(AnyWindowHandle, Entity<V>), String> {
+        Self::open_inner(options, mode, false, cx, build)
+    }
+
+    pub(super) fn open_perch<V: Render>(
+        options: WindowOptions,
+        mode: Mode,
+        cx: &mut App,
+        build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+    ) -> Result<(AnyWindowHandle, Entity<V>), String> {
+        Self::open_inner(options, mode, true, cx, build)
+    }
+
+    fn open_inner<V: Render>(
         mut options: WindowOptions,
         mode: Mode,
+        perch: bool,
         cx: &mut App,
         build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
     ) -> Result<(AnyWindowHandle, Entity<V>), String> {
@@ -79,7 +99,8 @@ impl WindowHost {
                     window.observe_window_appearance(|window, _| platform::sync_caption_theme(window)).detach();
                 }
                 if use_glass {
-                    Self::apply_material(window, is_dark)?;
+                    let glass = if perch { super::perch::material(is_dark, cx) } else { 0 };
+                    Self::apply_material(window, is_dark, glass)?;
                 }
                 if !activate {
                     if mode == Mode::Card {
@@ -100,6 +121,7 @@ impl WindowHost {
                 handle,
                 mode,
                 use_glass,
+                perch,
                 previous,
                 hotkey: None,
                 hotkey_task: None,
@@ -113,23 +135,24 @@ impl WindowHost {
         Ok((handle, entity))
     }
 
-    fn apply_material(window: &Window, dark: bool) -> std::io::Result<()> {
+    fn apply_material(window: &Window, dark: bool, glass: u32) -> std::io::Result<()> {
         unsafe extern "C" {
-            fn pane_glass_attach(input: HWND, dark: bool) -> i32;
+            fn pane_glass_attach(input: HWND, dark: bool, glass: u32) -> i32;
         }
-        let result = unsafe { pane_glass_attach(platform::hwnd(window), dark) };
+        let result = unsafe { pane_glass_attach(platform::hwnd(window), dark, glass) };
         windows::core::HRESULT(result)
             .ok()
             .map_err(std::io::Error::other)
     }
 
     pub fn apply_appearance(cfg: &settings::HostSettings, cx: &mut App) {
-        match cfg.theme {
+        let (mode, accent) = super::perch::effective_appearance(cfg, cx);
+        match mode {
             settings::ThemeMode::System => Theme::sync_system_appearance(None, cx),
             settings::ThemeMode::Light => Theme::change(KitThemeMode::Light, None, cx),
             settings::ThemeMode::Dark => Theme::change(KitThemeMode::Dark, None, cx),
         }
-        apply_pane_tokens(cfg, cx);
+        apply_pane_tokens(cfg, &accent, cx);
         let is_dark = Theme::global(cx).is_dark();
         let targets: Vec<_> = cx
             .try_global::<Self>()
@@ -137,15 +160,16 @@ impl WindowHost {
                 host.windows
                     .values()
                     .filter(|w| w.use_glass)
-                    .map(|w| w.handle)
+                    .map(|w| (w.handle, w.perch))
                     .collect()
             })
             .unwrap_or_default();
         // The settings window is still borrowed while its change handler runs.
         cx.defer(move |cx| {
-            for handle in targets {
+            let glass = super::perch::material(is_dark, cx);
+            for (handle, perch) in targets {
                 let _ = handle.update(cx, |_, window, _| {
-                    if let Err(error) = Self::apply_material(window, is_dark) {
+                    if let Err(error) = Self::apply_material(window, is_dark, if perch { glass } else { 0 }) {
                         eprintln!("Could not update window glass: {error}");
                     }
                     window.refresh();
@@ -463,7 +487,7 @@ impl WindowHost {
     }
 }
 
-fn parse_hex_rgb(value: &str) -> Option<u32> {
+pub(super) fn parse_hex_rgb(value: &str) -> Option<u32> {
     let hex = value.trim().strip_prefix('#').unwrap_or(value.trim());
     if hex.len() != 6 {
         return None;
@@ -473,7 +497,7 @@ fn parse_hex_rgb(value: &str) -> Option<u32> {
         .map(|rgb| (rgb << 8) | 0xff)
 }
 
-pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
+fn apply_pane_tokens(cfg: &settings::HostSettings, accent: &str, cx: &mut App) {
     let theme = Theme::global_mut(cx);
     if !cfg.font_family.trim().is_empty() {
         theme.font_family = SharedString::from(cfg.font_family.clone());
@@ -490,7 +514,7 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
     let is_dark = theme.is_dark();
     let white = Hsla::from(rgba(0xfafafaff));
     let black = Hsla::from(rgba(0x09090bff));
-    let raw_accent = cfg.accent_color.trim();
+    let raw_accent = accent.trim();
     let use_default_monochrome = raw_accent.is_empty()
         || raw_accent.eq_ignore_ascii_case("#fafafa")
         || raw_accent.eq_ignore_ascii_case("#09090b");
@@ -503,7 +527,12 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
     } else if let Some(rgb) = if raw_accent == "system" {
         Some(platform::host::system_accent())
     } else {
-        parse_hex_rgb(raw_accent)
+        // Preserve legibility on the light glass surface.
+        if !is_dark && raw_accent.eq_ignore_ascii_case("#2be4ea") {
+            Some(0x00777aff)
+        } else {
+            parse_hex_rgb(raw_accent)
+        }
     } {
         let r = ((rgb >> 24) & 0xff) as f32;
         let g = ((rgb >> 16) & 0xff) as f32;
@@ -550,7 +579,7 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
             0x27272aff, // window border
             0x18181bff, // hover
             0x27272aff, // active / selected
-            0x3f3f46ff, // unchecked switch track (contrasts with dark thumb)
+            0x3f3f46ff, // unchecked switch track
         ]
     } else {
         [
@@ -605,7 +634,7 @@ pub(crate) fn apply_pane_tokens(cfg: &settings::HostSettings, cx: &mut App) {
     colors.button = surface_mid;
     colors.input = text1.opacity(if is_dark { 0.15 } else { 0.18 });
     colors.switch = switch_track;
-    colors.switch_thumb = primary_fg;
+    colors.switch_thumb = if primary.l > 0.89 { black } else { white };
 
     colors.primary = primary;
     colors.primary_hover = primary.opacity(0.9);

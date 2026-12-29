@@ -20,7 +20,7 @@ pub(super) fn start_notes(
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
             None,
-            size(px(840.), px(580.)),
+            size(px(1070.), px(690.)),
             cx,
         ))),
         window_min_size: Some(size(px(600.), px(360.))),
@@ -32,7 +32,7 @@ pub(super) fn start_notes(
         window_background: WindowBackgroundAppearance::MicaBackdrop,
         ..Default::default()
     };
-    let (window, view) = WindowHost::open(options, Mode::Activate, cx, |window, cx| {
+    let (window, view) = WindowHost::open_perch(options, Mode::Activate, cx, |window, cx| {
         window.set_window_title(crate::i18n::tr("便签", "Notes"));
         cx.new(|cx| NotesPanel::new(window, commands.clone(), cx))
     })?;

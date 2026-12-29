@@ -156,6 +156,11 @@ pub(crate) fn close(id: &str, cx: &mut App) {
     );
 }
 
+pub(super) fn preview_path(id:&str,cx:&App)->Option<std::path::PathBuf>{
+    let (_,view)=cx.try_global::<Cards>()?.0.get(id)?;
+    Some(view.upgrade()?.read(cx).image.path.clone())
+}
+
 pub(super) fn unpin(id: &str, cx: &mut App) -> crate::storage::Result<()> {
     screenshots::set_pinned(&crate::storage::data_directory()?, id, false)?;
     close(id, cx);

@@ -1,5 +1,6 @@
 pub(crate) mod card_workspace;
 pub(crate) mod chrome;
+pub(crate) mod perch;
 pub(crate) mod desktop_cards_view;
 mod clipboard_host;
 mod hotkeys;
@@ -420,12 +421,14 @@ fn dispatch_ipc(command: ipc::IpcCommand, cx: &mut App) {
         C::OpenSettings => settings_view::open(cx),
         C::OpenSyncSettings => settings_view::open_sync(cx),
         C::OpenDesktopCards => desktop_cards_view::open_overview(cx),
-        C::SetTheme { mode } => {
-            let mut settings = host_settings(cx);
-            if settings.theme != mode {
-                settings.theme = mode;
-                cx.set_global(HostState(settings.clone()));
-                WindowHost::apply_appearance(&settings, cx);
+        C::SetTheme { mode, tint, accent, solid } => {
+            let island = perch::IslandPalette { mode, tint, accent, solid };
+            if cx.try_global::<perch::IslandPalette>() != Some(&island) {
+                cx.set_global(island);
+                let settings = host_settings(cx);
+                if settings.follow_island {
+                    WindowHost::apply_appearance(&settings, cx);
+                }
                 cx.refresh_windows();
             }
         }

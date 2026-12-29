@@ -187,17 +187,30 @@ pub(crate) fn active_note(id: i64) -> crate::storage::Result<Note> {
     )?)
 }
 
+/// Read once on the notes worker, never while painting a capsule or a thumbnail.
+#[derive(Clone, Default)]
+pub(crate) struct DesktopNote {
+    pub id: i64,
+    pub title: String,
+    pub body: String,
+    pub category: String,
+    pub due: Option<i64>,
+    pub cover: Option<PathBuf>,
+}
+
 pub(crate) fn capsule_titles(
     ids: &[i64],
-) -> crate::storage::Result<std::collections::HashMap<i64, (String, String)>> {
+) -> crate::storage::Result<std::collections::HashMap<i64, DesktopNote>> {
     use rusqlite::OptionalExtension;
     let db = notes::open(&crate::storage::data_directory()?.join("notes.sqlite3"))?;
-    let mut query = db.prepare("SELECT title, body FROM notes WHERE id = ?1 AND deleted = 0")?;
+    let mut query = db.prepare("SELECT n.title,n.body,n.category,r.due
+        FROM notes n LEFT JOIN note_reminders r ON n.id=r.note_id
+        WHERE n.id=?1 AND n.deleted=0")?;
     let mut items = std::collections::HashMap::new();
     for &id in ids {
-        if let Some((mut title, body)) = query
+        if let Some((mut title, body, category, due)) = query
             .query_row([id], |row| {
-                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get(2)?, row.get(3)?))
             })
             .optional()?
         {
@@ -208,7 +221,8 @@ pub(crate) fn capsule_titles(
                     .unwrap_or(crate::i18n::tr("未命名便签", "Untitled note"))
                     .to_owned();
             }
-            items.insert(id, (title, body));
+            let cover = notes::attachments(&db, id)?.into_iter().next().map(|a| a.path);
+            items.insert(id, DesktopNote {id, title, body, category, due, cover});
         }
     }
     Ok(items)

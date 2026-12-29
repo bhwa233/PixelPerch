@@ -41,8 +41,6 @@ pub enum CompanionCmd {
     OpenSettings,
     OpenSyncSettings,
     OpenDesktopCards,
-    SetThemeDark,
-    SetThemeLight,
     Quit,
 }
 
@@ -59,8 +57,6 @@ impl CompanionCmd {
             Self::OpenSettings => "{\"cmd\":\"open_settings\"}\n",
             Self::OpenSyncSettings => "{\"cmd\":\"open_sync_settings\"}\n",
             Self::OpenDesktopCards => "{\"cmd\":\"open_desktop_cards\"}\n",
-            Self::SetThemeDark => "{\"cmd\":\"set_theme\",\"mode\":\"dark\"}\n",
-            Self::SetThemeLight => "{\"cmd\":\"set_theme\",\"mode\":\"light\"}\n",
             Self::Quit => "{\"cmd\":\"quit\"}\n",
         }
     }
@@ -101,7 +97,7 @@ fn create_kill_on_close_job() -> Option<HANDLE> {
     }
 }
 
-fn send_sync(line: &'static str, attempts: u32) -> bool {
+fn send_sync(line: &str, attempts: u32) -> bool {
     let pipe = pipe_name();
     for i in 0..attempts {
         if let Ok(mut file) = OpenOptions::new().write(true).open(&pipe) {
@@ -124,6 +120,7 @@ pub struct Companion {
     child: Option<Child>,
     window_start: Instant,
     restarts: u32,
+    theme: Option<String>,
 }
 
 impl Companion {
@@ -138,6 +135,7 @@ impl Companion {
             child: None,
             window_start: Instant::now(),
             restarts: 0,
+            theme: None,
         };
         host.spawn_now();
         host
@@ -174,6 +172,9 @@ impl Companion {
                     }
                 }
                 self.child = Some(child);
+                if let Some(line) = self.theme.clone() {
+                    net::spawn("spark-ipc-theme", move || { let _ = send_sync(&line, 50); });
+                }
             }
             Err(e) => log::debug(&format!("companion spark-ui spawn failed: {e}")),
         }
@@ -223,19 +224,17 @@ impl Companion {
         });
     }
 
-    pub fn sync_theme(&mut self, is_dark: bool) {
+    /// Send the configured palette, not temporary music or fullscreen overrides.
+    pub fn sync_theme(&mut self, theme: &crate::config::Theme) {
         if self.exe.is_none() {
             return;
         }
-        let cmd = if is_dark {
-            CompanionCmd::SetThemeDark
-        } else {
-            CompanionCmd::SetThemeLight
-        };
-        let line = cmd.to_json_line();
-        net::spawn("spark-ipc-theme", move || {
-            let _ = send_sync(line, 3);
-        });
+        let line = theme_message(theme);
+        if self.theme.as_ref() == Some(&line) {
+            return;
+        }
+        self.theme = Some(line.clone());
+        net::spawn("spark-ipc-theme", move || { let _ = send_sync(&line, 50); });
     }
 
     /// Asks `spark-ui.exe` to flush SQLite and exit cleanly before dropping the Job Object.
@@ -265,6 +264,18 @@ impl Companion {
     }
 }
 
+fn theme_message(theme: &crate::config::Theme) -> String {
+    let crate::config::Rgba(r, g, b, _) = theme.tint;
+    let crate::config::Rgba(ar, ag, ab, _) = theme.accent;
+    let mode = if crate::window::tray::wants_dark_menu(theme) { "dark" } else { "light" };
+    let mut message = serde_json::json!({
+        "cmd": "set_theme", "mode": mode, "tint": [r, g, b], "accent": [ar, ag, ab],
+        "solid": theme.backdrop == crate::config::Backdrop::Solid,
+    }).to_string();
+    message.push('\n');
+    message
+}
+
 impl Drop for Companion {
     fn drop(&mut self) {
         self.shutdown();
@@ -283,8 +294,18 @@ mod tests {
         assert_eq!(CompanionCmd::OpenDictionary.to_json_line(), "{\"cmd\":\"open_dictionary\"}\n");
         assert_eq!(CompanionCmd::StartCapture.to_json_line(), "{\"cmd\":\"start_capture\"}\n");
         assert_eq!(CompanionCmd::OpenSyncSettings.to_json_line(), "{\"cmd\":\"open_sync_settings\"}\n");
-        assert_eq!(CompanionCmd::SetThemeDark.to_json_line(), "{\"cmd\":\"set_theme\",\"mode\":\"dark\"}\n");
         assert_eq!(CompanionCmd::Quit.to_json_line(), "{\"cmd\":\"quit\"}\n");
+    }
+
+    #[test]
+    fn palette_uses_one_line_and_preserves_rgb() {
+        let line = theme_message(&crate::config::Theme::default());
+        assert_eq!(line.lines().count(), 1);
+        assert!(line.ends_with('\n'));
+        let msg: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(msg["mode"], "dark");
+        assert_eq!(msg["accent"], serde_json::json!([43, 228, 234]));
+        assert_eq!(msg["solid"], false);
     }
 
     #[test]

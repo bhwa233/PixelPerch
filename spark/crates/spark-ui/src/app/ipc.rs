@@ -39,7 +39,15 @@ pub(crate) enum IpcCommand {
     OpenSettings,
     OpenSyncSettings,
     OpenDesktopCards,
-    SetTheme { mode: ThemeMode },
+    SetTheme {
+        mode: ThemeMode,
+        #[serde(default)]
+        tint: Option<[u8; 3]>,
+        #[serde(default)]
+        accent: Option<[u8; 3]>,
+        #[serde(default)]
+        solid: bool,
+    },
     Settings {
         request: Request,
         #[serde(skip)]
@@ -226,8 +234,12 @@ mod tests {
         assert!(matches!(
             serde_json::from_str::<IpcCommand>(r#"{"cmd":"set_theme","mode":"dark"}"#).unwrap(),
             IpcCommand::SetTheme {
-                mode: ThemeMode::Dark
+                mode: ThemeMode::Dark, tint: None, accent: None, solid: false
             }
+        ));
+        assert!(matches!(
+            serde_json::from_str::<IpcCommand>(r#"{"cmd":"set_theme","mode":"light","tint":[241,242,243],"accent":[22,33,44],"solid":true}"#).unwrap(),
+            IpcCommand::SetTheme { mode: ThemeMode::Light, tint: Some([241,242,243]), accent: Some([22,33,44]), solid: true }
         ));
         assert!(matches!(
             serde_json::from_str::<IpcCommand>(r#"{"cmd":"quit"}"#).unwrap(),

@@ -1,6 +1,9 @@
-use super::{Mode, WindowHost};
+mod menu;
+use super::{Mode, WindowHost, perch};
+use crate::notes::service::DesktopNote;
 use crate::{notes, platform, screenshots::PinBounds, storage};
 use gpui_kit::assets::IconName;
+use gpui_kit::base::Disableable;
 use gpui_kit::component::{
     ActiveTheme, Icon,
     button::{Button, ButtonVariants},
@@ -17,11 +20,28 @@ use std::{
     time::{Duration, Instant},
 };
 
-const NOTE_PILL_WIDTH: i32 = 208;
-const NOTE_PILL_STEP: i32 = NOTE_PILL_WIDTH + 8;
+const PILL_HEIGHT: i32 = 28;
+const PILL_GAP: i32 = 5;
+const PILL_STEP: i32 = PILL_HEIGHT + PILL_GAP;
+const MAX_PILL_WIDTH: i32 = 180;
+
+fn pill_width(window: &Window, title: &str) -> i32 {
+    let label: String = title
+        .chars()
+        .take_while(|c| !c.is_control())
+        .take(64)
+        .collect();
+    let run = window.text_style().to_run(label.len());
+    let line = window
+        .text_system()
+        .shape_line(label.into(), px(13.), &[run], None);
+    (f32::from(line.width).ceil() as i32 + 40).clamp(100, MAX_PILL_WIDTH)
+}
 const HOVER_SUPPRESS_AFTER_ACTION: Duration = Duration::from_millis(350);
-const PREVIEW_MIN_HEIGHT: i32 = 128;
-const PREVIEW_MAX_HEIGHT: i32 = 320;
+const PREVIEW_MIN_HEIGHT: i32 = 40;
+const PREVIEW_MAX_HEIGHT: i32 = 220;
+const PREVIEW_MAX_WIDTH: i32 = 288;
+const PREVIEW_CHROME: i32 = 54;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -49,6 +69,8 @@ pub struct CapsuleBarState {
     pub anchor: Option<(uuid::Uuid, i32)>,
     pub collapsed: bool,
     pub note_ids: Vec<i64>,
+    pub fixed_sizes: BTreeSet<i64>,
+    pub tints: BTreeMap<i64, u8>,
 }
 
 impl Default for CapsuleBarState {
@@ -66,6 +88,8 @@ impl Default for CapsuleBarState {
             anchor: None,
             collapsed: false,
             note_ids: Vec::new(),
+            fixed_sizes: Default::default(),
+            tints: BTreeMap::new(),
         }
     }
 }
@@ -103,10 +127,9 @@ impl Global for CapsuleHost {}
 
 pub(super) fn install(cx: &mut App) -> Result<(), String> {
     let state = CapsuleBarState::load()?;
-    if !state.hidden {
-        ensure_window(Some(state), cx)?;
-        position_bar(cx);
-    }
+    // Hidden capsules still participate in the library and desktop overview.
+    ensure_window(Some(state), cx)?;
+    position_bar(cx);
     Ok(())
 }
 
@@ -173,6 +196,82 @@ pub(super) fn sync_topmost(id: i64, topmost: bool, cx: &mut App) {
     }
 }
 
+fn refresh_indexes(cx: &mut App) {
+    super::desktop_cards_view::refresh_overview(cx);
+    if let Some(super::NotesWindow(_, panel)) = cx.try_global::<super::NotesWindow>() {
+        let _ = panel.clone().update(cx, |_, cx| cx.notify());
+    }
+}
+
+fn bar_entity(cx: &App) -> Option<Entity<CapsuleBarView>> {
+    cx.try_global::<CapsuleHost>()?.1.upgrade()
+}
+
+pub(crate) fn desktop_ids(cx: &App) -> BTreeSet<i64> {
+    bar_entity(cx)
+        .map(|bar| bar.read(cx).state.note_ids.iter().copied().collect())
+        .unwrap_or_default()
+}
+
+pub(super) fn previews(cx: &App) -> Vec<(DesktopNote, Option<PinBounds>, bool)> {
+    let Some(entity) = bar_entity(cx) else {
+        return vec![];
+    };
+    let bar = entity.read(cx);
+    bar.items
+        .iter()
+        .map(|n| {
+            let note = DesktopNote {
+                id: n.id,
+                title: n.title.clone(),
+                category: n.category.clone(),
+                due: n.due,
+                cover: n.cover.clone(),
+                body: n.body.chars().take(160).collect(),
+            };
+            (
+                note,
+                bar.state.card_bounds.get(&n.id).copied(),
+                !bar.state.not_topmost.contains(&n.id),
+            )
+        })
+        .collect()
+}
+
+pub(super) fn fixed_size(id: i64, cx: &App) -> bool {
+    bar_entity(cx).is_some_and(|bar| bar.read(cx).state.fixed_sizes.contains(&id))
+}
+
+pub(super) fn remember_manual_size(id: i64, cx: &mut App) {
+    if let Some(bar) = bar_entity(cx) {
+        bar.update(cx, |bar, cx| {
+            if bar.state.fixed_sizes.insert(id) {
+                bar.persist(cx);
+            }
+        });
+    }
+}
+
+pub(super) fn tint(id: i64, cx: &App) -> u8 {
+    bar_entity(cx)
+        .and_then(|bar| bar.read(cx).state.tints.get(&id).copied())
+        .unwrap_or_default()
+}
+
+pub(super) fn set_tint(id: i64, tint: u8, cx: &mut App) {
+    if let Some(bar) = bar_entity(cx) {
+        bar.update(cx, |bar, cx| {
+            if tint == 0 {
+                bar.state.tints.remove(&id);
+            } else {
+                bar.state.tints.insert(id, tint);
+            }
+            bar.persist(cx);
+            cx.notify();
+        });
+    }
+}
+
 pub(super) fn notify_changed(cx: &mut App) {
     if let Some(CapsuleHost(_, view)) = cx.try_global::<CapsuleHost>() {
         let _ = view.clone().update(cx, |_, cx| cx.notify());
@@ -202,7 +301,7 @@ pub(crate) fn track_note(id: i64, bounds: Option<PinBounds>, cx: &mut App) {
             if changed {
                 bar.persist(cx);
             }
-            if added || !bar.items.iter().any(|item| item.0 == id) {
+            if added || !bar.items.iter().any(|item| item.id == id) {
                 bar.reload_titles(cx);
             } else {
                 cx.notify();
@@ -230,6 +329,12 @@ pub(crate) fn track_note(id: i64, bounds: Option<PinBounds>, cx: &mut App) {
         if changed && let Ok(dir) = crate::storage::data_directory() {
             let _ = state.save(&dir);
         }
+    }
+}
+
+pub(crate) fn refresh_all(cx: &mut App) {
+    if let Some(bar) = bar_entity(cx) {
+        bar.update(cx, |bar, cx| bar.reload_titles(cx));
     }
 }
 
@@ -284,7 +389,7 @@ fn close_preview(cx: &mut App) {
     }
 }
 
-fn create_card(body: String, cx: &mut App) {
+pub(super) fn create_card(body: String, cx: &mut App) {
     let Some(super::NotesWindow(_, view)) = cx.try_global::<super::NotesWindow>() else {
         return;
     };
@@ -308,7 +413,7 @@ fn capsule_side_bounds(id: i64, cx: &mut App) -> Option<PinBounds> {
     let entity = cx.try_global::<CapsuleHost>().and_then(|h| h.1.upgrade())?;
     let monitor = entity.update(cx, |bar, cx| bar.current_monitor(cx))?;
     let bar = entity.read(cx);
-    let i = bar.items.iter().position(|item| item.0 == id)?;
+    let i = bar.items.iter().position(|item| item.id == id)?;
     let work = monitor.work;
     let physical = |n: i32| (n as f32 * monitor.scale).round() as i32;
     let work_w = (work.right - work.left).max(1);
@@ -320,14 +425,14 @@ fn capsule_side_bounds(id: i64, cx: &mut App) -> Option<PinBounds> {
         .copied()
         .or_else(|| bar.state.card_bounds.get(&id).map(|b| (b.width, b.height)))
         .unwrap_or((physical(315), physical(255)));
-    let width = raw_w.clamp(physical(220), work_w);
-    let height = raw_h.clamp(physical(160), work_h);
-    let l = bar.origin.get().1;
+    let width = raw_w.clamp(physical(160).min(work_w), work_w);
+    let height = raw_h.clamp(physical(72).min(work_h), work_h);
+    let l = bar.origin.borrow().1.clone();
     let (ix, iy) = l.item(i);
     let left = work.left + physical(l.x + ix);
     let top = work.top + physical(l.y + iy);
     let (x, y) = if l.horizontal {
-        let below = top + physical(40);
+        let below = top + physical(PILL_HEIGHT + 8);
         let room_below = (work.bottom - below).max(0);
         let room_above = (top - physical(8) - work.top).max(0);
         let y = if room_below >= height || room_below >= room_above {
@@ -340,8 +445,8 @@ fn capsule_side_bounds(id: i64, cx: &mut App) -> Option<PinBounds> {
             y,
         )
     } else {
-        let before = work.left + physical(l.x - 8);
-        let after = work.left + physical(l.x + l.width + 8);
+        let before = left - physical(8);
+        let after = left + physical(l.pill_width(i) + 8);
         let room_left = (before - work.left).max(0);
         let room_right = (work.right - after).max(0);
         let x = if room_right >= width || room_right >= room_left {
@@ -359,7 +464,7 @@ fn capsule_side_bounds(id: i64, cx: &mut App) -> Option<PinBounds> {
     })
 }
 
-fn open_note(id: i64, edit: bool, focus_card: bool, cx: &mut App) {
+pub(super) fn open_note(id: i64, edit: bool, focus_card: bool, cx: &mut App) {
     close_preview(cx);
     if super::note_cards::has_card(id, cx) {
         if focus_card || !super::note_cards::is_visible(id, cx) {
@@ -538,17 +643,17 @@ fn position_bar(cx: &mut App) {
             let bar = entity.read(cx);
             let physical = |n: i32| (n as f32 * mon.scale).round() as i32;
             let work = mon.work;
-            let layout = bar.layout(work, mon.scale);
+            let layout = bar.layout(work, mon.scale, window);
             let x = work.left + physical(layout.x);
             let y = work.top + physical(layout.y);
             let width = physical(layout.width);
             let height = physical(if layout.horizontal {
-                32
+                PILL_HEIGHT
             } else {
-                32 + layout.capacity as i32 * 40
+                PILL_HEIGHT + layout.capacity as i32 * PILL_STEP
             });
             let origin = (0., 0.);
-            if bar.origin.replace((origin, layout)) != (origin, layout) {
+            if bar.origin.replace((origin, layout.clone())) != (origin, layout) {
                 entity.update(cx, |_, cx| cx.notify());
             }
             let bar = entity.read(cx);
@@ -591,12 +696,14 @@ fn position_bar(cx: &mut App) {
     });
 }
 
+const MASTER_HEIGHT: f32 = 26.;
+
 struct CapsuleBarView {
     member: Option<MemberDrag>,
     slot: Option<usize>,
     scale: f32,
     state: CapsuleBarState,
-    items: Vec<(i64, String, String)>,
+    items: Vec<DesktopNote>,
     title_load: Option<Task<()>>,
     monitor: Option<DisplayId>,
     monitor_failed: bool,
@@ -605,6 +712,7 @@ struct CapsuleBarView {
     highlighted: Option<i64>,
     preview: Option<i64>,
     hovered_note: Option<i64>,
+    tools_for: Option<i64>,
     hint_task: Option<Task<()>>,
     hint_text: Option<&'static str>,
     last_cursor: Option<((i32, i32), Instant)>,
@@ -614,8 +722,16 @@ struct CapsuleBarView {
     overlay_bounds: Option<PinBounds>,
     overlay_visible: bool,
     hover: Option<Task<()>>,
-    origin: std::cell::Cell<((f32, f32), Layout)>,
+    origin: RefCell<((f32, f32), Layout)>,
     hit_bounds: Rc<RefCell<Vec<Bounds<ScaledPixels>>>>,
+}
+
+/// Windows can deny cursor access on an inactive desktop even when a monitor
+/// is present. Use its primary display until a cursor or saved anchor is available.
+fn fallback_display(cx: &App) -> Option<DisplayId> {
+    platform::host::cursor_monitor()
+        .map(|monitor| monitor.display)
+        .or_else(|| cx.primary_display().map(|display| display.id()))
 }
 
 impl CapsuleBarView {
@@ -628,7 +744,7 @@ impl CapsuleBarView {
                     .find(|d| d.uuid().ok() == Some(id))
                     .map(|d| d.id())
             })
-            .or_else(|| platform::host::cursor_monitor().map(|m| m.display));
+            .or_else(|| fallback_display(cx));
         let mut bar = Self {
             member: None,
             slot: None,
@@ -643,6 +759,7 @@ impl CapsuleBarView {
             highlighted: None,
             preview: None,
             hovered_note: None,
+            tools_for: None,
             hint_task: None,
             hint_text: None,
             last_cursor: None,
@@ -695,9 +812,27 @@ impl CapsuleBarView {
         cx.defer(hide_hint);
     }
 
+    fn master_width(&self) -> i32 {
+        let count = self.items.len();
+        if self.state.collapsed && count > 0 {
+            master_width(count) - 28
+        } else {
+            master_width(count)
+        }
+    }
+
+    fn toggle_group(&mut self, cx: &mut Context<Self>) {
+        self.state.collapsed = !self.state.collapsed;
+        self.suppress_hover(cx);
+        self.persist(cx);
+        cx.defer(position_bar);
+        cx.notify();
+    }
+
     fn suppress_hover(&mut self, cx: &mut App) {
         self.hover = None;
         self.hovered_note = None;
+        self.tools_for = None;
         self.preview = None;
         self.preview_watch = None;
         self.watch_target = None;
@@ -724,7 +859,7 @@ impl CapsuleBarView {
                 // monitor as at startup, including when a cancelled drag restores its origin.
                 self.drag = None;
                 self.press = None;
-                self.monitor = platform::host::cursor_monitor().map(|m| m.display);
+                self.monitor = fallback_display(cx);
                 if let Some(member) = self.member.as_mut() {
                     member.original_monitor = self.monitor;
                 }
@@ -764,9 +899,10 @@ impl CapsuleBarView {
                         .state
                         .note_ids
                         .iter()
-                        .filter_map(|id| items.remove(id).map(|(title, body)| (*id, title, body)))
+                        .filter_map(|id| items.remove(id))
                         .collect();
                     cx.defer(position_bar);
+                    cx.defer(refresh_indexes);
                     cx.notify();
                 }
                 Err(error) => platform::startup_error(error.to_string(), cx).detach(),
@@ -774,7 +910,12 @@ impl CapsuleBarView {
         }));
     }
 
-    fn layout(&self, work: windows_sys::Win32::Foundation::RECT, scale: f32) -> Layout {
+    fn layout(
+        &self,
+        work: windows_sys::Win32::Foundation::RECT,
+        scale: f32,
+        window: &Window,
+    ) -> Layout {
         let w = ((work.right - work.left) as f32 / scale).round() as i32;
         let h = ((work.bottom - work.top) as f32 / scale).round() as i32;
         let count = if self.state.collapsed {
@@ -782,7 +923,7 @@ impl CapsuleBarView {
         } else {
             self.items.len()
         };
-        let master = master_width(self.items.len());
+        let master = self.master_width();
         let edge = self.state.edge;
         let span = if edge == DockEdge::Top {
             work.right - work.left
@@ -805,48 +946,66 @@ impl CapsuleBarView {
                 DockEdge::Left => (0., offset),
                 DockEdge::Right => ((w - master) as f32, offset),
                 DockEdge::Top => (offset, 0.),
-                DockEdge::Bottom => (self.state.offset_x as f32 / scale, (h - 32) as f32),
+                DockEdge::Bottom => (self.state.offset_x as f32 / scale, (h - PILL_HEIGHT) as f32),
                 DockEdge::Free => {
                     nearest(
                         self.state.offset_x as f32 / scale,
                         offset,
                         (w - master) as f32,
-                        (h - 32) as f32,
+                        (h - PILL_HEIGHT) as f32,
                     )
                     .1
                 }
             });
         // A restored monitor may have a smaller work area than when the group was saved.
         let mx = (mx.round() as i32).clamp(0, (w - master).max(0));
-        let my = (my.round() as i32).clamp(0, (h - 32).max(0));
+        let my = (my.round() as i32).clamp(0, (h - PILL_HEIGHT).max(0));
         let horizontal = edge == DockEdge::Top && self.drag.is_none();
         // Only whole pills fit inside the monitor work area. The wheel exposes all other rows.
-        let available = if horizontal {
-            (w - master).max(0) / NOTE_PILL_STEP
+        let mut widths: Vec<i32> = self
+            .items
+            .iter()
+            .take(count)
+            .map(|note| pill_width(window, &note.title))
+            .collect();
+        if !self.state.collapsed
+            && let Some(slot) = self.slot
+            && let Some(m) = self.member.filter(|m| m.moved)
+        {
+            let mut index = slot;
+            let width = if let Some(old) = self.items.iter().position(|note| note.id == m.id) {
+                index = index.saturating_sub(usize::from(old < index));
+                widths.remove(old)
+            } else {
+                MAX_PILL_WIDTH
+            };
+            widths.insert(index.min(widths.len()), width);
+        }
+        let (first, capacity, width) = if horizontal {
+            horizontal_span(&widths, self.state.first, master, w)
         } else {
-            (h - 32).max(0) / 40
-        } as usize;
-        let extra = usize::from(
-            self.slot.is_some()
-                && self.member.is_some_and(|m| {
-                    !m.from_capsule && !self.items.iter().any(|item| item.0 == m.id)
-                })
-                && !self.state.collapsed,
-        );
-        let capacity = (count + extra).min(available);
-        let first = self.state.first.min(count.saturating_sub(capacity));
-        let rows = if horizontal { 0 } else { capacity as i32 * 40 };
-        let width = if horizontal {
-            master + capacity as i32 * NOTE_PILL_STEP
-        } else if capacity == 0 {
-            master
-        } else {
-            NOTE_PILL_WIDTH
+            let capacity = widths
+                .len()
+                .min(((h - PILL_HEIGHT).max(0) / PILL_STEP) as usize);
+            let first = self.state.first.min(widths.len() - capacity);
+            let widest = widths[first..first + capacity]
+                .iter()
+                .copied()
+                .max()
+                .unwrap_or(0);
+            (first, capacity, master.max(widest))
         };
-        let up = my + 32 + rows > h && my > h - 32 - my;
+        let rows = if horizontal {
+            0
+        } else {
+            capacity as i32 * PILL_STEP
+        };
+        let up = my + PILL_HEIGHT + rows > h && my > h - PILL_HEIGHT - my;
         let x = mx.clamp(0, (w - width).max(0));
-        let y = (my - if up { rows } else { 0 }).clamp(0, (h - 32 - rows).max(0));
+        let y = (my - if up { rows } else { 0 }).clamp(0, (h - PILL_HEIGHT - rows).max(0));
         Layout {
+            widths: widths[first..first + capacity].into(),
+            align_right: mx > (w - master) / 2,
             x,
             y,
             width,
@@ -878,11 +1037,14 @@ impl CapsuleBarView {
             self.overlay_bounds = None;
         }
         self.clear_hint(None, cx);
+        self.state.fixed_sizes.remove(&id);
         self.state.sizes.remove(&id);
         self.state.card_bounds.remove(&id);
         self.state.not_topmost.remove(&id);
         self.state.note_ids.retain(|note| *note != id);
-        self.items.retain(|note| note.0 != id);
+        self.state.tints.remove(&id);
+        self.items.retain(|note| note.id != id);
+        cx.defer(refresh_indexes);
         self.persist(cx);
         cx.defer(position_bar);
         cx.notify();
@@ -939,8 +1101,32 @@ struct MemberDrag {
     original_collapsed: bool,
     click_count: usize,
 }
-#[derive(Clone, Copy, Default, PartialEq)]
+fn horizontal_span(
+    widths: &[i32],
+    start: usize,
+    master: i32,
+    available: i32,
+) -> (usize, usize, i32) {
+    let mut first = start.min(widths.len().saturating_sub(1));
+    let mut end = first;
+    let mut used = master;
+    while end < widths.len() && used + PILL_GAP + widths[end] <= available {
+        used += PILL_GAP + widths[end];
+        end += 1;
+    }
+    if end == widths.len() {
+        while first > 0 && used + PILL_GAP + widths[first - 1] <= available {
+            first -= 1;
+            used += PILL_GAP + widths[first];
+        }
+    }
+    (first, end - first, used)
+}
+
+#[derive(Clone, Default, PartialEq)]
 struct Layout {
+    widths: Rc<[i32]>,
+    align_right: bool,
     x: i32,
     y: i32,
     width: i32,
@@ -952,50 +1138,60 @@ struct Layout {
     capacity: usize,
 }
 impl Layout {
-    fn visible(self, i: usize) -> bool {
+    fn visible(&self, i: usize) -> bool {
         i >= self.first && i - self.first < self.capacity
     }
-    fn item(self, i: usize) -> (i32, i32) {
-        let n = i as i32 - self.first as i32;
+    fn pill_width(&self, i: usize) -> i32 {
+        i.checked_sub(self.first)
+            .and_then(|n| self.widths.get(n))
+            .copied()
+            .unwrap_or(MAX_PILL_WIDTH)
+    }
+    fn item(&self, i: usize) -> (i32, i32) {
+        let n = i.saturating_sub(self.first);
         if self.horizontal {
-            (
-                self.master_x + self.width - NOTE_PILL_STEP * self.capacity as i32
-                    + 8
-                    + NOTE_PILL_STEP * n,
-                0,
-            )
+            let remaining: i32 = self.widths.iter().skip(n).map(|w| w + PILL_GAP).sum();
+            (self.width - remaining + PILL_GAP, 0)
         } else {
-            (0, self.master_y + (n + 1) * if self.up { -40 } else { 40 })
+            let left = if self.align_right {
+                self.width - self.pill_width(i)
+            } else {
+                0
+            };
+            (
+                left,
+                self.master_y + (n as i32 + 1) * if self.up { -PILL_STEP } else { PILL_STEP },
+            )
         }
     }
-    fn insertion(self, x: f32, y: f32, count: usize) -> Option<usize> {
+    fn insertion(&self, x: f32, y: f32, count: usize) -> Option<usize> {
         let x = x - self.x as f32;
         let y = y - (self.y + self.master_y) as f32;
-        let y = if self.up { 32. - y } else { y };
-        if self.horizontal
-            && (0. ..=32.).contains(&y)
-            && x > master_width(count) as f32
-            && x <= self.width as f32
-        {
-            return Some(
-                (self.first
-                    + ((x - master_width(count) as f32 + (NOTE_PILL_WIDTH as f32 / 2. - 16.))
-                        / NOTE_PILL_STEP as f32) as usize)
-                    .min(count),
-            );
+        let y = if self.up { PILL_HEIGHT as f32 - y } else { y };
+        if (0. ..=PILL_HEIGHT as f32).contains(&y) {
+            if (self.master_x as f32..=(self.master_x + master_width(count)) as f32).contains(&x) {
+                return Some(count);
+            }
+            if self.horizontal && x > master_width(count) as f32 && x <= self.width as f32 {
+                let mut left = master_width(count) + PILL_GAP;
+                for (n, width) in self.widths.iter().enumerate() {
+                    if x < (left + width / 2) as f32 {
+                        return Some((self.first + n).min(count));
+                    }
+                    left += width + PILL_GAP;
+                }
+                return Some((self.first + self.capacity).min(count));
+            }
         }
-        if (0. ..=32.).contains(&y)
-            && (self.master_x as f32..=(self.master_x + master_width(count)) as f32).contains(&x)
-        {
-            return Some(count);
-        }
-        // Include the existing 8 DIP gaps so crossing between rows never tears off a note.
         if !self.horizontal
             && count > 0
-            && (0. ..=NOTE_PILL_WIDTH as f32).contains(&x)
-            && (32. ..=40. + (count - self.first) as f32 * 40.).contains(&y)
+            && (0. ..=self.width as f32).contains(&x)
+            && (PILL_HEIGHT as f32..=((self.capacity + 1) as i32 * PILL_STEP) as f32).contains(&y)
         {
-            return Some((self.first + ((y - 16.) / 40.) as usize).min(count));
+            return Some(
+                (self.first + ((y - PILL_HEIGHT as f32 / 2.) / PILL_STEP as f32) as usize)
+                    .min(count),
+            );
         }
         None
     }
@@ -1017,35 +1213,6 @@ struct Drag {
     pos: (f32, f32),
     scale: f32,
     work: windows_sys::Win32::Foundation::RECT,
-}
-fn native_menu(hwnd: windows_sys::Win32::Foundation::HWND, labels: &[&str]) -> io::Result<i32> {
-    use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    let (x, y) = cursor();
-    unsafe {
-        let menu = CreatePopupMenu();
-        if menu.is_null() {
-            return Err(io::Error::last_os_error());
-        }
-        for (i, label) in labels.iter().enumerate() {
-            let text: Vec<_> = label.encode_utf16().chain([0]).collect();
-            if AppendMenuW(menu, MF_STRING, i + 1, text.as_ptr()) == 0 {
-                let error = io::Error::last_os_error();
-                DestroyMenu(menu);
-                return Err(error);
-            }
-        }
-        let choice = TrackPopupMenu(
-            menu,
-            TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
-            x,
-            y,
-            0,
-            hwnd,
-            std::ptr::null(),
-        );
-        DestroyMenu(menu);
-        Ok(choice)
-    }
 }
 impl MemberDrag {
     fn bounds(self, pos: (i32, i32), saved: Option<(i32, i32)>) -> io::Result<PinBounds> {
@@ -1082,7 +1249,7 @@ impl CapsuleBarView {
         if vx == 0 && vy == 0 {
             return false;
         }
-        let layout = self.origin.get().1;
+        let layout = self.origin.borrow().1.clone();
         if layout.horizontal {
             let below = bounds.y >= current.1;
             let toward_y = if below { vy > 1 } else { vy < -1 };
@@ -1132,8 +1299,8 @@ impl CapsuleBarView {
                 let Some(mon) = bar.current_monitor(cx) else {
                     return;
                 };
-                let layout = bar.origin.get().1;
-                let Some(i) = bar.items.iter().position(|item| item.0 == id) else {
+                let layout = bar.origin.borrow().1.clone();
+                let Some(i) = bar.items.iter().position(|item| item.id == id) else {
                     return;
                 };
                 if !layout.visible(i) || bar.state.hidden || bar.state.collapsed {
@@ -1143,7 +1310,9 @@ impl CapsuleBarView {
                 let (mx, my) = cursor();
                 let dx = (mx - mon.work.left) as f32 / mon.scale - (layout.x + x) as f32;
                 let dy = (my - mon.work.top) as f32 / mon.scale - (layout.y + y) as f32;
-                if (0.0..NOTE_PILL_WIDTH as f32).contains(&dx) && (0.0..32.0).contains(&dy) {
+                if (0.0..layout.pill_width(i) as f32).contains(&dx)
+                    && (0.0..PILL_HEIGHT as f32).contains(&dy)
+                {
                     bar.preview = Some(id);
                     cx.notify();
                 }
@@ -1183,8 +1352,9 @@ impl CapsuleBarView {
         let h = (mon.work.bottom - mon.work.top) as f32 / scale;
         let pos = (
             ((x - mon.work.left) as f32 / scale - p.grab.0)
-                .clamp(0., (w - master_width(self.items.len()) as f32).max(0.)),
-            ((y - mon.work.top) as f32 / scale - p.grab.1).clamp(0., (h - 32.).max(0.)),
+                .clamp(0., (w - self.master_width() as f32).max(0.)),
+            ((y - mon.work.top) as f32 / scale - p.grab.1)
+                .clamp(0., (h - PILL_HEIGHT as f32).max(0.)),
         );
         self.drag = Some(Drag {
             display: mon.display,
@@ -1227,7 +1397,7 @@ impl CapsuleBarView {
                     .min(self.state.note_ids.len());
                 self.state.note_ids.insert(target, member.id);
                 self.items
-                    .sort_by_key(|item| self.state.note_ids.iter().position(|n| *n == item.0));
+                    .sort_by_key(|item| self.state.note_ids.iter().position(|n| *n == item.id));
                 self.persist(cx);
             }
             self.suppress_hover(cx);
@@ -1261,8 +1431,8 @@ impl CapsuleBarView {
             let (edge, _) = nearest(
                 x,
                 y,
-                w as f32 / d.scale - master_width(self.items.len()) as f32,
-                h as f32 / d.scale - 32.,
+                w as f32 / d.scale - self.master_width() as f32,
+                h as f32 / d.scale - PILL_HEIGHT as f32,
             );
             self.state.edge = edge;
             self.state.offset_x = (x * d.scale).round() as i32;
@@ -1281,8 +1451,12 @@ impl CapsuleBarView {
             self.suppress_hover(cx);
             self.persist(cx);
             cx.defer(position_bar);
+        } else if self.state.collapsed && !self.items.is_empty() {
+            self.toggle_group(cx);
+            return;
         } else {
             if self.items.is_empty() {
+                self.state.collapsed = false;
                 cx.defer(|cx| create_card(String::new(), cx));
             } else {
                 cx.defer(super::note_cards::bring_all_to_front);
@@ -1322,7 +1496,7 @@ impl CapsuleBarView {
                     cx.defer(position_bar);
                 }
                 self.slot = {
-                    self.layout(m.work, m.scale).insertion(
+                    self.origin.borrow().1.insertion(
                         (pos.0 - m.work.left) as f32 / m.scale,
                         (pos.1 - m.work.top) as f32 / m.scale,
                         if self.state.collapsed {
@@ -1339,8 +1513,7 @@ impl CapsuleBarView {
                         slot
                     }
                 });
-                if !was_moved || (!member.from_capsule && previous.is_some() != self.slot.is_some())
-                {
+                if !was_moved || previous != self.slot {
                     cx.defer(position_bar);
                 }
                 self.hover = None;
@@ -1391,7 +1564,7 @@ impl Render for HintPopup {
             .items_center()
             .justify_center()
             .rounded(px(8.))
-            .bg(preview_surface_bg(theme.is_dark()))
+            .bg(Hsla::from(preview_surface_bg(theme.is_dark())).opacity(0.94))
             .text_color(theme.foreground)
             .border_1()
             .border_color(theme.border)
@@ -1497,19 +1670,33 @@ fn display_hint(text: &'static str, anchor: (i32, i32), cx: &mut App) {
 struct OverlayHost(AnyWindowHandle, Entity<Overlay>);
 impl Global for OverlayHost {}
 
-fn preview_height(body: &str) -> i32 {
-    let trimmed = body.trim();
-    if trimmed.is_empty() {
-        return PREVIEW_MIN_HEIGHT;
+// Budget 8 DIP per half-width character. Keep the copy control outside
+// the scroller and stop measuring as soon as the preview reaches its cap.
+fn preview_size(body: &str) -> (i32, i32) {
+    let mut widest = 0;
+    let mut rows = 0;
+    for line in body.trim().lines() {
+        let mut width = 0;
+        for c in line.chars() {
+            width += match c {
+                '\t' => 32,
+                _ if c.is_ascii() => 8,
+                _ => 15,
+            };
+            if width >= (PREVIEW_MAX_WIDTH - PREVIEW_CHROME) * 10 {
+                return (PREVIEW_MAX_WIDTH, PREVIEW_MAX_HEIGHT);
+            }
+        }
+        widest = widest.max(width);
+        rows += (width.max(1) - 1) / (PREVIEW_MAX_WIDTH - PREVIEW_CHROME) + 1;
+        if rows >= 10 {
+            break;
+        }
     }
-    let visual_lines: usize = trimmed
-        .lines()
-        .map(|line| {
-            let units: usize = line.chars().map(|c| if c.is_ascii() { 1 } else { 2 }).sum();
-            units.max(1).div_ceil(34)
-        })
-        .sum();
-    (96 + visual_lines as i32 * 19).clamp(PREVIEW_MIN_HEIGHT, PREVIEW_MAX_HEIGHT)
+    (
+        (widest + PREVIEW_CHROME).clamp(120, PREVIEW_MAX_WIDTH),
+        (20 + rows * 20).clamp(PREVIEW_MIN_HEIGHT, PREVIEW_MAX_HEIGHT),
+    )
 }
 
 fn preview_surface_bg(dark: bool) -> Rgba {
@@ -1529,86 +1716,106 @@ impl Render for Overlay {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = cx.theme();
         let empty = self.body.trim().is_empty();
-        div()
+        let frame = div()
             .id("capsule-overlay")
             .size_full()
             .overflow_hidden()
             .flex()
-            .flex_col()
-            .justify_center()
-            .px(px(14.))
-            .rounded(px(14.))
-            .bg(preview_surface_bg(theme.is_dark()))
+            .rounded(px(if self.pill { 14. } else { 12. }))
+            .bg(Hsla::from(preview_surface_bg(theme.is_dark())).opacity(0.93))
             .text_color(theme.foreground)
-            .when(self.pill, |d| d.border_1().border_color(theme.primary))
-            .when(!self.pill, |d| d.border_1().border_color(theme.border))
-            .text_size(px(12.))
+            .border_1()
+            .border_color(if self.pill {
+                theme.primary
+            } else {
+                theme.foreground.opacity(0.115)
+            });
+        // Drag feedback still identifies the note by title.
+        if self.note_id.is_none() {
+            return frame
+                .px(px(12.))
+                .gap_2()
+                .text_size(px(13.))
+                .when(self.pill, |d| d.items_center())
+                .when(!self.pill, |d| d.flex_col().py(px(10.)))
+                .child(
+                    div()
+                        .flex()
+                        .gap_2()
+                        .items_center()
+                        .child(perch::dot(theme.primary))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .truncate()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(self.title.clone()),
+                        ),
+                )
+                .when(!self.pill, |d| d.child(self.body.clone()));
+        }
+        let label = if self.copied {
+            crate::i18n::tr("已复制", "Copied")
+        } else {
+            crate::i18n::tr("复制", "Copy")
+        };
+        frame
+            .pl(px(12.))
+            .pr(px(7.))
+            .py(px(6.))
+            .gap(px(6.))
             .child(
                 div()
-                    .truncate()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(self.title.clone()),
+                    .id(("preview-body", self.note_id.unwrap_or_default() as usize))
+                    .flex_1()
+                    .min_w_0()
+                    .min_h_0()
+                    .overflow_y_scroll()
+                    .text_size(px(14.))
+                    .line_height(px(20.))
+                    .py(px(3.))
+                    .when(empty, |d| {
+                        d.text_color(theme.muted_foreground)
+                            .child(crate::i18n::tr("暂无内容", "Empty note"))
+                    })
+                    .when(!empty, |d| d.child(self.body.trim().to_owned())),
             )
-            .when(!self.pill, |d| {
-                d.py(px(12.)).gap(px(8.)).child(
-                    div()
-                        .id(("preview-body", self.note_id.unwrap_or_default() as usize))
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .when(empty, |d| {
-                            d.text_color(theme.muted_foreground)
-                                .child(crate::i18n::tr("暂无内容", "Empty note"))
-                        })
-                        .when(!empty, |d| d.child(self.body.clone())),
-                )
-            })
-            .when(!self.pill, |d| {
-                d.when_some(self.note_id, |d, _| {
-                    let body_for_copy = self.body.clone();
-                    let copied = self.copied;
-                    d.child(
-                        div().flex().justify_end().gap(px(6.)).child(
-                            Button::new("copy-preview")
-                                .ghost()
-                                .icon(if copied {
-                                    IconName::Check
-                                } else {
-                                    IconName::Copy
-                                })
-                                .label(if copied {
-                                    crate::i18n::tr("已复制", "Copied")
-                                } else {
-                                    crate::i18n::tr("复制", "Copy")
-                                })
-                                .on_click(cx.listener(move |overlay, _, window, cx| {
-                                    match platform::clipboard::write_text(
-                                        window,
-                                        body_for_copy.clone(),
-                                    ) {
-                                        Ok(()) => {
-                                            overlay.copied = true;
-                                            overlay.copy_reset =
-                                                Some(cx.spawn(async move |view, cx| {
-                                                    cx.background_executor()
-                                                        .timer(Duration::from_millis(1200))
-                                                        .await;
-                                                    let _ = view.update(cx, |overlay, cx| {
-                                                        overlay.copied = false;
-                                                        cx.notify();
-                                                    });
-                                                }));
-                                            cx.notify();
-                                        }
-                                        Err(error) => {
-                                            platform::startup_error(error.to_string(), cx).detach()
-                                        }
-                                    }
-                                })),
-                        ),
-                    )
-                })
-            })
+            .child(
+                Button::new("copy-preview")
+                    .ghost()
+                    .size(px(26.))
+                    .flex_shrink_0()
+                    .disabled(empty)
+                    .accessibility_label(label)
+                    .text_color(if self.copied {
+                        theme.primary
+                    } else {
+                        theme.foreground.opacity(0.76)
+                    })
+                    .icon(if self.copied {
+                        IconName::Check
+                    } else {
+                        IconName::Copy
+                    })
+                    .on_click(cx.listener(|overlay, _, window, cx| {
+                        match platform::clipboard::write_text(window, overlay.body.clone()) {
+                            Ok(()) => {
+                                overlay.copied = true;
+                                overlay.copy_reset = Some(cx.spawn(async move |view, cx| {
+                                    cx.background_executor()
+                                        .timer(Duration::from_millis(1200))
+                                        .await;
+                                    let _ = view.update(cx, |overlay, cx| {
+                                        overlay.copied = false;
+                                        cx.notify();
+                                    });
+                                }));
+                                cx.notify();
+                            }
+                            Err(error) => platform::startup_error(error.to_string(), cx).detach(),
+                        }
+                    })),
+            )
     }
 }
 
@@ -1627,11 +1834,11 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
     let bar = entity.read(cx);
     let drag = bar.member.filter(|m| m.from_capsule && m.moved);
     let id = drag.map(|m| m.id).or(monitor.as_ref().and(bar.preview));
-    let Some((i, (_, title, body))) = bar
+    let Some((i, note)) = bar
         .items
         .iter()
         .enumerate()
-        .find(|(_, item)| Some(item.0) == id)
+        .find(|(_, item)| Some(item.id) == id)
     else {
         entity.update(cx, |bar, _| {
             bar.overlay_bounds = None;
@@ -1643,14 +1850,15 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
         }
         return;
     };
+    let (title, body) = (&note.title, &note.body);
     let pill = drag.is_some() && bar.slot.is_some();
     let pos = cursor();
     let placement = (|| -> io::Result<PinBounds> {
         if let Some(m) = drag {
             let saved = if pill {
                 Some((
-                    (NOTE_PILL_WIDTH as f32 * bar.scale).round() as i32,
-                    (32. * bar.scale).round() as i32,
+                    (bar.origin.borrow().1.pill_width(i) as f32 * bar.scale).round() as i32,
+                    (PILL_HEIGHT as f32 * bar.scale).round() as i32,
                 ))
             } else {
                 bar.state.sizes.get(&m.id).copied()
@@ -1662,16 +1870,17 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
             .ok_or_else(|| io::Error::other("Missing capsule monitor"))?;
         let work = mon.work;
         let physical = |n: i32| (n as f32 * mon.scale).round() as i32;
-        let l = bar.origin.get().1;
+        let l = bar.origin.borrow().1.clone();
         let (x, y) = l.item(i);
         let left = work.left + physical(l.x + x);
         let top = work.top + physical(l.y + y);
         let work_w = (work.right - work.left).max(1);
         let work_h = (work.bottom - work.top).max(1);
-        let mut width = physical(300).min(work_w);
-        let mut height = physical(preview_height(body)).min(work_h);
+        let (preview_width, preview_height) = preview_size(body);
+        let mut width = physical(preview_width).min(work_w);
+        let mut height = physical(preview_height).min(work_h);
         let (x, y) = if l.horizontal {
-            let below = top + physical(40);
+            let below = top + physical(PILL_HEIGHT + 8);
             let room_below = (work.bottom - below).max(0);
             let room_above = (top - physical(8) - work.top).max(0);
             if room_below >= height || room_below >= room_above {
@@ -1685,8 +1894,8 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
                 )
             }
         } else {
-            let before = work.left + physical(l.x - 8);
-            let after = work.left + physical(l.x + l.width + 8);
+            let before = left - physical(8);
+            let after = left + physical(l.pill_width(i) + 8);
             let room_left = (before - work.left).max(0);
             let room_right = (work.right - after).max(0);
             width = width.min(room_left.max(room_right)).max(1);
@@ -1725,14 +1934,14 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
         && let Some(mon) = monitor.as_ref()
         && let Some(preview_id) = id
     {
-        let layout = bar.origin.get().1;
+        let layout = bar.origin.borrow().1.clone();
         let (x, y) = layout.item(i);
         let scale = mon.scale;
         let physical = move |v: i32| (v as f32 * scale).round() as i32;
         let pill_left = mon.work.left + physical(layout.x + x);
         let pill_top = mon.work.top + physical(layout.y + y);
-        let pill_right = pill_left + physical(NOTE_PILL_WIDTH);
-        let pill_bottom = pill_top + physical(32);
+        let pill_right = pill_left + physical(layout.pill_width(i));
+        let pill_bottom = pill_top + physical(PILL_HEIGHT);
         let target_key = (preview_id, bounds, (x, y));
         entity.update(cx, |bar, cx| {
             bar.overlay_bounds = Some(bounds);
@@ -1830,10 +2039,8 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
                 v.title = title;
                 v.body = body;
                 v.pill = pill;
-                if changed_note {
-                    v.copied = false;
-                    v.copy_reset = None;
-                }
+                v.copied = false;
+                v.copy_reset = None;
                 cx.notify();
             }
         });
@@ -1862,32 +2069,6 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
     });
 }
 
-fn edge_rounding(el: Stateful<Div>, edge: DockEdge, dragging: bool) -> Stateful<Div> {
-    if dragging {
-        return el;
-    }
-    match edge {
-        DockEdge::Right => el.rounded_r(px(0.)),
-        DockEdge::Left => el.rounded_l(px(0.)),
-        DockEdge::Top => el.rounded_t(px(0.)),
-        DockEdge::Bottom => el.rounded_b(px(0.)),
-        DockEdge::Free => el,
-    }
-}
-
-fn edge_indicator(edge: DockEdge, dragging: bool, color: Hsla) -> Option<Div> {
-    if dragging {
-        return None;
-    }
-    let bar = match edge {
-        DockEdge::Right => div().absolute().right_0().top_0().h_full().w(px(2.)),
-        DockEdge::Left => div().absolute().left_0().top_0().h_full().w(px(2.)),
-        DockEdge::Top => div().absolute().top_0().left_0().w_full().h(px(2.)),
-        DockEdge::Bottom => div().absolute().bottom_0().left_0().w_full().h(px(2.)),
-        DockEdge::Free => return None,
-    };
-    Some(bar.bg(color))
-}
 impl Render for CapsuleBarView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.scale = window.scale_factor();
@@ -1898,22 +2079,25 @@ impl Render for CapsuleBarView {
             });
         }
         let hit_bounds = self.hit_bounds.clone();
-        let ((ox, oy), layout) = self.origin.get();
+        let ((ox, oy), layout) = self.origin.borrow().clone();
         let count = self.items.len();
         let collapsed = self.state.collapsed;
+        if !window.is_window_hovered() {
+            self.tools_for = None;
+        }
         let moving = self.member.filter(|m| m.moved);
         let drag_overlay_source = moving
             .filter(|m| m.from_capsule)
-            .and_then(|m| self.items.iter().position(|item| item.0 == m.id));
+            .and_then(|m| self.items.iter().position(|item| item.id == m.id));
         let source = moving
             .filter(|m| m.from_capsule || self.slot.is_some())
-            .and_then(|m| self.items.iter().position(|item| item.0 == m.id));
+            .and_then(|m| self.items.iter().position(|item| item.id == m.id));
         let target = self
             .slot
             .map(|s| s - usize::from(source.is_some_and(|old| old < s)));
         let overlay = drag_overlay_source.map(|i| (i, true)).or_else(|| {
             self.preview
-                .and_then(|id| self.items.iter().position(|item| item.0 == id))
+                .and_then(|id| self.items.iter().position(|item| item.id == id))
                 .map(|i| (i, false))
         });
         if self.preview.is_none() {
@@ -1928,13 +2112,11 @@ impl Render for CapsuleBarView {
         }
         let theme = cx.theme();
         let accent = theme.primary;
-        let ink = theme.primary_foreground;
-        let fill = preview_surface_bg(theme.is_dark());
+        let ink = theme.foreground;
+        let fill = Hsla::from(preview_surface_bg(theme.is_dark())).opacity(0.84);
         let fg = theme.foreground;
         let muted = theme.muted_foreground;
         let hover = theme.list_hover;
-        let edge = self.state.edge;
-        let dragging_bar = self.drag.is_some();
         let arrow = if layout.horizontal {
             if collapsed {
                 IconName::ChevronRight
@@ -1948,7 +2130,7 @@ impl Render for CapsuleBarView {
         };
         let pill = || {
             div()
-                .h(px(32.))
+                .h(px(PILL_HEIGHT as f32))
                 .border_1()
                 .border_color(accent)
                 .overflow_hidden()
@@ -1958,18 +2140,18 @@ impl Render for CapsuleBarView {
                 .text_size(px(12.))
                 .cursor_pointer()
                 .absolute()
-                .rounded(px(16.))
+                .rounded_full()
         };
         div()
             .size_full()
             .flex()
-            .gap(px(8.))
+            .gap(px(PILL_GAP as f32))
             .overflow_hidden()
             .on_scroll(cx.listener(move |bar, event: &ScrollEvent, _, cx| {
                 if bar.member.is_some() || bar.press.is_some() || collapsed {
                     return;
                 }
-                let delta = event.delta.pixel_delta(px(40.));
+                let delta = event.delta.pixel_delta(px(PILL_STEP as f32));
                 let amount = if delta.y == px(0.) { delta.x } else { delta.y };
                 let step = f32::from(amount).signum() as isize;
                 let next = layout
@@ -1995,21 +2177,23 @@ impl Render for CapsuleBarView {
             .child({
                 let master_hint = if count == 0 {
                     crate::i18n::tr("新建便签", "New note")
+                } else if collapsed {
+                    crate::i18n::tr("展开胶囊", "Expand capsules")
                 } else {
                     crate::i18n::tr(
                         "点击前置所有桌面便签",
                         "Click to bring desktop notes to front",
                     )
                 };
-                edge_rounding(pill().id("capsule-master"), edge, dragging_bar)
+                pill()
+                    .id("capsule-master")
                     .left(px(ox + layout.master_x as f32))
-                    .top(px(oy + layout.master_y as f32))
+                    .top(px(oy
+                        + layout.master_y as f32
+                        + (PILL_HEIGHT as f32 - MASTER_HEIGHT) / 2.))
+                    .h(px(MASTER_HEIGHT))
                     .role(Role::Button)
-                    .aria_label(if count == 0 {
-                        crate::i18n::tr("新建便签", "New note")
-                    } else {
-                        crate::i18n::tr("前置所有桌面便签", "Bring desktop notes to front")
-                    })
+                    .aria_label(master_hint)
                     .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
                         if *over {
                             bar.show_hint(master_hint, cx);
@@ -2022,10 +2206,11 @@ impl Render for CapsuleBarView {
                             bar.finish_press(cx);
                         }
                     }))
-                    .w(px(master_width(count) as f32))
-                    .px(px(8.))
+                    .w(px(self.master_width() as f32))
+                    .px(px(if count == 0 || collapsed { 10. } else { 5. }))
                     .justify_between()
-                    .bg(accent)
+                    .bg(fill)
+                    .border_color(ink.opacity(0.12))
                     .text_color(ink)
                     .on_mouse_down(
                         MouseButton::Left,
@@ -2033,7 +2218,7 @@ impl Render for CapsuleBarView {
                             if bar.drag.is_some() {
                                 return;
                             }
-                            let ((x, y), l) = bar.origin.get();
+                            let ((x, y), l) = bar.origin.borrow().clone();
                             let left = x + l.master_x as f32;
                             bar.hover = None;
                             bar.clear_hint(None, cx);
@@ -2051,7 +2236,7 @@ impl Render for CapsuleBarView {
                     .when(self.slot.is_some(), |d| d.border_2().border_color(ink))
                     .on_mouse_up(
                         MouseButton::Right,
-                        cx.listener(|bar, _, window, cx| {
+                        cx.listener(|bar, _, _, cx| {
                             use crate::i18n::tr;
                             bar.hover = None;
                             bar.preview = None;
@@ -2062,11 +2247,9 @@ impl Render for CapsuleBarView {
                             } else {
                                 tr("胶囊置顶", "Always on top")
                             };
-                            let hwnd = platform::hwnd(window);
-                            // TrackPopupMenu pumps Windows messages; release the GPUI input borrow first.
                             cx.spawn(async move |view, cx| {
-                                let choice = native_menu(
-                                    hwnd,
+                                let choice = menu::choose(
+                                    cx,
                                     &[
                                         tr("新建便签", "New note"),
                                         tr("从剪贴板新建", "New note from clipboard"),
@@ -2075,7 +2258,8 @@ impl Render for CapsuleBarView {
                                         pin_label,
                                         tr("隐藏胶囊栏", "Hide capsule bar"),
                                     ],
-                                );
+                                )
+                                .await;
                                 let _ = view.update(cx, |bar, cx| match choice {
                                     Ok(4) => cx.defer(super::note_cards::show_all),
                                     Ok(5) => {
@@ -2106,56 +2290,83 @@ impl Render for CapsuleBarView {
                             .detach();
                         }),
                     )
-                    .child({
-                        let create_hint = crate::i18n::tr("新建便签", "New note");
-                        div()
-                            .id("quick-create")
-                            .role(Role::Button)
-                            .aria_label(create_hint)
-                            .size(px(22.))
-                            .rounded_full()
-                            .flex()
-                            .items_center()
-                            .justify_center()
-                            .cursor_pointer()
-                            .hover(move |style| style.bg(ink.opacity(0.14)))
-                            .child(Icon::new(IconName::Plus).size(px(15.)))
-                            .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
-                                if *over {
-                                    bar.show_hint(create_hint, cx);
-                                } else {
-                                    bar.clear_hint(Some(create_hint), cx);
-                                }
-                            }))
-                            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                            .on_click(cx.listener(|bar, _, _, cx| {
-                                cx.stop_propagation();
-                                bar.clear_hint(None, cx);
-                                cx.defer(|cx| create_card(String::new(), cx));
-                            }))
+                    .when(count == 0 || collapsed, |d| {
+                        d.child(
+                            Icon::new(if count == 0 {
+                                IconName::Plus
+                            } else {
+                                IconName::StickyNote
+                            })
+                            .size(px(14.))
+                            .text_color(accent),
+                        )
                     })
-                    .when(count == 0, |d| {
-                        d.child(crate::i18n::tr("新建便签", "New note"))
+                    .when(count > 0 && !collapsed, |d| {
+                        d.child({
+                            let create_hint = crate::i18n::tr("新建便签", "New note");
+                            div()
+                                .id("quick-create")
+                                .role(Role::Button)
+                                .aria_label(create_hint)
+                                .size(px(22.))
+                                .flex()
+                                .items_center()
+                                .justify_center()
+                                .cursor_pointer()
+                                .text_color(accent)
+                                .hover(move |s| s.text_color(ink))
+                                .child(Icon::new(IconName::Plus).size(px(15.)))
+                                .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
+                                    if *over {
+                                        bar.show_hint(create_hint, cx);
+                                    } else {
+                                        bar.clear_hint(Some(create_hint), cx);
+                                    }
+                                }))
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_click(cx.listener(|bar, _, _, cx| {
+                                    cx.stop_propagation();
+                                    bar.clear_hint(None, cx);
+                                    cx.defer(|cx| create_card(String::new(), cx));
+                                }))
+                        })
                     })
-                    .when(count > 0, |d| {
-                        let collapse_hint = if collapsed {
-                            crate::i18n::tr("展开胶囊", "Expand capsules")
-                        } else {
-                            crate::i18n::tr("收起胶囊", "Collapse capsules")
-                        };
-                        d.child(count.to_string()).child(
+                    .when(count == 0, |d| d.text_size(px(13.)).child(master_hint))
+                    .when(count > 0 && collapsed, |d| {
+                        d.text_size(px(13.))
+                            .child(count.to_string())
+                            .child(Icon::new(arrow.clone()).size(px(13.)).text_color(muted))
+                    })
+                    .when(count > 0 && !collapsed, |d| {
+                        let collapse_hint = crate::i18n::tr("收起胶囊", "Collapse capsules");
+                        d.child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(5.))
+                                .text_size(px(13.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(crate::i18n::tr("便签", "Notes"))
+                                .child(
+                                    div()
+                                        .text_color(muted)
+                                        .text_size(px(11.))
+                                        .child(count.to_string()),
+                                ),
+                        )
+                        .child(
                             div()
                                 .id("toggle-collapse")
                                 .role(Role::Button)
                                 .aria_label(collapse_hint)
                                 .size(px(22.))
-                                .rounded_full()
                                 .flex()
                                 .items_center()
                                 .justify_center()
                                 .cursor_pointer()
-                                .hover(move |style| style.bg(ink.opacity(0.14)))
-                                .child(Icon::new(arrow).size(px(12.)))
+                                .text_color(muted)
+                                .hover(move |style| style.text_color(accent))
+                                .child(Icon::new(arrow).size(px(13.)))
                                 .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
                                     if *over {
                                         bar.show_hint(collapse_hint, cx);
@@ -2166,328 +2377,288 @@ impl Render for CapsuleBarView {
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                                 .on_click(cx.listener(|bar, _, _, cx| {
                                     cx.stop_propagation();
-                                    bar.state.collapsed = !bar.state.collapsed;
-                                    bar.suppress_hover(cx);
-                                    bar.persist(cx);
-                                    cx.defer(position_bar);
-                                    cx.notify();
+                                    bar.toggle_group(cx);
                                 })),
                         )
                     })
             })
             .when(!collapsed, |bar| {
-                bar.children(
-                    self.items
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(i, (id, title, _))| {
-                            let id = *id;
-                            let index = i - usize::from(source.is_some_and(|s| s < i));
-                            let index = index + usize::from(target.is_some_and(|t| t <= index));
-                            if source == Some(i) || !layout.visible(index) {
-                                return None;
-                            }
-                            let (x, y) = layout.item(index);
-                            let selected = self.highlighted == Some(id) || self.preview == Some(id);
-                            let visible = super::note_cards::is_visible(id, cx);
-                            let topmost = !self.state.not_topmost.contains(&id);
-                            let vis_hint = if visible {
-                                crate::i18n::tr("折叠到胶囊", "Fold into capsule")
+                bar.children(self.items.iter().enumerate().filter_map(|(i, note)| {
+                    let id = note.id;
+                    let title = &note.title;
+                    let color = perch::note_dot(
+                        self.state.tints.get(&id).copied().unwrap_or_default(),
+                        &note.category,
+                        cx,
+                    );
+                    let show_tools = self.tools_for == Some(id);
+                    let index = i - usize::from(source.is_some_and(|s| s < i));
+                    let index = index + usize::from(target.is_some_and(|t| t <= index));
+                    if source == Some(i) || !layout.visible(index) {
+                        return None;
+                    }
+                    let (x, y) = layout.item(index);
+                    let selected = self.highlighted == Some(id) || self.preview == Some(id);
+                    let visible = super::note_cards::is_visible(id, cx);
+                    let topmost = !self.state.not_topmost.contains(&id);
+                    let vis_hint = if visible {
+                        crate::i18n::tr("折叠到胶囊", "Fold into capsule")
+                    } else {
+                        crate::i18n::tr("展开桌面便签", "Expand desktop note")
+                    };
+                    let pin_hint = if topmost {
+                        crate::i18n::tr("取消便签置顶", "Disable note always on top")
+                    } else {
+                        crate::i18n::tr("置顶桌面便签", "Keep note on top")
+                    };
+                    let remove_hint = crate::i18n::tr(
+                        "从桌面移除，保留便签",
+                        "Remove from desktop and keep note",
+                    );
+                    let pl = px(10.);
+                    let pr = px(6.);
+                    let pill_el = pill()
+                        .id(("capsule-note", i))
+                        .left(px(ox + x as f32))
+                        .top(px(oy + y as f32))
+                        .border_1()
+                        .border_color(if selected { accent } else { ink.opacity(0.12) })
+                        .hover(move |style| {
+                            style.border_color(if selected {
+                                accent
                             } else {
-                                crate::i18n::tr("展开桌面便签", "Expand desktop note")
-                            };
-                            let pin_hint = if topmost {
-                                crate::i18n::tr("取消便签置顶", "Disable note always on top")
-                            } else {
-                                crate::i18n::tr("置顶桌面便签", "Keep note on top")
-                            };
-                            let remove_hint = crate::i18n::tr(
-                                "从桌面移除，保留便签",
-                                "Remove from desktop and keep note",
-                            );
-                            let pl = px(10.);
-                            let pr = if !dragging_bar && edge == DockEdge::Right {
-                                px(7.)
-                            } else {
-                                px(6.)
-                            };
-                            let pill_el =
-                                edge_rounding(pill().id(("capsule-note", i)), edge, dragging_bar)
-                                    .left(px(ox + x as f32))
-                                    .top(px(oy + y as f32))
-                                    .border_1()
-                                    .border_color(if selected {
-                                        accent
-                                    } else {
-                                        accent.opacity(0.38)
-                                    })
-                                    .hover(move |style| {
-                                        style.border_color(if selected {
-                                            accent
-                                        } else {
-                                            accent.opacity(0.7)
-                                        })
-                                    })
-                                    .on_mouse_up(
-                                        MouseButton::Right,
-                                        cx.listener(move |bar, _, window, cx| {
-                                            use crate::i18n::tr;
-                                            bar.hover = None;
-                                            bar.preview = None;
-                                            bar.clear_hint(None, cx);
-                                            cx.defer(position_bar);
-                                            cx.notify();
-                                            let vis_label = if super::note_cards::is_visible(id, cx)
-                                            {
-                                                tr("折叠到胶囊", "Fold into capsule")
-                                            } else {
-                                                tr("展开桌面便签", "Expand desktop note")
-                                            };
-                                            let pin_label = if !bar.state.not_topmost.contains(&id)
-                                            {
-                                                tr("取消便签置顶", "Disable note always on top")
-                                            } else {
-                                                tr("置顶桌面便签", "Keep note on top")
-                                            };
-                                            let hwnd = platform::hwnd(window);
-                                            // TrackPopupMenu pumps Windows messages; release the GPUI input borrow first.
-                                            cx.spawn(async move |view, cx| {
-                                                let choice = native_menu(
-                                                    hwnd,
-                                                    &[
-                                                        vis_label,
-                                                        tr("编辑便签", "Edit note"),
-                                                        pin_label,
-                                                        tr("从桌面移除", "Remove from desktop"),
-                                                        tr("移到回收站", "Move to recycle bin"),
-                                                    ],
-                                                );
-                                                let _ = view.update(cx, |bar, cx| match choice {
-                                                    Ok(1) => cx.defer(move |cx| {
-                                                        toggle_card_visibility(id, cx)
-                                                    }),
-                                                    Ok(2) => cx.defer(move |cx| {
-                                                        open_note(id, true, true, cx)
-                                                    }),
-                                                    Ok(3) => bar.toggle_note_topmost(id, cx),
-                                                    Ok(4) => cx.defer(move |cx| {
-                                                        remove_desktop_note(id, cx)
-                                                    }),
-                                                    Ok(5) => cx.defer(move |cx| {
-                                                        if let Some(super::NotesWindow(_, panel)) =
-                                                            cx.try_global::<super::NotesWindow>()
-                                                            && let Some(panel) = panel.upgrade()
-                                                            && let Err(e) =
-                                                        panel.read(cx).card_commands().try_send(
-                                                            crate::notes::service::Command::Recycle(
-                                                                id, true,
-                                                            ),
-                                                        )
-                                                    {
-                                                        platform::startup_error(e.to_string(), cx)
-                                                            .detach();
-                                                    }
-                                                    }),
-                                                    Err(e) => {
-                                                        platform::startup_error(e.to_string(), cx)
-                                                            .detach()
-                                                    }
-                                                    _ => (),
-                                                });
-                                            })
-                                            .detach();
-                                        }),
+                                accent.opacity(0.7)
+                            })
+                        })
+                        .on_mouse_up(
+                            MouseButton::Right,
+                            cx.listener(move |bar, _, _, cx| {
+                                use crate::i18n::tr;
+                                bar.hover = None;
+                                bar.preview = None;
+                                bar.clear_hint(None, cx);
+                                cx.defer(position_bar);
+                                cx.notify();
+                                let vis_label = if super::note_cards::is_visible(id, cx) {
+                                    tr("折叠到胶囊", "Fold into capsule")
+                                } else {
+                                    tr("展开桌面便签", "Expand desktop note")
+                                };
+                                let pin_label = if !bar.state.not_topmost.contains(&id) {
+                                    tr("取消便签置顶", "Disable note always on top")
+                                } else {
+                                    tr("置顶桌面便签", "Keep note on top")
+                                };
+                                cx.spawn(async move |view, cx| {
+                                    let choice = menu::choose(
+                                        cx,
+                                        &[
+                                            vis_label,
+                                            tr("编辑便签", "Edit note"),
+                                            pin_label,
+                                            tr("从桌面移除", "Remove from desktop"),
+                                            tr("移到回收站", "Move to recycle bin"),
+                                        ],
                                     )
-                                    .w(px(NOTE_PILL_WIDTH as f32))
-                                    .pl(pl)
-                                    .pr(pr)
-                                    .gap(px(2.))
-                                    .bg(fill)
-                                    .text_color(fg)
-                                    .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
-                                        if *over {
-                                            bar.hover_note(id, cx);
-                                        } else if bar.hovered_note == Some(id) {
-                                            bar.hovered_note = None;
-                                            bar.hover = None;
-                                        }
-                                    }))
-                                    .on_mouse_down(
-                                        MouseButton::Left,
-                                        cx.listener(move |bar, e: &MouseDownEvent, _, cx| {
-                                            bar.hover = None;
-                                            bar.hovered_note = None;
-                                            bar.clear_hint(None, cx);
-                                            bar.member = Some(MemberDrag {
-                                                id,
-                                                start: cursor(),
-                                                moved: false,
-                                                grab: (
-                                                    f32::from(e.position.x) - ox - x as f32,
-                                                    f32::from(e.position.y) - oy - y as f32,
-                                                ),
-                                                from_capsule: true,
-                                                original_monitor: bar.monitor,
-                                                original_hidden: bar.state.hidden,
-                                                original_collapsed: bar.state.collapsed,
-                                                click_count: e.click_count,
-                                            });
-                                            cx.notify();
-                                        }),
-                                    )
-                                    .on_mouse_move(cx.listener(
-                                        move |bar, event: &MouseMoveEvent, _, cx| {
-                                            if !event.dragging() {
-                                                bar.hover_note(id, cx);
+                                    .await;
+                                    let _ = view.update(cx, |bar, cx| match choice {
+                                        Ok(1) => cx.defer(move |cx| toggle_card_visibility(id, cx)),
+                                        Ok(2) => cx.defer(move |cx| open_note(id, true, true, cx)),
+                                        Ok(3) => bar.toggle_note_topmost(id, cx),
+                                        Ok(4) => cx.defer(move |cx| remove_desktop_note(id, cx)),
+                                        Ok(5) => cx.defer(move |cx| {
+                                            if let Some(super::NotesWindow(_, panel)) =
+                                                cx.try_global::<super::NotesWindow>()
+                                                && let Some(panel) = panel.upgrade()
+                                                && let Err(e) =
+                                                    panel.read(cx).card_commands().try_send(
+                                                        crate::notes::service::Command::Recycle(
+                                                            id, true,
+                                                        ),
+                                                    )
+                                            {
+                                                platform::startup_error(e.to_string(), cx).detach();
                                             }
-                                        },
-                                    ))
-                                    .child(
-                                        div()
-                                            .id(("open-note", i))
-                                            .role(Role::Button)
-                                            .aria_label(title.clone())
-                                            .flex_1()
-                                            .min_w_0()
-                                            .h_full()
-                                            .flex()
-                                            .items_center()
-                                            .child(
-                                                div()
-                                                    .flex_1()
-                                                    .min_w_0()
-                                                    .truncate()
-                                                    .child(title.clone()),
-                                            )
-                                            .on_click(cx.listener(
-                                                move |bar, event: &ClickEvent, _, cx| {
-                                                    if matches!(event, ClickEvent::Keyboard(_)) {
-                                                        bar.suppress_hover(cx);
-                                                        cx.defer(move |cx| {
-                                                            open_note(id, false, true, cx)
-                                                        });
-                                                    }
-                                                },
-                                            )),
+                                        }),
+                                        Err(e) => {
+                                            platform::startup_error(e.to_string(), cx).detach()
+                                        }
+                                        _ => (),
+                                    });
+                                })
+                                .detach();
+                            }),
+                        )
+                        .w(px(layout.pill_width(index) as f32))
+                        .pl(pl)
+                        .pr(pr)
+                        .gap(px(2.))
+                        .bg(fill)
+                        .text_size(px(13.))
+                        .text_color(fg)
+                        .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
+                            if *over {
+                                bar.tools_for = Some(id);
+                                bar.hover_note(id, cx);
+                            } else {
+                                if bar.tools_for == Some(id) {
+                                    bar.tools_for = None;
+                                }
+                                if bar.hovered_note == Some(id) {
+                                    bar.hovered_note = None;
+                                    bar.hover = None;
+                                }
+                            }
+                            cx.notify();
+                        }))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(move |bar, e: &MouseDownEvent, _, cx| {
+                                bar.hover = None;
+                                bar.hovered_note = None;
+                                bar.clear_hint(None, cx);
+                                bar.member = Some(MemberDrag {
+                                    id,
+                                    start: cursor(),
+                                    moved: false,
+                                    grab: (
+                                        f32::from(e.position.x) - ox - x as f32,
+                                        f32::from(e.position.y) - oy - y as f32,
+                                    ),
+                                    from_capsule: true,
+                                    original_monitor: bar.monitor,
+                                    original_hidden: bar.state.hidden,
+                                    original_collapsed: bar.state.collapsed,
+                                    click_count: e.click_count,
+                                });
+                                cx.notify();
+                            }),
+                        )
+                        .on_mouse_move(cx.listener(move |bar, event: &MouseMoveEvent, _, cx| {
+                            if !event.dragging() {
+                                bar.hover_note(id, cx);
+                            }
+                        }))
+                        .child(
+                            div()
+                                .id(("open-note", i))
+                                .role(Role::Button)
+                                .aria_label(title.clone())
+                                .gap_2()
+                                .child(perch::dot(color))
+                                .flex_1()
+                                .min_w_0()
+                                .h_full()
+                                .flex()
+                                .items_center()
+                                .when(!show_tools || layout.pill_width(index) >= 130, |d| {
+                                    d.child(
+                                        div().flex_1().min_w_0().truncate().child(title.clone()),
                                     )
-                                    .child(
-                                        div()
-                                            .id(("toggle-visibility", i))
-                                            .role(Role::Button)
-                                            .aria_label(vis_hint)
-                                            .size(px(20.))
-                                            .rounded_full()
-                                            .flex_shrink_0()
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .text_color(if visible { accent } else { muted })
-                                            .hover(move |d| d.bg(hover))
-                                            .child(Icon::new(IconName::ChevronRight).size(px(12.)))
-                                            .on_hover(cx.listener(
-                                                move |bar, over: &bool, _, cx| {
-                                                    if *over {
-                                                        bar.show_hint(vis_hint, cx);
-                                                    } else {
-                                                        bar.clear_hint(Some(vis_hint), cx);
-                                                    }
-                                                },
-                                            ))
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                                cx.stop_propagation()
-                                            })
-                                            .on_click(cx.listener(move |bar, _, _, cx| {
-                                                cx.stop_propagation();
-                                                bar.clear_hint(None, cx);
-                                                cx.defer(move |cx| toggle_card_visibility(id, cx));
-                                            })),
-                                    )
-                                    .child(
-                                        div()
-                                            .id(("toggle-topmost", i))
-                                            .role(Role::Button)
-                                            .aria_label(pin_hint)
-                                            .size(px(20.))
-                                            .rounded_full()
-                                            .flex_shrink_0()
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .text_color(if topmost { accent } else { muted })
-                                            .hover(move |d| d.bg(hover))
-                                            .child(
-                                                Icon::new(if topmost {
-                                                    IconName::Pin
-                                                } else {
-                                                    IconName::PinOff
-                                                })
-                                                .size(px(12.)),
-                                            )
-                                            .on_hover(cx.listener(
-                                                move |bar, over: &bool, _, cx| {
-                                                    if *over {
-                                                        bar.show_hint(pin_hint, cx);
-                                                    } else {
-                                                        bar.clear_hint(Some(pin_hint), cx);
-                                                    }
-                                                },
-                                            ))
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                                cx.stop_propagation()
-                                            })
-                                            .on_click(cx.listener(move |bar, _, _, cx| {
-                                                cx.stop_propagation();
-                                                bar.clear_hint(None, cx);
-                                                bar.toggle_note_topmost(id, cx);
-                                            })),
-                                    )
-                                    .child(
-                                        div()
-                                            .id(("remove-note", i))
-                                            .role(Role::Button)
-                                            .aria_label(format!("{remove_hint} {title}"))
-                                            .size(px(20.))
-                                            .rounded_full()
-                                            .flex_shrink_0()
-                                            .flex()
-                                            .items_center()
-                                            .justify_center()
-                                            .text_color(muted)
-                                            .hover(move |d| d.bg(hover))
-                                            .child(Icon::new(IconName::Close).size(px(10.)))
-                                            .on_hover(cx.listener(
-                                                move |bar, over: &bool, _, cx| {
-                                                    if *over {
-                                                        bar.show_hint(remove_hint, cx);
-                                                    } else {
-                                                        bar.clear_hint(Some(remove_hint), cx);
-                                                    }
-                                                },
-                                            ))
-                                            .on_mouse_down(MouseButton::Left, |_, _, cx| {
-                                                cx.stop_propagation()
-                                            })
-                                            .on_click(cx.listener(move |bar, _, _, cx| {
-                                                cx.stop_propagation();
-                                                bar.clear_hint(None, cx);
-                                                cx.defer(move |cx| remove_desktop_note(id, cx));
-                                            })),
-                                    )
-                                    .when_some(
-                                        edge_indicator(
-                                            edge,
-                                            dragging_bar,
-                                            if selected {
-                                                accent
-                                            } else {
-                                                accent.opacity(0.75)
-                                            },
-                                        ),
-                                        |d, indicator| d.child(indicator),
-                                    );
-                            Some(pill_el)
-                        }),
-                )
+                                })
+                                .on_click(cx.listener(move |bar, event: &ClickEvent, _, cx| {
+                                    if matches!(event, ClickEvent::Keyboard(_)) {
+                                        bar.suppress_hover(cx);
+                                        cx.defer(move |cx| open_note(id, false, true, cx));
+                                    }
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id(("toggle-visibility", i))
+                                .role(Role::Button)
+                                .aria_label(vis_hint)
+                                .size(px(20.))
+                                .rounded_full()
+                                .flex_shrink_0()
+                                .flex()
+                                .when(!show_tools, |d| d.hidden())
+                                .items_center()
+                                .justify_center()
+                                .text_color(if visible { accent } else { muted })
+                                .hover(move |d| d.bg(hover))
+                                .child(Icon::new(IconName::ChevronRight).size(px(12.)))
+                                .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
+                                    if *over {
+                                        bar.show_hint(vis_hint, cx);
+                                    } else {
+                                        bar.clear_hint(Some(vis_hint), cx);
+                                    }
+                                }))
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_click(cx.listener(move |bar, _, _, cx| {
+                                    cx.stop_propagation();
+                                    bar.clear_hint(None, cx);
+                                    cx.defer(move |cx| toggle_card_visibility(id, cx));
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id(("toggle-topmost", i))
+                                .role(Role::Button)
+                                .aria_label(pin_hint)
+                                .size(px(20.))
+                                .rounded_full()
+                                .flex_shrink_0()
+                                .flex()
+                                .when(!show_tools, |d| d.hidden())
+                                .items_center()
+                                .justify_center()
+                                .text_color(if topmost { accent } else { muted })
+                                .hover(move |d| d.bg(hover))
+                                .child(
+                                    Icon::new(if topmost {
+                                        IconName::Pin
+                                    } else {
+                                        IconName::PinOff
+                                    })
+                                    .size(px(12.)),
+                                )
+                                .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
+                                    if *over {
+                                        bar.show_hint(pin_hint, cx);
+                                    } else {
+                                        bar.clear_hint(Some(pin_hint), cx);
+                                    }
+                                }))
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_click(cx.listener(move |bar, _, _, cx| {
+                                    cx.stop_propagation();
+                                    bar.clear_hint(None, cx);
+                                    bar.toggle_note_topmost(id, cx);
+                                })),
+                        )
+                        .child(
+                            div()
+                                .id(("remove-note", i))
+                                .role(Role::Button)
+                                .aria_label(format!("{remove_hint} {title}"))
+                                .size(px(20.))
+                                .rounded_full()
+                                .flex_shrink_0()
+                                .flex()
+                                .when(!show_tools, |d| d.hidden())
+                                .items_center()
+                                .justify_center()
+                                .text_color(muted)
+                                .hover(move |d| d.bg(hover))
+                                .child(Icon::new(IconName::Close).size(px(10.)))
+                                .on_hover(cx.listener(move |bar, over: &bool, _, cx| {
+                                    if *over {
+                                        bar.show_hint(remove_hint, cx);
+                                    } else {
+                                        bar.clear_hint(Some(remove_hint), cx);
+                                    }
+                                }))
+                                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                                .on_click(cx.listener(move |bar, _, _, cx| {
+                                    cx.stop_propagation();
+                                    bar.clear_hint(None, cx);
+                                    cx.defer(move |cx| remove_desktop_note(id, cx));
+                                })),
+                        );
+                    Some(pill_el)
+                }))
             })
             .when_some(
                 target.filter(|i| !collapsed && layout.visible(*i)),
@@ -2497,7 +2668,7 @@ impl Render for CapsuleBarView {
                         pill()
                             .left(px(ox + x as f32))
                             .top(px(oy + y as f32))
-                            .w(px(NOTE_PILL_WIDTH as f32))
+                            .w(px(layout.pill_width(index) as f32))
                             .bg(accent)
                             .opacity(0.35),
                     )
@@ -2544,18 +2715,20 @@ mod tests {
         let mut l = Layout {
             first: 4,
             capacity: 2,
-            width: super::NOTE_PILL_WIDTH,
+            width: 180,
+            widths: vec![100, 180].into(),
             ..Default::default()
         };
-        assert_eq!(l.item(4), (0, 40));
-        assert_eq!(l.insertion(30., 48., 8), Some(4));
+        assert_eq!(l.item(4), (0, 33));
+        assert_eq!(l.insertion(30., 46., 8), Some(4));
+        assert_eq!(l.insertion(30., 48., 8), Some(5));
         assert_eq!(l.insertion(30., 76., 8), Some(5));
         assert!(!l.visible(3) && l.visible(5) && !l.visible(6));
         l.horizontal = true;
-        l.width = super::master_width(8) + super::NOTE_PILL_STEP * 2;
-        assert_eq!(l.item(4), (112, 0));
+        l.width = super::master_width(8) + 290;
+        assert_eq!(l.item(4), (109, 0));
         assert_eq!(l.insertion(120., 16., 8), Some(4));
-        assert_eq!(l.insertion(332., 16., 8), Some(5));
+        assert_eq!(l.insertion(224., 16., 8), Some(5));
         assert_eq!(l.insertion(25., 16., 8), Some(8));
         assert_eq!(l.insertion(25., 58., 8), None);
     }
@@ -2567,25 +2740,43 @@ mod tests {
                 x: 50,
                 y: 20,
                 master_x: 56,
-                master_y: if up { 120 } else { 0 },
+                master_y: if up { 99 } else { 0 },
+                width: 180,
+                capacity: 3,
                 up,
                 ..Default::default()
             };
             let at = |dy: f32| {
                 layout.insertion(
                     140.,
-                    (layout.y + layout.master_y) as f32 + if up { 32. - dy } else { dy },
+                    (layout.y + layout.master_y) as f32 + if up { 28. - dy } else { dy },
                     3,
                 )
             };
             assert_eq!(at(16.), Some(3));
             assert_eq!(at(36.), Some(0));
             assert_eq!(at(76.), Some(1));
-            assert_eq!(at(116.), Some(2));
-            assert_eq!(at(148.), Some(3));
+            assert_eq!(at(102.), Some(2));
+            assert_eq!(at(127.), Some(3));
             assert_eq!(at(170.), None);
             assert_eq!(layout.insertion(49., 80., 3), None);
         }
+    }
+
+    #[test]
+    fn packed_widths_preserve_alignment_and_last_page() {
+        let widths = [100, 135, 180];
+        assert_eq!(super::horizontal_span(&widths, 0, 104, 350), (0, 2, 349));
+        assert_eq!(super::horizontal_span(&widths, 2, 104, 429), (1, 2, 429));
+        let right = Layout {
+            width: 180,
+            align_right: true,
+            widths: widths.into(),
+            capacity: 3,
+            ..Default::default()
+        };
+        assert_eq!(right.item(0), (80, 33));
+        assert_eq!(right.item(2), (0, 99));
     }
 
     #[test]
@@ -2614,14 +2805,16 @@ mod tests {
     }
 
     #[test]
-    fn preview_height_scales_within_bounds() {
-        assert_eq!(super::preview_height(""), super::PREVIEW_MIN_HEIGHT);
-        assert_eq!(super::preview_height("   \n  "), super::PREVIEW_MIN_HEIGHT);
-        let short = super::preview_height("One short line");
-        let medium = super::preview_height("line1\nline2\nline3\nline4\nline5");
-        let long = super::preview_height(&"line\n".repeat(40));
-        assert!(short >= super::PREVIEW_MIN_HEIGHT);
-        assert!(medium > short);
-        assert_eq!(long, super::PREVIEW_MAX_HEIGHT);
+    fn preview_size_grows_with_content_and_limits_long_lines() {
+        use super::{PREVIEW_MAX_HEIGHT, PREVIEW_MAX_WIDTH, preview_size};
+        assert_eq!(preview_size("水印"), (120, 40));
+        assert_eq!(preview_size("   "), (120, 40));
+        assert_eq!(preview_size("a\n\nb"), (120, 80));
+        assert_eq!(preview_size(&"水".repeat(16)), (PREVIEW_MAX_WIDTH, 60));
+        assert_eq!(
+            preview_size(&"a".repeat(10000)),
+            (PREVIEW_MAX_WIDTH, PREVIEW_MAX_HEIGHT)
+        );
+        assert_eq!(preview_size(&"a\n".repeat(50)), (120, PREVIEW_MAX_HEIGHT));
     }
 }

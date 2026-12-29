@@ -116,7 +116,7 @@ fn show(reminder: Reminder, count: usize, cx: &mut App) -> Result<(), String> {
         window_background: WindowBackgroundAppearance::Blurred,
         ..Default::default()
     };
-    let (handle, view) = WindowHost::open(options, Mode::Passive, cx, |window, cx| {
+    let (handle, view) = WindowHost::open_perch(options, Mode::Passive, cx, |window, cx| {
         window.set_window_title("spark233 Note Reminder");
         cx.new(|_| Popup {
             reminder,
@@ -154,6 +154,7 @@ impl Popup {
             return;
         }
         let reminder = self.reminder.clone();
+        let due = reminder.due;
         self.busy = true;
         let save = cx.background_spawn(async move {
             let db = notes::open(&crate::storage::data_directory()?.join("notes.sqlite3"))?;
@@ -166,6 +167,14 @@ impl Popup {
                 let _ = owner.update(cx, |owner, cx| match result {
                     Ok(note) => {
                         owner.busy = false;
+                        if let Some(super::NotesWindow(_, view)) =
+                            cx.try_global::<super::NotesWindow>()
+                        {
+                            let _ = view
+                                .clone()
+                                .update(cx, |v, cx| v.reminder_fired(note, due, cx));
+                        }
+                        super::note_capsules::refresh_note(note, cx);
                         if open {
                             cx.defer(move |cx| super::open_note(note, cx));
                         }
@@ -191,8 +200,12 @@ impl Render for Popup {
         } else {
             &self.reminder.title
         };
+        let g = super::perch::glass(cx);
         div()
             .size_full()
+            .rounded(px(20.))
+            .overflow_hidden()
+            .text_color(g.ink)
             .p_4()
             .flex()
             .flex_col()
@@ -206,7 +219,7 @@ impl Render for Popup {
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
                     .window_control_area(WindowControlArea::Drag)
-                    .child(Icon::new(IconName::Timer).size(px(14.)))
+                    .child(Icon::new(IconName::Bell).size(px(15.)).text_color(g.accent))
                     .child(crate::i18n::tr_format!(
                         "便签提醒（{}）",
                         "Note reminders ({})",
