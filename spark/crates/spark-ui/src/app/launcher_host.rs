@@ -21,7 +21,7 @@ pub(super) fn start_launcher(
         .and_then(|dir| launcher::LauncherState::read(&dir))
         .map_err(|error| error.to_string())?;
     let (window, view) = WindowHost::open(options, Mode::Activate, cx, |window, cx| {
-        window.set_window_title("spark233");
+        window.set_window_title("spark");
         cx.new(|cx| ui::Launcher::new(window, initial_state, cx))
     })?;
     let index = cx.background_spawn(async {

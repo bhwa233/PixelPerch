@@ -7,6 +7,10 @@ license = "MIT"
 repository = "https://github.com/bhwa233/PixelPerch"
 edition = "2024"
 
+[[bin]]
+name = "spark"
+path = "src/main.rs"
+
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 serde = { version = "1.0.229", features = ["derive"] }

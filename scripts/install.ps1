@@ -1,4 +1,4 @@
-# Builds release binaries for PixelPerch + spark-ui + ScreenCapture and installs
+# Builds release binaries for spark + spark-ui + ScreenCapture and installs
 # them into this project's `app` folder. Existing settings and data stay intact.
 param(
     [string]$NativePayloadRoot = ''
@@ -15,11 +15,11 @@ if (Test-Path 'E:\Rust\cargo\bin') {
 }
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 
-# 1. Build PixelPerch (root native D2D/Composition host)
+# 1. Build spark (root native D2D/Composition host)
 Push-Location $root
 try {
     cargo build --release
-    if ($LASTEXITCODE -ne 0) { throw "pixelperch cargo build failed" }
+    if ($LASTEXITCODE -ne 0) { throw "spark cargo build failed" }
 } finally { Pop-Location }
 
 # 2. Build spark/ sub-workspace (spark-ui.exe + ScreenCapture.exe)
@@ -30,7 +30,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "spark workspace cargo build failed" }
 } finally { Pop-Location }
 
-# 3. Stage companion binaries into app\ before starting pixelperch.exe
+# 3. Stage companion binaries into app\ before starting spark.exe
 $appDir = Join-Path $root 'app'
 $captureDir = Join-Path $appDir 'NativeCapture'
 New-Item -ItemType Directory -Force $appDir, $captureDir | Out-Null
@@ -60,7 +60,7 @@ if ($NativePayloadRoot -and (Test-Path $NativePayloadRoot)) {
     }
 }
 
-# 4. Install and start PixelPerch (which spawns spark-ui.exe in managed mode)
-$setup = Start-Process (Join-Path $root 'target\release\pixelperch.exe') -ArgumentList '--install-to', "`"$appDir`"" -PassThru -Wait:$false
+# 4. Install and start spark (which spawns spark-ui.exe in managed mode)
+$setup = Start-Process (Join-Path $root 'target\release\spark.exe') -ArgumentList '--install-to', "`"$appDir`"" -PassThru -Wait:$false
 if (-not $setup.WaitForExit(60000) -or $setup.ExitCode -ne 0) { throw "installing failed" }
-Write-Host "Installed PixelPerch + spark-ui + ScreenCapture to $appDir"
+Write-Host "Installed spark + spark-ui + ScreenCapture to $appDir"

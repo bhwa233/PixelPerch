@@ -374,7 +374,7 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                     }
                     .into();
                     item.description = format!(
-                        "PixelPerch {} · {}",
+                        "spark {} · {}",
                         update::VERSION,
                         words.unwrap_or_default()
                     );
@@ -396,7 +396,7 @@ fn catalog_from(req: &Request, hwnd: HWND, cfg: config::Config) -> Result<Vec<Se
                     }
                     if id == "pp.manual-update" && failed {
                         crate::controls::system::open(
-                            "https://github.com/bhwa233/PixelPerch/releases/latest/download/PixelPerch-Setup.exe",
+                            "https://github.com/bhwa233/PixelPerch/releases/latest/download/spark-Setup.exe",
                         );
                     }
                     if item.enabled && id == item.id {

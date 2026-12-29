@@ -1,6 +1,6 @@
 //! Windows shows an app's notifications only to apps with a *package
 //! identity*. A tiny signed package (package\pixelperch.msix, in this exe)
-//! gives pixelperch.exe one while it stays in its own folder. Windows takes
+//! gives spark.exe one while it stays in its own folder. Windows takes
 //! the package once its certificate is trusted on this PC: the one thing
 //! that asks for an administrator.
 //!
@@ -49,7 +49,7 @@ fn ours() -> &'static Signed {
 /// As in package\content\AppxManifest.xml, the same for all.
 const NAME: &str = "PixelPerch.Personal";
 const PUBLISHER: &str = "CN=PixelPerch Dev";
-const VERSION: (u16, u16, u16, u16) = (1, 0, 2, 0);
+const VERSION: (u16, u16, u16, u16) = (1, 0, 3, 0);
 /// Part of the certificate's subject.
 const SUBJECT: PCWSTR = w!("PixelPerch Dev");
 

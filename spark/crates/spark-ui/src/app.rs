@@ -452,7 +452,7 @@ pub fn run(
     {
         Ok(settings) => settings,
         Err(error) => {
-            platform::show_startup_message(format!("Could not load spark233 settings: {error}"));
+            platform::show_startup_message(format!("Could not load spark settings: {error}"));
             return None;
         }
     };
@@ -781,7 +781,7 @@ fn start_card_probe(cx: &mut App) -> Result<(), String> {
         Mode::Card,
         cx,
         |window, cx| {
-            window.set_window_title("spark233 Desktop Card Preview");
+            window.set_window_title("spark Desktop Card Preview");
             cx.new(|_| ui::CardProbe)
         },
     )?;

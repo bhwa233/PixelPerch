@@ -158,7 +158,7 @@ fn ensure_window(
         ..Default::default()
     };
     let (handle, view) = WindowHost::open(options, Mode::Card, cx, |window, cx| {
-        window.set_window_title("spark233 Note Capsules");
+        window.set_window_title("spark Note Capsules");
         cx.new(|cx| CapsuleBarView::new(state, cx))
     })?;
     let weak = view.downgrade();
@@ -1625,7 +1625,7 @@ fn display_hint(text: &'static str, anchor: (i32, i32), cx: &mut App) {
             ..Default::default()
         };
         match WindowHost::open(options, Mode::Card, cx, |window, cx| {
-            window.set_window_title("spark233 Capsule Hint");
+            window.set_window_title("spark Capsule Hint");
             cx.new(|_| HintPopup {
                 text: String::new(),
             })
@@ -2010,7 +2010,7 @@ fn update_overlay(view: WeakEntity<CapsuleBarView>, cx: &mut App) {
             ..Default::default()
         };
         match WindowHost::open(options, Mode::Card, cx, |window, cx| {
-            window.set_window_title("spark233 Capsule Preview");
+            window.set_window_title("spark Capsule Preview");
             cx.new(|_| Overlay {
                 note_id: None,
                 title: String::new(),

@@ -38,7 +38,7 @@ fn main() {
     let mut pending_restore = None;
     let mut args = std::env::args_os().skip(1);
     while let Some(arg) = args.next() {
-        if arg == "--managed-by-pixelperch" {
+        if arg == "--managed-by-spark" || arg == "--managed-by-pixelperch" {
             managed = true;
             hidden = true;
             continue;
@@ -72,7 +72,7 @@ fn main() {
             let result = (|| {
                 let data_dir = crate::storage::data_directory()?;
                 let _instance = platform::host::SingleInstance::acquire(&data_dir)?
-                    .ok_or_else(|| std::io::Error::other("Quit spark233 before restoring Win+V"))?;
+                    .ok_or_else(|| std::io::Error::other("Quit spark before restoring Win+V"))?;
                 win_v::configure(&data_dir, win_v::Action::Disable)
             })();
             if let Err(error) = result {
@@ -87,7 +87,7 @@ fn main() {
     if let Some((_, parent, created)) = &pending_restore
         && let Err(error) = platform::host::wait_for_exit(*parent, *created)
     {
-        platform::show_startup_message(format!("Could not wait for spark233 to exit: {error}"));
+        platform::show_startup_message(format!("Could not wait for spark to exit: {error}"));
         return;
     }
     match crate::storage::data_directory() {
@@ -99,7 +99,7 @@ fn main() {
                     Ok(None) => return,
                     Err(error) => {
                         platform::show_startup_message(format!(
-                            "Could not lock spark233 data: {error}"
+                            "Could not lock spark data: {error}"
                         ));
                         return;
                     }
@@ -144,7 +144,7 @@ fn main() {
                         .arg(std::process::id().to_string())
                         .arg(created.to_string());
                     if managed {
-                        command.arg("--managed-by-pixelperch");
+                        command.arg("--managed-by-spark");
                         if let Some(pid) = parent_pid {
                             command.arg("--parent-pid").arg(pid.to_string());
                         }
@@ -159,13 +159,13 @@ fn main() {
                     Ok(())
                 });
                 if let Err(error) = restart {
-                    platform::show_startup_message(format!("Could not restart spark233: {error}"));
+                    platform::show_startup_message(format!("Could not restart spark: {error}"));
                 }
             }
             drop(_instance);
         }
         Err(error) => platform::show_startup_message(format!(
-            "Could not open spark233 data directory: {error}"
+            "Could not open spark data directory: {error}"
         )),
     }
 }

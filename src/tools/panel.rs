@@ -183,7 +183,7 @@ impl ToolsPanel {
     }
 
     fn draw_shots(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
-        head(p, r, "Spark");
+        head(p, r, "spark");
         let inner = r.inset(PAD);
         let first = RectF { y: inner.y + HEAD + GAP, h: BUTTON_H, ..inner };
         button(p, first, Some(GLYPH_AREA), tr("Screenshot"), ToolAction::Capture, hits);

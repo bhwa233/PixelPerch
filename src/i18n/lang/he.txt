@@ -1,10 +1,10 @@
-# PixelPerch translations: עברית (Hebrew) (he)
+# spark translations: עברית (Hebrew) (he)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 # Terms follow Windows 11 in Hebrew. The island is "האי", the dock is "תחנת העגינה".
 +{} background	+{} ברקע
 +{} more	+{} נוספים
@@ -322,7 +322,7 @@ Not converted	לא הומר
 Not converted: {}	לא הומר: {}
 Not converted: {} and {} more	לא הומרו: {} ועוד {}
 Not read yet	עדיין לא נקרא
-Not saved. PixelPerch can't write to its folder: {}	לא נשמר. PixelPerch לא יכול לכתוב לתיקייה שלו: {}
+Not saved. spark can't write to its folder: {}	לא נשמר. spark לא יכול לכתוב לתיקייה שלו: {}
 Not saved. There is a mistake in config.toml.	לא נשמר. יש שגיאה ב-config.toml.
 Not set up	לא הוגדר
 Not supported on this Windows build	לא נתמך בגרסת Windows זו
@@ -358,13 +358,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	בצד שמ
 One moment	רגע אחד
 Only icons on the buttons	סמלים בלבד על הלחצנים
 Only open apps	פתוחים בלבד
-Only read: PixelPerch never changes your calendar.	קריאה בלבד: PixelPerch לעולם לא משנה את לוח השנה שלך.
+Only read: spark never changes your calendar.	קריאה בלבד: spark לעולם לא משנה את לוח השנה שלך.
 Only that screen's	רק של אותו מסך
 Opacity	אטימות
 Open	פתח
 Open Google Calendar's settings with the button below.	פתח את ההגדרות של Google Calendar באמצעות הלחצן שלמטה.
 Open Outlook's shared calendar settings with the button below.	פתח את הגדרות לוחות השנה המשותפים של Outlook באמצעות הלחצן שלמטה.
-Open PixelPerch when you sign in	פתח את PixelPerch בעת הכניסה
+Open spark when you sign in	פתח את spark בעת הכניסה
 Open Todoist's integration settings with the button below.	פתח את הגדרות השילוב של Todoist באמצעות הלחצן שלמטה.
 Open after hovering	פתיחה אחרי ריחוף
 Open config file	פתח את קובץ התצורה
@@ -391,16 +391,16 @@ Permission wasn't given	ההרשאה לא ניתנה
 Photos	תמונות
 Pin to taskbar	הצמד לשורת המשימות
 Pinned	מוצמד
-PixelPerch Settings	הגדרות PixelPerch
-PixelPerch Setup	התקנת PixelPerch
-PixelPerch is removed	PixelPerch הוסר
-PixelPerch is running	PixelPerch פועל
-PixelPerch is still in use: {}	PixelPerch עדיין בשימוש: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch עדיין פועל ולא ניתן היה לסגור אותו: {}
-PixelPerch isn't in that folder any more	PixelPerch כבר לא נמצא בתיקייה זו
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch דורש Windows 11, או Windows 10 גרסה 2004 ואילך.
-PixelPerch's controls on the island, or Windows' quick settings	הפקדים של PixelPerch באי, או ההגדרות המהירות של Windows
-PixelPerch's own dock	תחנת העגינה של PixelPerch
+spark Settings	הגדרות spark
+spark Setup	התקנת spark
+spark is removed	spark הוסר
+spark is running	spark פועל
+spark is still in use: {}	spark עדיין בשימוש: {}
+spark is still running and couldn't be closed: {}	spark עדיין פועל ולא ניתן היה לסגור אותו: {}
+spark isn't in that folder any more	spark כבר לא נמצא בתיקייה זו
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark דורש Windows 11, או Windows 10 גרסה 2004 ואילך.
+spark's controls on the island, or Windows' quick settings	הפקדים של spark באי, או ההגדרות המהירות של Windows
+spark's own dock	תחנת העגינה של spark
 Player doesn't report progress	הנגן אינו מדווח על התקדמות
 Player to follow	נגן למעקב
 Point at the closed island, or click it	הצבע על האי הסגור, או לחץ עליו
@@ -424,8 +424,8 @@ Recent	אחרונים
 Refresh	רענון
 Reminder	תזכורת
 Remove	הסר
-Remove PixelPerch	הסר את PixelPerch
-Remove PixelPerch from this PC?	להסיר את PixelPerch ממחשב זה?
+Remove spark	הסר את spark
+Remove spark from this PC?	להסיר את spark ממחשב זה?
 Removing. Windows may ask for your permission…	מסיר. ייתכן ש-Windows יבקש את הרשאתך…
 Request timed out	תם הזמן הקצוב לבקשה
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	השאר את המצביע על האי בראש המסך כדי לפתוח אותו. הוא מופעל עם Windows; את זה ואת כל השאר אפשר לשנות בהגדרות שלו.
@@ -499,7 +499,7 @@ Sticky keys	מקשים דביקים
 Sticky keys aren't available	מקשים דביקים אינם זמינים
 Stopped; the rest wasn't converted	נעצר; השאר לא הומר
 Sunset	שקיעה
-Support PixelPerch	תמוך ב-PixelPerch
+Support spark	תמוך ב-spark
 Synced lyrics	מילים מסונכרנות
 Tabs	כרטיסיות
 Task Manager	מנהל המשימות
@@ -556,8 +556,8 @@ This file can't be made into that format	לא ניתן להמיר את הקוב�
 This file can't be read: {}	לא ניתן לקרוא את הקובץ: {}
 This file couldn't be converted	לא ניתן היה להמיר את הקובץ
 This file isn't whole ({} names)	הקובץ אינו שלם ({} שמות)
-This is PixelPerch {}	זוהי גרסה {} של PixelPerch
-This is no PixelPerch backup, or it is damaged.	זה אינו גיבוי של PixelPerch, או שהוא פגום.
+This is spark {}	זוהי גרסה {} של spark
+This is no spark backup, or it is damaged.	זה אינו גיבוי של spark, או שהוא פגום.
 This is the newest	זו הגרסה העדכנית ביותר
 This needs Microsoft Office or LibreOffice	לשם כך נדרש Microsoft Office או LibreOffice
 This replaces your settings, notes, tasks and reminders.	הפעולה מחליפה את ההגדרות, הפתקים, המשימות והתזכורות שלך.
@@ -602,7 +602,7 @@ Update verification failed	אימות העדכון נכשל
 Updated	עודכן
 Updates	עדכונים
 Updates come from the Microsoft Store	העדכונים מגיעים מ-Microsoft Store
-Use PixelPerch's taskbar	השתמש בשורת המשימות של PixelPerch
+Use spark's taskbar	השתמש בשורת המשימות של spark
 Verifying update…	מתבצע אימות של העדכון…
 Version {}	גרסה {}
 Violet	סגול
@@ -623,7 +623,7 @@ Whatever you start shows up here	כל מה שתפעיל יופיע כאן
 When a network connects or disconnects	כשרשת מתחברת או מתנתקת
 When nothing is playing	כששום דבר לא מתנגן
 When several apps have music, the island shows this one	כשכמה יישומים מנגנים מוזיקה, האי מציג את זה
-Where PixelPerch goes	לאן PixelPerch יותקן
+Where spark goes	לאן spark יותקן
 Where things are kept, and the version	איפה הדברים נשמרים, והגרסה
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	האם מקלדת סינית, יפנית או קוריאנית כותבת באותיות שלה או באנגלית
 Which assistants the AI tab shows	אילו עוזרים מוצגים בכרטיסיית הבינה המלאכותית
@@ -640,7 +640,7 @@ Widgets · Enter saves; Esc cancels	וידג׳טים · Enter לשמירה, Esc 
 Windows	Windows
 Windows accent colour	צבע ההדגשה של Windows
 Windows asks for your permission once	Windows מבקש את הרשאתך פעם אחת
-Windows asks once; PixelPerch then restarts	Windows שואל פעם אחת; לאחר מכן PixelPerch מופעל מחדש
+Windows asks once; spark then restarts	Windows שואל פעם אחת; לאחר מכן spark מופעל מחדש
 Windows behind don't show through; music colours still do	חלונות מאחור לא נראים דרכו; צבעי המוזיקה עדיין כן
 Windows blue	כחול של Windows
 Windows can't read that picture	Windows לא יכול לקרוא את התמונה

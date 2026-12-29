@@ -42,7 +42,7 @@ impl State {
             hIcon: self.icon,
             ..Default::default()
         };
-        for (slot, unit) in data.szTip.iter_mut().zip("spark233".encode_utf16()) {
+        for (slot, unit) in data.szTip.iter_mut().zip("spark".encode_utf16()) {
             *slot = unit;
         }
         data

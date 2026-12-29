@@ -58,7 +58,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'stat
         (ID_SPARK_NOTES, tr("Notes")),
         (ID_SPARK_DICTIONARY, "Translation"),
         (ID_SPARK_SCREENSHOTS, "Screenshots & OCR"),
-        (ID_SPARK_SYNC, "Cloud Sync & Spark Settings"),
+        (ID_SPARK_SYNC, "Cloud Sync & spark Settings"),
         (SEPARATOR, ""),
         (ID_SETTINGS, tr("Settings")),
         (ID_PAUSE, tr(notch_toggle_label(paused))),
@@ -66,7 +66,7 @@ pub fn menu_items(paused: bool, taskbar: bool, update: bool) -> Vec<(u32, &'stat
     if taskbar {
         items.push((ID_SHOW_TASKBAR, tr("Show Windows taskbar")));
     } else {
-        items.push((ID_USE_PIXELPERCH, tr("Use PixelPerch's taskbar")));
+        items.push((ID_USE_PIXELPERCH, tr("Use spark's taskbar")));
     }
     items.extend([(SEPARATOR, ""), (ID_RESTART, tr("Restart")), (ID_QUIT, tr("Quit"))]);
     items
@@ -117,7 +117,7 @@ impl Tray {
             if let Ok(inst) = GetModuleHandleW(None) {
                 nid.hIcon = LoadIconW(Some(inst.into()), PCWSTR(1 as _)).unwrap_or_default();
             }
-            let tip: Vec<u16> = "PixelPerch".encode_utf16().collect();
+            let tip: Vec<u16> = "spark".encode_utf16().collect();
             nid.szTip[..tip.len()].copy_from_slice(&tip);
             let _ = Shell_NotifyIconW(NIM_ADD, &nid);
         }
@@ -232,7 +232,7 @@ mod tests {
             for enabled in [true, false] {
                 let entries = menu_items(false, enabled, update);
                 let actions: Vec<_> = entries.iter().filter(|(id, _)| matches!(*id, ID_SHOW_TASKBAR | ID_USE_PIXELPERCH)).copied().collect();
-                assert_eq!(actions, [if enabled { (ID_SHOW_TASKBAR, "Show Windows taskbar") } else { (ID_USE_PIXELPERCH, "Use PixelPerch's taskbar") }]);
+                assert_eq!(actions, [if enabled { (ID_SHOW_TASKBAR, "Show Windows taskbar") } else { (ID_USE_PIXELPERCH, "Use spark's taskbar") }]);
             }
         }
         assert!(menu_items(false, true, false).iter().any(|(_, s)| *s == "Show Windows taskbar"));

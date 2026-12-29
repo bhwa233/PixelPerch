@@ -1,10 +1,10 @@
-# PixelPerch translations: हिन्दी (Hindi) (hi)
+# spark translations: हिन्दी (Hindi) (hi)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 +{} background	+{} बैकग्राउंड
 +{} more	+{} और
 0 min	0 मिनट
@@ -321,7 +321,7 @@ Not converted	कन्वर्ट नहीं हुआ
 Not converted: {}	कन्वर्ट नहीं हुआ: {}
 Not converted: {} and {} more	कन्वर्ट नहीं हुए: {} और {} अन्य
 Not read yet	अभी पढ़ा नहीं गया
-Not saved. PixelPerch can't write to its folder: {}	सहेजा नहीं गया। PixelPerch अपने फ़ोल्डर में नहीं लिख सकता: {}
+Not saved. spark can't write to its folder: {}	सहेजा नहीं गया। spark अपने फ़ोल्डर में नहीं लिख सकता: {}
 Not saved. There is a mistake in config.toml.	सहेजा नहीं गया। config.toml में गलती है।
 Not set up	सेट अप नहीं है
 Not supported on this Windows build	इस Windows बिल्ड पर समर्थित नहीं
@@ -357,13 +357,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	बाई�
 One moment	एक क्षण
 Only icons on the buttons	बटनों पर केवल आइकन
 Only open apps	केवल खुले ऐप
-Only read: PixelPerch never changes your calendar.	केवल पढ़ता है: PixelPerch आपका कैलेंडर कभी नहीं बदलता।
+Only read: spark never changes your calendar.	केवल पढ़ता है: spark आपका कैलेंडर कभी नहीं बदलता।
 Only that screen's	केवल उस स्क्रीन के
 Opacity	अपारदर्शिता
 Open	खोलें
 Open Google Calendar's settings with the button below.	नीचे दिए बटन से Google Calendar की सेटिंग्स खोलें।
 Open Outlook's shared calendar settings with the button below.	नीचे दिए बटन से Outlook की साझा कैलेंडर सेटिंग्स खोलें।
-Open PixelPerch when you sign in	साइन इन करने पर PixelPerch खोलें
+Open spark when you sign in	साइन इन करने पर spark खोलें
 Open Todoist's integration settings with the button below.	नीचे दिए बटन से Todoist की इंटीग्रेशन सेटिंग्स खोलें।
 Open after hovering	होवर करने के बाद खोलें
 Open config file	कॉन्फ़िग फ़ाइल खोलें
@@ -390,16 +390,16 @@ Permission wasn't given	अनुमति नहीं दी गई
 Photos	फ़ोटो
 Pin to taskbar	टास्कबार पर पिन करें
 Pinned	पिन किए गए
-PixelPerch Settings	PixelPerch सेटिंग्स
-PixelPerch Setup	PixelPerch सेटअप
-PixelPerch is removed	PixelPerch हटा दिया गया
-PixelPerch is running	PixelPerch चल रहा है
-PixelPerch is still in use: {}	PixelPerch अभी भी उपयोग में है: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch अभी भी चल रहा है और बंद नहीं हो सका: {}
-PixelPerch isn't in that folder any more	PixelPerch अब उस फ़ोल्डर में नहीं है
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch के लिए Windows 11, या Windows 10 संस्करण 2004 या बाद का चाहिए।
-PixelPerch's controls on the island, or Windows' quick settings	आइलैंड पर PixelPerch के नियंत्रण या Windows की त्वरित सेटिंग्स
-PixelPerch's own dock	PixelPerch का अपना डॉक
+spark Settings	spark सेटिंग्स
+spark Setup	spark सेटअप
+spark is removed	spark हटा दिया गया
+spark is running	spark चल रहा है
+spark is still in use: {}	spark अभी भी उपयोग में है: {}
+spark is still running and couldn't be closed: {}	spark अभी भी चल रहा है और बंद नहीं हो सका: {}
+spark isn't in that folder any more	spark अब उस फ़ोल्डर में नहीं है
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark के लिए Windows 11, या Windows 10 संस्करण 2004 या बाद का चाहिए।
+spark's controls on the island, or Windows' quick settings	आइलैंड पर spark के नियंत्रण या Windows की त्वरित सेटिंग्स
+spark's own dock	spark का अपना डॉक
 Player doesn't report progress	प्लेयर प्रगति की जानकारी नहीं देता
 Player to follow	पसंदीदा प्लेयर
 Point at the closed island, or click it	बंद आइलैंड पर पॉइंट करें, या उस पर क्लिक करें
@@ -423,8 +423,8 @@ Recent	हाल के
 Refresh	ताज़ा करें
 Reminder	रिमाइंडर
 Remove	हटाएँ
-Remove PixelPerch	PixelPerch हटाएँ
-Remove PixelPerch from this PC?	इस PC से PixelPerch हटाएँ?
+Remove spark	spark हटाएँ
+Remove spark from this PC?	इस PC से spark हटाएँ?
 Removing. Windows may ask for your permission…	हटाया जा रहा है। Windows आपकी अनुमति माँग सकता है…
 Request timed out	समय समाप्त
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	इसे खोलने के लिए स्क्रीन के ऊपर आइलैंड पर पॉइंटर रखें। यह Windows के साथ शुरू होता है; यह और बाकी सब इसकी सेटिंग्स में है।
@@ -498,7 +498,7 @@ Sticky keys	स्टिकी कुंजियाँ
 Sticky keys aren't available	स्टिकी कुंजियाँ उपलब्ध नहीं हैं
 Stopped; the rest wasn't converted	रोका गया; बाकी कन्वर्ट नहीं हुए
 Sunset	सूर्यास्त
-Support PixelPerch	PixelPerch का समर्थन करें
+Support spark	spark का समर्थन करें
 Synced lyrics	सिंक किए गए बोल
 Tabs	टैब
 Task Manager	कार्य प्रबंधक
@@ -555,8 +555,8 @@ This file can't be made into that format	यह फ़ाइल उस फ़ॉ
 This file can't be read: {}	यह फ़ाइल पढ़ी नहीं जा सकती: {}
 This file couldn't be converted	यह फ़ाइल कन्वर्ट नहीं हो सकी
 This file isn't whole ({} names)	यह फ़ाइल पूरी नहीं है ({} नाम)
-This is PixelPerch {}	यह PixelPerch {} है
-This is no PixelPerch backup, or it is damaged.	यह PixelPerch का बैकअप नहीं है, या यह खराब है।
+This is spark {}	यह spark {} है
+This is no spark backup, or it is damaged.	यह spark का बैकअप नहीं है, या यह खराब है।
 This is the newest	यह नवीनतम है
 This needs Microsoft Office or LibreOffice	इसके लिए Microsoft Office या LibreOffice चाहिए
 This replaces your settings, notes, tasks and reminders.	यह आपकी सेटिंग्स, नोट्स, कार्य और रिमाइंडर को बदल देगा।
@@ -601,7 +601,7 @@ Update verification failed	अपडेट का सत्यापन वि�
 Updated	अपडेट हो गया
 Updates	अपडेट
 Updates come from the Microsoft Store	अपडेट Microsoft Store से आते हैं
-Use PixelPerch's taskbar	PixelPerch का टास्कबार उपयोग करें
+Use spark's taskbar	spark का टास्कबार उपयोग करें
 Verifying update…	अपडेट की जाँच जारी है…
 Version {}	संस्करण {}
 Violet	बैंगनी
@@ -622,7 +622,7 @@ Whatever you start shows up here	आप जो भी चलाएँगे, व
 When a network connects or disconnects	जब कोई नेटवर्क कनेक्ट या डिस्कनेक्ट हो
 When nothing is playing	जब कुछ नहीं चल रहा हो
 When several apps have music, the island shows this one	कई ऐप में संगीत चलने पर आइलैंड में चुना हुआ प्लेयर दिखता है
-Where PixelPerch goes	PixelPerch कहाँ इंस्टॉल हो
+Where spark goes	spark कहाँ इंस्टॉल हो
 Where things are kept, and the version	चीज़ें कहाँ रखी हैं, और संस्करण
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	चीनी, जापानी या कोरियाई कीबोर्ड अपने अक्षर लिख रहा है या अंग्रेज़ी
 Which assistants the AI tab shows	AI टैब कौन से असिस्टेंट दिखाता है
@@ -639,7 +639,7 @@ Widgets · Enter saves; Esc cancels	विजेट · Enter से सहेज
 Windows	Windows
 Windows accent colour	Windows का एक्सेंट रंग
 Windows asks for your permission once	Windows एक बार आपकी अनुमति माँगता है
-Windows asks once; PixelPerch then restarts	Windows एक बार पूछता है; फिर PixelPerch पुनः प्रारंभ होता है
+Windows asks once; spark then restarts	Windows एक बार पूछता है; फिर spark पुनः प्रारंभ होता है
 Windows behind don't show through; music colours still do	पीछे की विंडो नहीं झलकतीं; संगीत के रंग फिर भी दिखते हैं
 Windows blue	Windows नीला
 Windows can't read that picture	Windows वह चित्र नहीं पढ़ सकता

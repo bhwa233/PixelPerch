@@ -92,7 +92,7 @@ extern "C" HRESULT pane_glass_attach(HWND input,bool dark,uint32_t glass) noexce
         auto host = std::make_unique<Host>(input);
         host->glass = glass;
         host->visual = CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW|WS_EX_NOREDIRECTIONBITMAP,
-            L"STATIC",L"spark233 Glass",WS_POPUP,0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+            L"STATIC",L"spark Glass",WS_POPUP,0,0,0,0,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
         winrt::check_bool(host->visual != nullptr);
         winrt::check_bool(SetLayeredWindowAttributes(host->visual,0,255,LWA_ALPHA));
         // Scene owns the rounded edge, highlight and shadow for both windows.

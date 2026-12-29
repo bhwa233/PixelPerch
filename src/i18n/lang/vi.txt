@@ -1,10 +1,10 @@
-# PixelPerch translations: Tiếng Việt (Vietnamese) (vi)
+# spark translations: Tiếng Việt (Vietnamese) (vi)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 +{} background	+{} chạy nền
 +{} more	+{} nữa
 0 min	0 phút
@@ -321,7 +321,7 @@ Not converted	Chưa chuyển đổi
 Not converted: {}	Chưa chuyển đổi: {}
 Not converted: {} and {} more	Chưa chuyển đổi: {} và {} tệp khác
 Not read yet	Chưa đọc
-Not saved. PixelPerch can't write to its folder: {}	Chưa lưu. PixelPerch không thể ghi vào thư mục của nó: {}
+Not saved. spark can't write to its folder: {}	Chưa lưu. spark không thể ghi vào thư mục của nó: {}
 Not saved. There is a mistake in config.toml.	Chưa lưu. Có lỗi trong config.toml.
 Not set up	Chưa thiết lập
 Not supported on this Windows build	Không được hỗ trợ trên bản dựng Windows này
@@ -357,13 +357,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	Ở bên tr
 One moment	Chờ một chút
 Only icons on the buttons	Chỉ biểu tượng trên các nút
 Only open apps	Chỉ ứng dụng đang mở
-Only read: PixelPerch never changes your calendar.	Chỉ đọc: PixelPerch không bao giờ thay đổi lịch của bạn.
+Only read: spark never changes your calendar.	Chỉ đọc: spark không bao giờ thay đổi lịch của bạn.
 Only that screen's	Chỉ của màn hình đó
 Opacity	Độ mờ đục
 Open	Mở
 Open Google Calendar's settings with the button below.	Mở cài đặt Google Calendar bằng nút bên dưới.
 Open Outlook's shared calendar settings with the button below.	Mở cài đặt lịch chia sẻ của Outlook bằng nút bên dưới.
-Open PixelPerch when you sign in	Mở PixelPerch khi bạn đăng nhập
+Open spark when you sign in	Mở spark khi bạn đăng nhập
 Open Todoist's integration settings with the button below.	Mở cài đặt tích hợp của Todoist bằng nút bên dưới.
 Open after hovering	Mở sau khi di chuột
 Open config file	Mở tệp cấu hình
@@ -390,16 +390,16 @@ Permission wasn't given	Chưa được cấp quyền
 Photos	Ảnh
 Pin to taskbar	Ghim vào thanh tác vụ
 Pinned	Đã ghim
-PixelPerch Settings	Cài đặt PixelPerch
-PixelPerch Setup	Trình cài đặt PixelPerch
-PixelPerch is removed	PixelPerch đã được gỡ
-PixelPerch is running	PixelPerch đang chạy
-PixelPerch is still in use: {}	PixelPerch vẫn đang được sử dụng: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch vẫn đang chạy và không thể đóng: {}
-PixelPerch isn't in that folder any more	PixelPerch không còn ở trong thư mục đó nữa
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch cần Windows 11, hoặc Windows 10 phiên bản 2004 trở lên.
-PixelPerch's controls on the island, or Windows' quick settings	Các điều khiển của PixelPerch trên island, hoặc cài đặt nhanh của Windows
-PixelPerch's own dock	Dock riêng của PixelPerch
+spark Settings	Cài đặt spark
+spark Setup	Trình cài đặt spark
+spark is removed	spark đã được gỡ
+spark is running	spark đang chạy
+spark is still in use: {}	spark vẫn đang được sử dụng: {}
+spark is still running and couldn't be closed: {}	spark vẫn đang chạy và không thể đóng: {}
+spark isn't in that folder any more	spark không còn ở trong thư mục đó nữa
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark cần Windows 11, hoặc Windows 10 phiên bản 2004 trở lên.
+spark's controls on the island, or Windows' quick settings	Các điều khiển của spark trên island, hoặc cài đặt nhanh của Windows
+spark's own dock	Dock riêng của spark
 Player doesn't report progress	Trình phát không báo cáo tiến độ
 Player to follow	Trình phát ưu tiên
 Point at the closed island, or click it	Di chuột vào đảo đã đóng hoặc nhấp vào đó
@@ -423,8 +423,8 @@ Recent	Gần đây
 Refresh	Làm mới
 Reminder	Lời nhắc
 Remove	Gỡ
-Remove PixelPerch	Gỡ PixelPerch
-Remove PixelPerch from this PC?	Gỡ PixelPerch khỏi máy này?
+Remove spark	Gỡ spark
+Remove spark from this PC?	Gỡ spark khỏi máy này?
 Removing. Windows may ask for your permission…	Đang gỡ. Windows có thể xin phép bạn…
 Request timed out	Yêu cầu hết hạn
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Đặt con trỏ lên island ở đầu màn hình để mở nó. Nó chạy cùng Windows; điều đó và mọi thứ khác đều nằm trong Cài đặt của nó.
@@ -498,7 +498,7 @@ Sticky keys	Phím cố định
 Sticky keys aren't available	Phím cố định không khả dụng
 Stopped; the rest wasn't converted	Đã dừng; phần còn lại chưa được chuyển đổi
 Sunset	Hoàng hôn
-Support PixelPerch	Ủng hộ PixelPerch
+Support spark	Ủng hộ spark
 Synced lyrics	Lời bài hát đồng bộ
 Tabs	Tab
 Task Manager	Trình quản lý tác vụ
@@ -555,8 +555,8 @@ This file can't be made into that format	Không thể chuyển tệp này sang �
 This file can't be read: {}	Không đọc được tệp này: {}
 This file couldn't be converted	Không thể chuyển đổi tệp này
 This file isn't whole ({} names)	Tệp này không đầy đủ ({} tên)
-This is PixelPerch {}	Đây là PixelPerch {}
-This is no PixelPerch backup, or it is damaged.	Đây không phải bản sao lưu của PixelPerch, hoặc tệp đã hỏng.
+This is spark {}	Đây là spark {}
+This is no spark backup, or it is damaged.	Đây không phải bản sao lưu của spark, hoặc tệp đã hỏng.
 This is the newest	Bạn đang dùng phiên bản mới nhất
 This needs Microsoft Office or LibreOffice	Cần có Microsoft Office hoặc LibreOffice
 This replaces your settings, notes, tasks and reminders.	Thao tác này thay thế cài đặt, ghi chú, tác vụ và lời nhắc của bạn.
@@ -601,7 +601,7 @@ Update verification failed	Xác minh thất bại
 Updated	Đã cập nhật
 Updates	Cập nhật
 Updates come from the Microsoft Store	Bản cập nhật đến từ Microsoft Store
-Use PixelPerch's taskbar	Dùng thanh tác vụ của PixelPerch
+Use spark's taskbar	Dùng thanh tác vụ của spark
 Verifying update…	Đang xác minh bản cập nhật…
 Version {}	Phiên bản {}
 Violet	Tím
@@ -622,7 +622,7 @@ Whatever you start shows up here	Bất cứ thứ gì bạn khởi chạy sẽ h
 When a network connects or disconnects	Khi mạng được kết nối hoặc ngắt kết nối
 When nothing is playing	Khi không phát gì
 When several apps have music, the island shows this one	Khi nhiều ứng dụng cùng phát nhạc, island sẽ hiển thị thông tin từ ứng dụng này
-Where PixelPerch goes	Nơi PixelPerch xuất hiện
+Where spark goes	Nơi spark xuất hiện
 Where things are kept, and the version	Nơi lưu dữ liệu và phiên bản
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Bàn phím tiếng Trung, Nhật hoặc Hàn đang gõ chữ của nó hay tiếng Anh
 Which assistants the AI tab shows	Thẻ AI hiện những trợ lý nào
@@ -639,7 +639,7 @@ Widgets · Enter saves; Esc cancels	Tiện ích · Enter lưu, Esc hủy
 Windows	Windows
 Windows accent colour	Màu nhấn của Windows
 Windows asks for your permission once	Windows chỉ xin phép bạn một lần
-Windows asks once; PixelPerch then restarts	Windows hỏi một lần; sau đó PixelPerch khởi động lại
+Windows asks once; spark then restarts	Windows hỏi một lần; sau đó spark khởi động lại
 Windows behind don't show through; music colours still do	Ẩn các cửa sổ phía sau nhưng vẫn giữ màu theo nhạc
 Windows blue	Xanh Windows
 Windows can't read that picture	Windows không đọc được ảnh đó

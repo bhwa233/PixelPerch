@@ -224,7 +224,7 @@ fn ensure_settings_window(
         ..Default::default()
     };
     let (handle, view) = WindowHost::open_perch(options, Mode::Activate, cx, |window, cx| {
-        window.set_window_title(tr("PixelPerch 设置", "PixelPerch Settings"));
+        window.set_window_title(tr("spark 设置", "spark Settings"));
         let view = cx.new(|cx| SettingsView::new(window, cx));
         let closing = view.downgrade();
         window.on_window_should_close(cx, move |window, cx| {
@@ -1067,8 +1067,8 @@ impl SettingsView {
                     Ok(Some(backup)) => {
                         this.status = Some(match super::request_backup_restore(backup, cx) {
                             Ok(()) => crate::i18n::tr(
-                                "正在关闭 spark233 以恢复备份",
-                                "Closing spark233 to restore the backup",
+                                "正在关闭 spark 以恢复备份",
+                                "Closing spark to restore the backup",
                             )
                             .into(),
                             Err(error) => error,
@@ -1246,7 +1246,7 @@ impl SettingsView {
                                                                 cx.theme().mono_font_family.clone(),
                                                             )
                                                             .text_color(cx.theme().muted_foreground)
-                                                            .child("spark233"),
+                                                            .child("spark"),
                                                     ),
                                             ),
                                     )
@@ -1420,7 +1420,7 @@ impl SettingsView {
                                                     tr("开机自启动", "Start with Windows"),
                                                     tr(
                                                         "登录 Windows 后在后台静默启动服务",
-                                                        "Launch spark233 silently when signing into Windows",
+                                                        "Launch spark silently when signing into Windows",
                                                     ),
                                                     true,
                                                     Switch::new("set-autostart")
@@ -2042,7 +2042,7 @@ impl SettingsView {
                                     )
                             })
                             .when(self.tab == Tab::UpdatesAbout, |body| {
-                                body.child(format!("spark233 v{} (GPUI Kit 0.12.0 · GPL-3.0 + Apache-2.0)", updates::DISPLAY_VERSION))
+                                body.child(format!("spark v{} (GPUI Kit 0.12.0 · GPL-3.0 + Apache-2.0)", updates::DISPLAY_VERSION))
                                     .child(crate::field_style::hover(&self.mirror_input, Input::new(&self.mirror_input)))
                                     .child(
                                         Checkbox::new("upd-auto")

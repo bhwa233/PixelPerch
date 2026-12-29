@@ -298,7 +298,7 @@ impl Flyout {
             CreateWindowExW(
                 WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP,
                 CLASS,
-                w!("PixelPerch flyout"),
+                w!("spark flyout"),
                 WS_POPUP,
                 r.left,
                 r.top,

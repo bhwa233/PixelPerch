@@ -54,17 +54,17 @@ impl SystemCommand {
             "Control Panel" => crate::i18n::tr("控制面板", "Control Panel"),
             "System Properties" => crate::i18n::tr("系统属性", "System Properties"),
             "Windows Settings" => crate::i18n::tr("Windows 设置", "Windows Settings"),
-            "spark233 Notes" => crate::i18n::tr("spark233 便签", "spark233 Notes"),
-            "spark233 Clipboard" => crate::i18n::tr("spark233 剪贴板", "spark233 Clipboard"),
-            "spark233 Desktop Cards" => {
-                crate::i18n::tr("spark233 桌面卡片", "spark233 Desktop Cards")
+            "spark Notes" => crate::i18n::tr("spark 便签", "spark Notes"),
+            "spark Clipboard" => crate::i18n::tr("spark 剪贴板", "spark Clipboard"),
+            "spark Desktop Cards" => {
+                crate::i18n::tr("spark 桌面卡片", "spark Desktop Cards")
             }
-            "spark233 Card Desktop" => {
-                crate::i18n::tr("spark233 卡片工作台", "spark233 Card Desktop")
+            "spark Card Desktop" => {
+                crate::i18n::tr("spark 卡片工作台", "spark Card Desktop")
             }
-            "spark233 Screenshots" => crate::i18n::tr("spark233 截图", "spark233 Screenshots"),
+            "spark Screenshots" => crate::i18n::tr("spark 截图", "spark Screenshots"),
             "Google Translate" => crate::i18n::tr("Google 翻译", "Google Translate"),
-            "spark233 Host" => crate::i18n::tr("spark233 设置中心", "spark233 Host"),
+            "spark Host" => crate::i18n::tr("spark 设置中心", "spark Host"),
             _ => self.detail,
         }
     }
@@ -235,49 +235,49 @@ pub const SYSTEM_COMMANDS: &[SystemCommand] = &[
         id: "pane:new-note",
         name: "New Desktop Note / 新建桌面便签",
         keywords: &["new note", "xjbm", "xjbq", "新建便签", "桌面便签", "note"],
-        detail: "spark233 Notes",
+        detail: "spark Notes",
         target: CommandTarget::Pane(PaneBuiltinAction::NewDesktopNote),
     },
     SystemCommand {
         id: "pane:notes",
         name: "Notes Manager / 便签管理器",
         keywords: &["notes", "bq", "便签"],
-        detail: "spark233 Notes",
+        detail: "spark Notes",
         target: CommandTarget::Pane(PaneBuiltinAction::OpenNotes),
     },
     SystemCommand {
         id: "pane:clipboard",
         name: "Clipboard History / 剪贴板历史",
         keywords: &["clipboard", "jtb", "剪贴板"],
-        detail: "spark233 Clipboard",
+        detail: "spark Clipboard",
         target: CommandTarget::Pane(PaneBuiltinAction::OpenClipboard),
     },
     SystemCommand {
         id: "pane:cards",
         name: "Desktop Cards Overview / 桌面卡片总览",
         keywords: &["cards", "desktop cards", "kp", "卡片", "卡片总览"],
-        detail: "spark233 Desktop Cards",
+        detail: "spark Desktop Cards",
         target: CommandTarget::Pane(PaneBuiltinAction::DesktopCardsOverview),
     },
     SystemCommand {
         id: "pane:card-desktop",
         name: "Card Desktop / 卡片工作台",
         keywords: &["card desktop", "卡片工作台", "卡片桌面"],
-        detail: "spark233 Card Desktop",
+        detail: "spark Card Desktop",
         target: CommandTarget::Pane(PaneBuiltinAction::CardDesktop),
     },
     SystemCommand {
         id: "pane:screenshot",
         name: "Capture Screenshot / 截图",
         keywords: &["screenshot", "capture", "jt", "截图"],
-        detail: "spark233 Screenshots",
+        detail: "spark Screenshots",
         target: CommandTarget::Pane(PaneBuiltinAction::CaptureScreenshot),
     },
     SystemCommand {
         id: "pane:screenshot-history",
         name: "Screenshot History / 截图历史",
         keywords: &["screenshot history", "jtls", "截图历史"],
-        detail: "spark233 Screenshots",
+        detail: "spark Screenshots",
         target: CommandTarget::Pane(PaneBuiltinAction::ScreenshotHistory),
     },
     SystemCommand {
@@ -289,9 +289,9 @@ pub const SYSTEM_COMMANDS: &[SystemCommand] = &[
     },
     SystemCommand {
         id: "pane:settings",
-        name: "spark233 Settings / 设置中心",
+        name: "spark Settings / 设置中心",
         keywords: &["settings", "config", "sz", "设置"],
-        detail: "spark233 Host",
+        detail: "spark Host",
         target: CommandTarget::Pane(PaneBuiltinAction::OpenSettings),
     },
 ];

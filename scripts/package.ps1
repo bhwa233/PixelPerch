@@ -13,19 +13,20 @@ Set-Content "$target\pixelperch.exe" 'previous'
 # Block creation of the final component's directory after the host was replaced.
 Set-Content "$target\NativeCapture" 'obstruction'
 foreach ($failure in 1,0) {
-    $process = Start-Process "$test\PixelPerch-Setup.exe" -WindowStyle Hidden -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE=1 /LANG=chinesesimplified /DIR=""$target"" /LOG=""$test\$failure.log"""
+    $process = Start-Process "$test\spark-Setup.exe" -WindowStyle Hidden -Wait -PassThru -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /UPDATE=1 /LANG=chinesesimplified /DIR=""$target"" /LOG=""$test\$failure.log"""
     if ((Get-Content "$target\data\config.toml") -ne 'preserve') { throw 'User config changed' }
     if ($failure) {
         Rename-Item -LiteralPath "$target\NativeCapture" -NewName 'obstruction.txt'
         if (!$process.ExitCode -or (Get-Content "$target\pixelperch.exe" -Raw).Trim() -ne 'previous') { throw 'Rollback failed' }
     } else {
         if ($process.ExitCode) { throw "Upgrade failed: $($process.ExitCode)" }
-        foreach ($item in 'pixelperch.exe','spark-ui.exe','Pane.Native.dll','NativeCapture\ScreenCapture.exe') {
+        if (Test-Path "$target\pixelperch.exe") { throw 'Legacy executable left behind' }
+        foreach ($item in 'spark.exe','spark-ui.exe','Pane.Native.dll','NativeCapture\ScreenCapture.exe') {
             if ((Get-FileHash "$target\$item").Hash -ne (Get-FileHash "$dist\spark\$item").Hash) { throw "Incorrect file: $item" }
         }
     }
 }
 & $Compiler /Q "/DVersion=$Version" "$PSScriptRoot\PixelPerch.iss"
 if ($LASTEXITCODE) { throw 'Setup compilation failed' }
-$hash = (Get-FileHash "$dist\PixelPerch-Setup.exe").Hash.ToLowerInvariant()
-[IO.File]::WriteAllText("$dist\SHA256SUMS.txt", "$hash  PixelPerch-Setup.exe" + [Environment]::NewLine)
+$hash = (Get-FileHash "$dist\spark-Setup.exe").Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$dist\SHA256SUMS.txt", "$hash  spark-Setup.exe" + [Environment]::NewLine)

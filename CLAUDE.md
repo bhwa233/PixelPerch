@@ -348,7 +348,8 @@ Push main and the matching v tag. ci-release.yml builds the Windows bundle and
 runs scripts/package.ps1 with Inno Setup 6.7.4. Its isolated upgrade test
 blocks creation of NativeCapture to check rollback before testing success.
 Only tag builds sign update.json with PIXELPERCH_UPDATE_KEY and publish it
-with PixelPerch-Setup.exe and SHA256SUMS.txt. Keep the private key outside
+with spark-Setup.exe and SHA256SUMS.txt. Older clients download the same
+installer under the compatibility name PixelPerch-Setup.exe. Keep the private key outside
 the repo. The local signing fallback uses a Windows DPAPI-protected backup.
 Never rotate the public key without a migration for installed clients.
 ZIP users install once manually into their existing folder. Setup keeps data

@@ -20,11 +20,12 @@ use crate::events::WM_APP_QUIT;
 use crate::log;
 use crate::window::overlay::CLASS_NAME;
 
-pub const EXE: &str = "pixelperch.exe";
-const NEW: &str = "pixelperch.new";
+pub const EXE: &str = "spark.exe";
+const NEW: &str = "spark.new";
 /// What an update took the place of.
-const OLD: &str = "pixelperch.old";
-const NAME: &str = "PixelPerch";
+const OLD: &str = "spark.old";
+const NAME: &str = "spark";
+const LEGACY_EXE: &str = "pixelperch.exe";
 /// How Windows' list of apps knows it.
 const APPS_KEY: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\PixelPerch");
 /// The app has this long to end by itself.
@@ -49,20 +50,20 @@ fn installed() -> Option<PathBuf> {
 }
 
 pub fn default_dir() -> PathBuf {
-    let usual = || known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\")).join(r"Programs\PixelPerch");
+    let usual = || known(&FOLDERID_LocalAppData).unwrap_or_else(|| PathBuf::from(r"C:\")).join(r"Programs\spark");
     installed().filter(|d| d.is_absolute()).unwrap_or_else(usual)
 }
 
 /// A folder of its own in the one picked.
 pub fn folder_in(picked: &Path) -> PathBuf {
-    let own = picked.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NAME)) || picked.join(EXE).is_file();
+    let own = picked.file_name().is_some_and(|n| n.eq_ignore_ascii_case(NAME)) || picked.join(EXE).is_file() || picked.join(LEGACY_EXE).is_file();
     if own { picked.into() } else { picked.join(NAME) }
 }
 
 /// Ends the running app, wherever it was started from.
 fn quit_running() -> Result<(), String> {
     let Ok(app) = (unsafe { FindWindowW(CLASS_NAME, None) }) else { return Ok(()) };
-    end(app).map_err(|e| trf("PixelPerch is still running and couldn't be closed: {}", &[&e]))
+    end(app).map_err(|e| trf("spark is still running and couldn't be closed: {}", &[&e]))
 }
 
 fn end(app: HWND) -> windows::core::Result<()> {
@@ -96,7 +97,11 @@ fn stage(program: &[u8], dir: &Path) -> io::Result<()> {
 /// Makes what `stage` laid there the app. One that is there (or still
 /// running) is moved aside first, and comes back if anything goes wrong.
 fn swap(dir: &Path) -> io::Result<()> {
-    swap_to(&dir.join(EXE))
+    swap_to(&dir.join(EXE))?;
+    if installed().as_deref() == Some(dir) && dir.join(LEGACY_EXE).is_file() {
+        let _ = patiently(|| std::fs::remove_file(dir.join(LEGACY_EXE)));
+    }
+    Ok(())
 }
 
 /// The same for a program that may have another name (a portable copy).
@@ -173,7 +178,7 @@ pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, Strin
     quit_running()?;
     if let Err(e) = swap(dir) {
         // The one that was closed goes on.
-        if let Some(d) = installed().filter(|d| d.join(EXE).is_file()) {
+        if let Some(d) = installed().filter(|d| d.join(EXE).is_file() || d.join(LEGACY_EXE).is_file()) {
             let _ = start(&d);
         }
         return Err(unfit(e));
@@ -192,7 +197,7 @@ pub fn install(dir: &Path, notifications: bool) -> Result<Option<Outcome>, Strin
 /// Takes the place of the app in `dir` and starts it. If that can't be done,
 /// the old one starts again.
 pub fn update(dir: &Path) -> Result<(), String> {
-    if !dir.join(EXE).is_file() {
+    if !dir.join(EXE).is_file() && !dir.join(LEGACY_EXE).is_file() {
         return Err(tr("there is no app to update").into());
     }
     let done = this_as(true).and_then(|program| {
@@ -201,6 +206,7 @@ pub fn update(dir: &Path) -> Result<(), String> {
         swap(dir).map_err(|e| e.to_string())?;
         // Copies that were only unpacked aren't in Windows' list.
         if installed().is_some_and(|d| d == dir) {
+            let _ = shortcut(dir);
             let _ = list(dir, program.len()).inspect_err(|e| log::debug(&format!("setup: {e}")));
         }
         identity::refresh(dir);
@@ -212,7 +218,7 @@ pub fn update(dir: &Path) -> Result<(), String> {
 
 /// Starts the app, as the user and not as an administrator.
 fn start(dir: &Path) -> Result<(), String> {
-    let exe = dir.join(EXE);
+    let exe = if dir.join(EXE).is_file() { dir.join(EXE) } else { dir.join(LEGACY_EXE) };
     let mut run = if unsafe { IsUserAnAdmin() }.as_bool() {
         let mut shell = Command::new("explorer.exe");
         shell.arg(&exe);
@@ -248,7 +254,7 @@ fn list(dir: &Path, size: usize) -> windows::core::Result<()> {
 }
 
 fn shortcut_file() -> Option<PathBuf> {
-    known(&FOLDERID_Programs).map(|d| d.join("PixelPerch.lnk"))
+    known(&FOLDERID_Programs).map(|d| d.join("spark.lnk"))
 }
 
 /// In the Start menu. The app has no window to show, so it opens Settings.
@@ -260,7 +266,9 @@ fn shortcut(dir: &Path) -> windows::core::Result<()> {
         link.SetArguments(w!("--settings"))?;
         link.SetWorkingDirectory(&HSTRING::from(dir))?;
         link.SetDescription(&HSTRING::from(tr("Dynamic Island and dock")))?;
-        link.cast::<IPersistFile>()?.Save(&HSTRING::from(file.as_path()), true)
+        link.cast::<IPersistFile>()?.Save(&HSTRING::from(file.as_path()), true)?;
+        let _ = std::fs::remove_file(file.with_file_name("PixelPerch.lnk"));
+        Ok(())
     }
 }
 
@@ -269,7 +277,7 @@ fn shortcut(dir: &Path) -> windows::core::Result<()> {
 pub fn leave_and_uninstall() -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dir = exe.parent().ok_or("no folder")?;
-    let copy = std::env::temp_dir().join("PixelPerch-Uninstall.exe");
+    let copy = std::env::temp_dir().join("spark-Uninstall.exe");
     std::fs::write(&copy, this_as(false)?).map_err(|e| e.to_string())?;
     start_setup(&copy, super::UNINSTALL_FROM, dir)
 }
@@ -283,13 +291,13 @@ pub fn start_setup(exe: &Path, what: &str, dir: &Path) -> Result<(), String> {
 /// Takes everything back; settings and history only if `data`.
 pub fn uninstall(dir: &Path, data: bool) -> Result<(), String> {
     if !dir.join(EXE).is_file() {
-        return Err(tr("PixelPerch isn't in that folder any more").into());
+        return Err(tr("spark isn't in that folder any more").into());
     }
     quit_running()?;
     // All or nothing: its watchdog, or a scanner, can still hold it.
     if let Err(e) = patiently(|| free(&dir.join(EXE))) {
         let _ = start(dir);
-        return Err(trf("PixelPerch is still in use: {}", &[&e]));
+        return Err(trf("spark is still in use: {}", &[&e]));
     }
     identity::unregister();
     if let Err(e) = crate::autostart::remove() {
@@ -335,9 +343,9 @@ mod tests {
 
     #[test]
     fn it_gets_a_folder_of_its_own() {
-        assert_eq!(folder_in(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\PixelPerch"));
-        assert_eq!(folder_in(Path::new(r"D:\")), Path::new(r"D:\PixelPerch"));
-        assert_eq!(folder_in(Path::new(r"D:\Apps\pixelperch")), Path::new(r"D:\Apps\pixelperch"));
+        assert_eq!(folder_in(Path::new(r"D:\Apps")), Path::new(r"D:\Apps\spark"));
+        assert_eq!(folder_in(Path::new(r"D:\")), Path::new(r"D:\spark"));
+        assert_eq!(folder_in(Path::new(r"D:\Apps\spark")), Path::new(r"D:\Apps\spark"));
         let d = folder("own");
         std::fs::write(d.join(EXE), "x").unwrap();
         assert_eq!(folder_in(&d), d);

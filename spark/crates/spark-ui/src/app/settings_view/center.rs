@@ -371,7 +371,7 @@ impl SettingsView {
             .as_ref()
             .is_some_and(|s| s.try_send(req).is_ok());
         if !self.center.loading {
-            self.center.error = Some(tr("请重启 PixelPerch 主程序", "Restart PixelPerch").into());
+            self.center.error = Some(tr("请重启 spark 主程序", "Restart spark").into());
         }
     }
 
@@ -1358,7 +1358,7 @@ impl SettingsView {
                 if self.center.loading {
                     tr("正在读取设置…", "Loading settings…").into()
                 } else {
-                    format!("PixelPerch  {}", updates::DISPLAY_VERSION)
+                    format!("spark  {}", updates::DISPLAY_VERSION)
                 }
             });
         div()
@@ -1415,7 +1415,7 @@ impl SettingsView {
                                     .justify_center()
                                     .child(div().rounded_full().bg(primary).w(px(10.)).h(px(4.))),
                             )
-                            .child(div().font_weight(FontWeight::SEMIBOLD).child("PixelPerch")),
+                            .child(div().font_weight(FontWeight::SEMIBOLD).child("spark")),
                     )
                     .child(nav),
             )

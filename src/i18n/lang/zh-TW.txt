@@ -1,10 +1,10 @@
-# PixelPerch translations: 繁體中文 (Chinese, Traditional) (zh-TW)
+# spark translations: 繁體中文 (Chinese, Traditional) (zh-TW)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 +{} background	+{} 背景
 +{} more	+{} 項
 0 min	0 分鐘
@@ -321,7 +321,7 @@ Not converted	未轉換
 Not converted: {}	未轉換：{}
 Not converted: {} and {} more	未轉換：{} 及另外 {} 個
 Not read yet	尚未讀取
-Not saved. PixelPerch can't write to its folder: {}	未儲存。PixelPerch 無法寫入其資料夾：{}
+Not saved. spark can't write to its folder: {}	未儲存。spark 無法寫入其資料夾：{}
 Not saved. There is a mistake in config.toml.	未儲存。config.toml 中有錯誤。
 Not set up	未設定
 Not supported on this Windows build	此 Windows 版本不支援
@@ -357,13 +357,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	在左側�
 One moment	請稍候
 Only icons on the buttons	按鈕上僅顯示圖示
 Only open apps	僅已開啟的應用程式
-Only read: PixelPerch never changes your calendar.	唯讀：PixelPerch 絕不會更改你的行事曆。
+Only read: spark never changes your calendar.	唯讀：spark 絕不會更改你的行事曆。
 Only that screen's	僅該螢幕上的
 Opacity	不透明度
 Open	開啟
 Open Google Calendar's settings with the button below.	使用下方的按鈕開啟 Google 日曆的設定。
 Open Outlook's shared calendar settings with the button below.	使用下方的按鈕開啟 Outlook 的共用行事曆設定。
-Open PixelPerch when you sign in	登入時開啟 PixelPerch
+Open spark when you sign in	登入時開啟 spark
 Open Todoist's integration settings with the button below.	使用下方的按鈕開啟 Todoist 的整合設定。
 Open after hovering	懸停後開啟
 Open config file	開啟設定檔
@@ -390,16 +390,16 @@ Permission wasn't given	未取得權限
 Photos	照片
 Pin to taskbar	固定到工作列
 Pinned	已固定
-PixelPerch Settings	PixelPerch 設定
-PixelPerch Setup	PixelPerch 安裝程式
-PixelPerch is removed	PixelPerch 已解除安裝
-PixelPerch is running	PixelPerch 正在執行
-PixelPerch is still in use: {}	PixelPerch 仍在使用中：{}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch 仍在執行，無法關閉：{}
-PixelPerch isn't in that folder any more	PixelPerch 已不在該資料夾中
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch 需要 Windows 11，或 Windows 10 版本 2004 或更新版本。
-PixelPerch's controls on the island, or Windows' quick settings	靈動島上的 PixelPerch 控制元件，或 Windows 快速設定
-PixelPerch's own dock	PixelPerch 自己的工作列
+spark Settings	spark 設定
+spark Setup	spark 安裝程式
+spark is removed	spark 已解除安裝
+spark is running	spark 正在執行
+spark is still in use: {}	spark 仍在使用中：{}
+spark is still running and couldn't be closed: {}	spark 仍在執行，無法關閉：{}
+spark isn't in that folder any more	spark 已不在該資料夾中
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark 需要 Windows 11，或 Windows 10 版本 2004 或更新版本。
+spark's controls on the island, or Windows' quick settings	靈動島上的 spark 控制元件，或 Windows 快速設定
+spark's own dock	spark 自己的工作列
 Player doesn't report progress	該播放器未向系統回報進度
 Player to follow	優先顯示的播放器
 Point at the closed island, or click it	將游標置於關閉的島嶼上，或點選它
@@ -423,8 +423,8 @@ Recent	最近
 Refresh	重新整理
 Reminder	提醒
 Remove	解除安裝
-Remove PixelPerch	解除安裝 PixelPerch
-Remove PixelPerch from this PC?	要從此電腦解除安裝 PixelPerch 嗎？
+Remove spark	解除安裝 spark
+Remove spark from this PC?	要從此電腦解除安裝 spark 嗎？
 Removing. Windows may ask for your permission…	正在解除安裝。Windows 可能會向你要求權限…
 Request timed out	要求逾時
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	將指標停在螢幕頂部的靈動島上即可開啟。它會隨 Windows 啟動；此項及其他所有選項都在其設定中。
@@ -498,7 +498,7 @@ Sticky keys	相黏鍵
 Sticky keys aren't available	相黏鍵不可用
 Stopped; the rest wasn't converted	已停止；其餘檔案未轉換
 Sunset	日落
-Support PixelPerch	支援 PixelPerch
+Support spark	支援 spark
 Synced lyrics	同步歌詞
 Tabs	索引標籤
 Task Manager	工作管理員
@@ -555,8 +555,8 @@ This file can't be made into that format	此檔案無法轉換為該格式
 This file can't be read: {}	無法讀取此檔案：{}
 This file couldn't be converted	無法轉換此檔案
 This file isn't whole ({} names)	此檔案不完整（{} 個名稱）
-This is PixelPerch {}	這是 PixelPerch {}
-This is no PixelPerch backup, or it is damaged.	這不是 PixelPerch 備份，或者檔案已損壞。
+This is spark {}	這是 spark {}
+This is no spark backup, or it is damaged.	這不是 spark 備份，或者檔案已損壞。
 This is the newest	已是最新版本
 This needs Microsoft Office or LibreOffice	需要 Microsoft Office 或 LibreOffice
 This replaces your settings, notes, tasks and reminders.	這會替換你的設定、筆記、任務和提醒。
@@ -601,7 +601,7 @@ Update verification failed	更新驗證失敗
 Updated	已更新
 Updates	更新
 Updates come from the Microsoft Store	更新來自 Microsoft Store
-Use PixelPerch's taskbar	使用 PixelPerch 的工作列
+Use spark's taskbar	使用 spark 的工作列
 Verifying update…	正在驗證更新…
 Version {}	版本 {}
 Violet	紫羅蘭
@@ -622,7 +622,7 @@ Whatever you start shows up here	你啟動的任何程式都會顯示在這裡
 When a network connects or disconnects	網路連線或斷開時
 When nothing is playing	未播放時
 When several apps have music, the island shows this one	多個應用程式同時播放音樂時，靈動島會顯示所選播放器
-Where PixelPerch goes	PixelPerch 的安裝位置
+Where spark goes	spark 的安裝位置
 Where things are kept, and the version	資料存放位置和版本
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	顯示中文、日文或韓文鍵盤目前輸入本國文字還是英文
 Which assistants the AI tab shows	AI 索引標籤顯示哪些助手
@@ -639,7 +639,7 @@ Widgets · Enter saves; Esc cancels	小工具 · 按 Enter 儲存，按 Esc 取�
 Windows	Windows
 Windows accent colour	Windows 強調色
 Windows asks for your permission once	Windows 只會向你要求一次權限
-Windows asks once; PixelPerch then restarts	Windows 會詢問一次，隨後 PixelPerch 將重新啟動
+Windows asks once; spark then restarts	Windows 會詢問一次，隨後 spark 將重新啟動
 Windows behind don't show through; music colours still do	後方視窗不會透出；音樂顏色仍會顯示
 Windows blue	Windows 藍色
 Windows can't read that picture	Windows 無法讀取該圖片

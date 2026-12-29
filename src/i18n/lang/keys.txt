@@ -314,8 +314,8 @@ Not converted
 Not converted: {}
 Not converted: {} and {} more
 Not read yet
-Not saved. PixelPerch can't write to its folder: {}
 Not saved. There is a mistake in config.toml.
+Not saved. spark can't write to its folder: {}
 Not set up
 Not supported on this Windows build
 Not there now
@@ -350,13 +350,12 @@ On the left, under “Settings for my calendars”, pick a calendar.
 One moment
 Only icons on the buttons
 Only open apps
-Only read: PixelPerch never changes your calendar.
+Only read: spark never changes your calendar.
 Only that screen's
 Opacity
 Open
 Open Google Calendar's settings with the button below.
 Open Outlook's shared calendar settings with the button below.
-Open PixelPerch when you sign in
 Open Todoist's integration settings with the button below.
 Open after hovering
 Open config file
@@ -366,6 +365,7 @@ Open height
 Open island
 Open island key
 Open network
+Open spark when you sign in
 Open width
 Open {}
 Opens Windows' search
@@ -383,16 +383,6 @@ Permission wasn't given
 Photos
 Pin to taskbar
 Pinned
-PixelPerch Settings
-PixelPerch Setup
-PixelPerch is removed
-PixelPerch is running
-PixelPerch is still in use: {}
-PixelPerch is still running and couldn't be closed: {}
-PixelPerch isn't in that folder any more
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.
-PixelPerch's controls on the island, or Windows' quick settings
-PixelPerch's own dock
 Player doesn't report progress
 Player to follow
 Point at the closed island, or click it
@@ -416,8 +406,8 @@ Recent
 Refresh
 Reminder
 Remove
-Remove PixelPerch
-Remove PixelPerch from this PC?
+Remove spark
+Remove spark from this PC?
 Removing. Windows may ask for your permission…
 Request timed out
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.
@@ -491,7 +481,7 @@ Sticky keys
 Sticky keys aren't available
 Stopped; the rest wasn't converted
 Sunset
-Support PixelPerch
+Support spark
 Synced lyrics
 Tabs
 Task Manager
@@ -548,8 +538,8 @@ This file can't be made into that format
 This file can't be read: {}
 This file couldn't be converted
 This file isn't whole ({} names)
-This is PixelPerch {}
-This is no PixelPerch backup, or it is damaged.
+This is no spark backup, or it is damaged.
+This is spark {}
 This is the newest
 This needs Microsoft Office or LibreOffice
 This replaces your settings, notes, tasks and reminders.
@@ -594,7 +584,7 @@ Update verification failed
 Updated
 Updates
 Updates come from the Microsoft Store
-Use PixelPerch's taskbar
+Use spark's taskbar
 Verifying update…
 Version {}
 Violet
@@ -615,7 +605,7 @@ Whatever you start shows up here
 When a network connects or disconnects
 When nothing is playing
 When several apps have music, the island shows this one
-Where PixelPerch goes
+Where spark goes
 Where things are kept, and the version
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English
 Which assistants the AI tab shows
@@ -632,7 +622,7 @@ Widgets · Enter saves; Esc cancels
 Windows
 Windows accent colour
 Windows asks for your permission once
-Windows asks once; PixelPerch then restarts
+Windows asks once; spark then restarts
 Windows behind don't show through; music colours still do
 Windows blue
 Windows can't read that picture
@@ -670,6 +660,16 @@ min
 not on this PC yet
 now
 permission wasn't given
+spark Settings
+spark Setup
+spark is removed
+spark is running
+spark is still in use: {}
+spark is still running and couldn't be closed: {}
+spark isn't in that folder any more
+spark needs Windows 11, or Windows 10 version 2004 or later.
+spark's controls on the island, or Windows' quick settings
+spark's own dock
 there is no app to update
 under 1 min
 {} PDFs

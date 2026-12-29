@@ -87,7 +87,7 @@ impl Stream {
     }
 }
 
-const USER_AGENT: &str = "PixelPerch";
+const USER_AGENT: &str = "spark";
 /// Larger answers are refused.
 const MAX_BYTES: u32 = 40 * 1024 * 1024;
 

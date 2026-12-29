@@ -337,7 +337,7 @@ fn create(dev: &RenderDevice, visible: bool) -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP,
             CLASS,
-            &HSTRING::from(tr("PixelPerch Settings")),
+            &HSTRING::from(tr("spark Settings")),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,
@@ -1110,7 +1110,7 @@ impl Win {
     /// The title bar, in the current language.
     fn retitle(&self) {
         unsafe {
-            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("PixelPerch Settings")));
+            let _ = SetWindowTextW(self.hwnd, &HSTRING::from(tr("spark Settings")));
         }
     }
 
@@ -1615,7 +1615,7 @@ fn draw_brand(p: &mut Painter) {
     p.round_rect(RectF { x: 20.0, y: 32.0, w: 26.0, h: 10.0 }, 5.0, Rgba(0, 0, 0, 0xFF));
     p.circle(41.0, 37.0, 2.0, accent);
     let title = TextStyle { size: 14.0, weight: 600, color: ink(), ..TextStyle::default() };
-    p.text("PixelPerch", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
+    p.text("spark", RectF { x: 56.0, y: 22.0, w: 160.0, h: 20.0 }, &title);
     let sub = TextStyle { size: 12.0, color: faint(0xA8), ..TextStyle::default() };
     p.text(tr("Settings"), RectF { x: 56.0, y: 41.0, w: 160.0, h: 16.0 }, &sub);
 }
@@ -1623,7 +1623,7 @@ fn draw_brand(p: &mut Painter) {
 /// The page's title, large as Windows' Settings has it, with its one line under it.
 fn why_unsaved(e: &SaveError) -> String {
     match e {
-        SaveError::Disk(_) => trf("Not saved. PixelPerch can't write to its folder: {}", &[&config::data_dir().display()]),
+        SaveError::Disk(_) => trf("Not saved. spark can't write to its folder: {}", &[&config::data_dir().display()]),
         SaveError::Refused(_) => tr("Not saved. There is a mistake in config.toml.").into(),
     }
 }
@@ -1812,7 +1812,7 @@ const BUTTON_ROW: f32 = 40.0;
 /// The buttons under the version.
 fn update_buttons(status: &Status) -> [(&'static str, Hit); 4] {
     let (_, label, hit) = update_words(status);
-    [(label, hit), (tr("Project page"), Hit::Project), ("YouTube", Hit::Channel), (tr("Support PixelPerch"), Hit::Support)]
+    [(label, hit), (tr("Project page"), Hit::Project), ("YouTube", Hit::Channel), (tr("Support spark"), Hit::Support)]
 }
 
 /// Which line each button goes on in a card `w` wide. The widths are
@@ -2032,7 +2032,7 @@ mod tests {
         assert!(why_unsaved(&SaveError::Disk("denied".into())).contains("folder"));
         assert!(why_unsaved(&SaveError::Refused("bad".into())).contains("config.toml"));
         let mut v = view("General", Pointer::default());
-        v.status = Some("Not saved. PixelPerch can't write to its folder: C:\\Program Files\\PixelPerch\\data".into());
+        v.status = Some("Not saved. spark can't write to its folder: C:\\Program Files\\PixelPerch\\data".into());
         crate::ui::painter::shot::take("settings-unsaved", 900, 300, |p| v.draw(p, true, &mut Vec::new()));
     }
 
@@ -2149,7 +2149,7 @@ mod tests {
 
     #[test]
     fn buttons_that_dont_fit_go_on_the_next_line() {
-        let labels = ["Check for updates", "Project page", "YouTube", "Support PixelPerch"];
+        let labels = ["Check for updates", "Project page", "YouTube", "Support spark"];
         assert_eq!(button_rows(&labels, 900.0), [0, 0, 0, 0]);
         assert_eq!(button_rows(&labels, 460.0), [0, 0, 0, 1]);
         assert_eq!(button_rows(&labels, 10.0), [0, 1, 2, 3], "one a line at worst, never an empty line");

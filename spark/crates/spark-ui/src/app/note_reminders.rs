@@ -117,7 +117,7 @@ fn show(reminder: Reminder, count: usize, cx: &mut App) -> Result<(), String> {
         ..Default::default()
     };
     let (handle, view) = WindowHost::open_perch(options, Mode::Passive, cx, |window, cx| {
-        window.set_window_title("spark233 Note Reminder");
+        window.set_window_title("spark Note Reminder");
         cx.new(|_| Popup {
             reminder,
             count,

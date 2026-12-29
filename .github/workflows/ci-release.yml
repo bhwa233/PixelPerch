@@ -96,7 +96,7 @@ jobs:
         shell: pwsh
         run: |
           $stage = Join-Path $PWD 'dist\spark'
-          Copy-Item target\release\pixelperch.exe (Join-Path $stage 'pixelperch.exe') -Force
+          Copy-Item target\release\spark.exe (Join-Path $stage 'spark.exe') -Force
           Copy-Item spark\target\release\spark-ui.exe (Join-Path $stage 'spark-ui.exe') -Force
           Copy-Item spark\target\release\ScreenCapture.exe (Join-Path $stage 'NativeCapture\ScreenCapture.exe') -Force
 
@@ -115,13 +115,13 @@ jobs:
           PIXELPERCH_UPDATE_KEY: ${{ secrets.PIXELPERCH_UPDATE_KEY }}
         run: |
           if (!$env:PIXELPERCH_UPDATE_KEY) { throw 'Missing signing key' }
-          .\scripts\sign-update.ps1 -Version $env:RELEASE_VERSION -File dist/PixelPerch-Setup.exe -Out "$PWD/dist/update.json"
+          .\scripts\sign-update.ps1 -Version $env:RELEASE_VERSION -File dist/spark-Setup.exe -Out "$PWD/dist/update.json"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: PixelPerch-${{ env.RELEASE_VERSION }}
+          name: spark-${{ env.RELEASE_VERSION }}
           path: |
-            dist/PixelPerch-Setup.exe
+            dist/spark-Setup.exe
             dist/SHA256SUMS.txt
             dist/update.json
 
@@ -131,4 +131,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" dist/PixelPerch-Setup.exe dist/update.json dist/SHA256SUMS.txt --verify-tag --latest --title "PixelPerch $env:RELEASE_VERSION" --generate-notes
+          # Previous clients require this exact download URL to upgrade.
+          Copy-Item dist/spark-Setup.exe dist/PixelPerch-Setup.exe
+          gh release create "$env:GITHUB_REF_NAME" dist/spark-Setup.exe dist/PixelPerch-Setup.exe dist/update.json dist/SHA256SUMS.txt --verify-tag --latest --title "spark $env:RELEASE_VERSION" --generate-notes

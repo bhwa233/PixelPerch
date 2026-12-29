@@ -1,6 +1,6 @@
 # Makes a release of the unified PixelPerch + spark-ui + ScreenCapture bundle:
 # bumps release-version.txt (YYYY.MM.DD.N), runs tests, builds release binaries,
-# packages dist\PixelPerch-Setup.exe and its signed manifest, and optionally publishes to GitHub.
+# packages dist\spark-Setup.exe and its signed manifest, and optionally publishes to GitHub.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Version 2026.12.16.1 -Notes "What is new" -Publish
@@ -79,8 +79,8 @@ try {
     $new = ([regex]'(?m)^version = "[^"]*"').Replace($toml, "version = `"$cargoVersion`"", 1)
     if ($new -ne $toml) { [IO.File]::WriteAllText("$root\Cargo.toml", $new) }
 
-    Step 'Tests (PixelPerch)' { cargo test --quiet }
-    Step 'Build (PixelPerch)' { cargo build --release }
+    Step 'Tests (spark)' { cargo test --quiet }
+    Step 'Build (spark)' { cargo build --release }
 
     Push-Location $spark
     try {
@@ -94,7 +94,7 @@ try {
     Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force (Join-Path $stage 'NativeCapture') | Out-Null
 
-    Copy-Item 'target\release\pixelperch.exe' (Join-Path $stage 'pixelperch.exe') -Force
+    Copy-Item 'target\release\spark.exe' (Join-Path $stage 'spark.exe') -Force
     Copy-Item (Join-Path $spark 'target\release\spark-ui.exe') (Join-Path $stage 'spark-ui.exe') -Force
     Copy-Item (Join-Path $spark 'target\release\ScreenCapture.exe') (Join-Path $stage 'NativeCapture\ScreenCapture.exe') -Force
 
@@ -116,7 +116,7 @@ try {
     }
 
     & "$PSScriptRoot/package.ps1" -Version $Version
-    & "$PSScriptRoot/sign-update.ps1" -Version $Version -File "$dist/PixelPerch-Setup.exe" -Out "$dist/update.json"
+    & "$PSScriptRoot/sign-update.ps1" -Version $Version -File "$dist/spark-Setup.exe" -Out "$dist/update.json"
     if (-not $Publish) { return }
     if (git status --porcelain) {
         Step 'Commit' {

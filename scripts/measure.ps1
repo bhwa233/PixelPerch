@@ -7,7 +7,7 @@
 param(
     [int]$Seconds = 60,
     [Parameter(Mandatory = $true)][string]$Label,
-    [string]$ProcessName = 'pixelperch'
+    [string]$ProcessName = 'spark'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent

@@ -2404,8 +2404,8 @@ impl Render for HistoryPanel {
                                             } else {
                                                 vec![(
                                                     crate::i18n::tr(
-                                                        "使用 Win+V 打开 spark233",
-                                                        "Open spark233 with Win+V",
+                                                        "使用 Win+V 打开 spark",
+                                                        "Open spark with Win+V",
                                                     ),
                                                     win_v::Action::Enable,
                                                 )]

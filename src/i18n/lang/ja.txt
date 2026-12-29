@@ -1,10 +1,10 @@
-# PixelPerch translations: 日本語 (Japanese) (ja)
+# spark translations: 日本語 (Japanese) (ja)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 +{} background	+{} バックグラウンド
 +{} more	+{} 件
 0 min	0 分
@@ -321,7 +321,7 @@ Not converted	変換できませんでした
 Not converted: {}	変換できませんでした：{}
 Not converted: {} and {} more	変換できませんでした：{} ほか {} 件
 Not read yet	まだ読み込まれていません
-Not saved. PixelPerch can't write to its folder: {}	保存できませんでした。PixelPerch のフォルダーに書き込めません: {}
+Not saved. spark can't write to its folder: {}	保存できませんでした。spark のフォルダーに書き込めません: {}
 Not saved. There is a mistake in config.toml.	保存できませんでした。config.toml に誤りがあります。
 Not set up	未設定
 Not supported on this Windows build	この Windows ビルドではサポートされていません
@@ -357,13 +357,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	左側の�
 One moment	お待ちください
 Only icons on the buttons	ボタンにはアイコンのみ
 Only open apps	開いているアプリのみ
-Only read: PixelPerch never changes your calendar.	読み取りのみ：PixelPerch がカレンダーを変更することはありません。
+Only read: spark never changes your calendar.	読み取りのみ：spark がカレンダーを変更することはありません。
 Only that screen's	その画面のアプリのみ
 Opacity	不透明度
 Open	開く
 Open Google Calendar's settings with the button below.	下のボタンで Google カレンダーの設定を開きます。
 Open Outlook's shared calendar settings with the button below.	下のボタンで Outlook の共有カレンダーの設定を開きます。
-Open PixelPerch when you sign in	サインイン時に PixelPerch を開く
+Open spark when you sign in	サインイン時に spark を開く
 Open Todoist's integration settings with the button below.	下のボタンで Todoist の連携設定を開きます。
 Open after hovering	ホバーしてから開くまで
 Open config file	構成ファイルを開く
@@ -390,16 +390,16 @@ Permission wasn't given	許可されませんでした
 Photos	写真
 Pin to taskbar	タスクバーにピン留めする
 Pinned	ピン留め済み
-PixelPerch Settings	PixelPerch の設定
-PixelPerch Setup	PixelPerch セットアップ
-PixelPerch is removed	PixelPerch を削除しました
-PixelPerch is running	PixelPerch は実行中です
-PixelPerch is still in use: {}	PixelPerch はまだ使用中です：{}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch はまだ実行中で、閉じられませんでした：{}
-PixelPerch isn't in that folder any more	PixelPerch はそのフォルダーにありません
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch には Windows 11、または Windows 10 バージョン 2004 以降が必要です。
-PixelPerch's controls on the island, or Windows' quick settings	アイランドの PixelPerch コントロール、または Windows のクイック設定
-PixelPerch's own dock	PixelPerch 独自のドック
+spark Settings	spark の設定
+spark Setup	spark セットアップ
+spark is removed	spark を削除しました
+spark is running	spark は実行中です
+spark is still in use: {}	spark はまだ使用中です：{}
+spark is still running and couldn't be closed: {}	spark はまだ実行中で、閉じられませんでした：{}
+spark isn't in that folder any more	spark はそのフォルダーにありません
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark には Windows 11、または Windows 10 バージョン 2004 以降が必要です。
+spark's controls on the island, or Windows' quick settings	アイランドの spark コントロール、または Windows のクイック設定
+spark's own dock	spark 独自のドック
 Player doesn't report progress	プレーヤーが再生位置を報告していません
 Player to follow	優先するプレーヤー
 Point at the closed island, or click it	閉じているアイランドにカーソルを合わせるか、クリックしてください
@@ -423,8 +423,8 @@ Recent	最近
 Refresh	再読み込み
 Reminder	リマインダー
 Remove	削除
-Remove PixelPerch	PixelPerch を削除
-Remove PixelPerch from this PC?	この PC から PixelPerch を削除しますか？
+Remove spark	spark を削除
+Remove spark from this PC?	この PC から spark を削除しますか？
 Removing. Windows may ask for your permission…	削除しています。Windows から許可を求められる場合があります…
 Request timed out	タイムアウト
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	画面上部のアイランドにポインターを置くと開きます。Windows と一緒に起動します。これを含むすべての項目は設定にあります。
@@ -498,7 +498,7 @@ Sticky keys	固定キー
 Sticky keys aren't available	固定キーは利用できません
 Stopped; the rest wasn't converted	停止しました。残りは変換されていません
 Sunset	サンセット
-Support PixelPerch	PixelPerch を支援
+Support spark	spark を支援
 Synced lyrics	同期歌詞
 Tabs	タブ
 Task Manager	タスク マネージャー
@@ -555,8 +555,8 @@ This file can't be made into that format	このファイルはその形式に変
 This file can't be read: {}	このファイルを読み取れません：{}
 This file couldn't be converted	このファイルを変換できませんでした
 This file isn't whole ({} names)	このファイルは不完全です（名前 {} 個）
-This is PixelPerch {}	PixelPerch {} です
-This is no PixelPerch backup, or it is damaged.	PixelPerch のバックアップではないか、壊れています。
+This is spark {}	spark {} です
+This is no spark backup, or it is damaged.	spark のバックアップではないか、壊れています。
 This is the newest	最新バージョンです
 This needs Microsoft Office or LibreOffice	Microsoft Office または LibreOffice が必要です
 This replaces your settings, notes, tasks and reminders.	現在の設定、メモ、タスク、リマインダーが置き換えられます。
@@ -601,7 +601,7 @@ Update verification failed	更新の検証に失敗しました
 Updated	更新しました
 Updates	更新
 Updates come from the Microsoft Store	更新は Microsoft Store から配信されます
-Use PixelPerch's taskbar	PixelPerch のタスクバーを使う
+Use spark's taskbar	spark のタスクバーを使う
 Verifying update…	更新を検証中…
 Version {}	バージョン {}
 Violet	バイオレット
@@ -622,7 +622,7 @@ Whatever you start shows up here	起動したものがここに表示されま�
 When a network connects or disconnects	ネットワークの接続時と切断時
 When nothing is playing	何も再生していないとき
 When several apps have music, the island shows this one	複数のアプリで音楽を再生しているときに、アイランドに表示するプレーヤーを選びます
-Where PixelPerch goes	PixelPerch のインストール先
+Where spark goes	spark のインストール先
 Where things are kept, and the version	データの保存場所とバージョン
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	中国語、日本語、韓国語のキーボードが母語の文字と英字のどちらを入力するか
 Which assistants the AI tab shows	AI タブに表示するアシスタント
@@ -639,7 +639,7 @@ Widgets · Enter saves; Esc cancels	ウィジェット · Enter で保存、Esc 
 Windows	Windows
 Windows accent colour	Windows のアクセントカラー
 Windows asks for your permission once	Windows から一度だけ許可を求められます
-Windows asks once; PixelPerch then restarts	Windows で一度確認された後、PixelPerch が再起動します
+Windows asks once; spark then restarts	Windows で一度確認された後、spark が再起動します
 Windows behind don't show through; music colours still do	背後のウィンドウは透けません。音楽の色は表示されます
 Windows blue	Windows の青
 Windows can't read that picture	Windows でその画像を読み取れません

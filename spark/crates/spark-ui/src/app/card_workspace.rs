@@ -208,7 +208,7 @@ fn show(point: Option<POINT>, source: Option<PasteSource>, cx: &mut App) -> Resu
     };
     let mut positioned = Ok(());
     let (handle, view) = WindowHost::open(options, Mode::Activate, cx, |window, cx| {
-        window.set_window_title("spark233 Card Desktop");
+        window.set_window_title("spark Card Desktop");
         positioned = platform::fit_workspace_client(window, area).map(|moved| {
             if moved {
                 window.bounds_changed(cx);

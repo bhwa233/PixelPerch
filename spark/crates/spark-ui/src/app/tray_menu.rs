@@ -102,7 +102,7 @@ impl TrayMenu {
         entries.push(Entry::Separator);
         entries.push(Entry::Item {
             icon: IconName::X,
-            label: tr("退出 spark233", "Quit spark233").to_owned(),
+            label: tr("退出 spark", "Quit spark").to_owned(),
             shortcut: None,
             command: Tray::Quit,
             accent: false,

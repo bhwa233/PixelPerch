@@ -23,9 +23,9 @@ pub(super) fn start_clipboard(
     };
     let (window, view) = WindowHost::open(options, Mode::Passive, cx, |window, cx| {
         window.set_window_title(if probe {
-            "spark233 Clipboard Preview"
+            "spark Clipboard Preview"
         } else {
-            "spark233 Clipboard"
+            "spark Clipboard"
         });
         let panel = cx.new(|cx| {
             HistoryPanel::new(

@@ -984,7 +984,7 @@ pub fn startup_error(message: String, cx: &App) -> Task<()> {
 }
 
 pub fn show_startup_message(message: String) {
-    let title: Vec<u16> = "spark233".encode_utf16().chain([0]).collect();
+    let title: Vec<u16> = "spark".encode_utf16().chain([0]).collect();
     let message: Vec<u16> = message.encode_utf16().chain([0]).collect();
     unsafe {
         MessageBoxW(

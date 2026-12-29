@@ -1,4 +1,4 @@
-# Makes the package for the Microsoft Store: dist\PixelPerch-Store-<version>.msix.
+# Makes the package for the Microsoft Store: dist\spark-Store-<version>.msix.
 # The Store signs it, so it isn't signed here and can't be opened as it is.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\store.ps1
@@ -33,7 +33,7 @@ try {
 
     $layout = Join-Path $root 'dist\store'
     New-Item -ItemType Directory -Force "$layout\Assets" | Out-Null
-    Copy-Item 'target\store\release\pixelperch.exe' $layout -Force
+    Copy-Item 'target\store\release\spark.exe' $layout -Force
     Copy-Item 'package\store\Assets\*' "$layout\Assets" -Force
     $version = [regex]::Match([IO.File]::ReadAllText("$root\Cargo.toml"), '(?m)^version = "([^"]*)"').Groups[1].Value
     # The Store keeps the last number for itself: it must be 0.
@@ -51,7 +51,7 @@ try {
     $split = $xml.resources.SelectSingleNode('packaging')
     if ($split) { [void]$xml.resources.RemoveChild($split); $xml.Save($config) }
     Step 'Index' { & "$tools\makepri.exe" new /pr $layout /cf $config /mn "$layout\AppxManifest.xml" /of "$layout\resources.pri" /o | Out-Null }
-    $out = Join-Path $root "dist\PixelPerch-Store-$version.msix"
+    $out = Join-Path $root "dist\spark-Store-$version.msix"
     Step 'Package' { & "$tools\makeappx.exe" pack /d $layout /p $out /o | Out-Null }
     Write-Host "Ready: $out"
 } finally { Pop-Location }

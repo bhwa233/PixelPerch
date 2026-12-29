@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <clipPath id="tile">
+      <rect x="0" y="0" width="240" height="240" rx="52" />
+    </clipPath>
+    <polygon id="star-crisp" points="
+        0,-64 15.9,-21.8 60.9,-19.8 25.7,8.3 37.6,51.8
+        0,27 -37.6,51.8 -25.7,8.3 -60.9,-19.8 -15.9,-21.8
+      " />
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="240" height="240" fill="#123CE0" />
+    <g transform="translate(0 20)">
+      <!-- Flowing dynamic speed bands sweeping down-left and bleeding off left edge -->
+      <path d="M 150 76 C 102 96, 46 118, -10 138 L -10 162 C 48 136, 108 108, 156 88 Z" fill="#38BDF8" />
+      <path d="M 148 84 C 98 112, 42 142, -10 168 L -10 186 C 46 156, 104 122, 154 94 Z" fill="#E0F2FE" />
+      <path d="M 154 92 C 110 124, 54 162, -10 192 L -10 206 C 56 174, 114 134, 160 100 Z" fill="#0EA5E9" />
+      <!-- Upper thin cyan speed streak -->
+      <path d="M 144 66 C 96 82, 40 96, -10 110 L -10 120 C 42 104, 98 88, 148 74 Z" fill="#7DD3FC" />
+      <!-- Bold ivory shooting star leaning up-right -->
+      <g transform="translate(152, 82) rotate(14) scale(0.84)">
+        <use href="#star-crisp" fill="#FAF8F2" />
+      </g>
+    </g>
+  </g>
+</svg>

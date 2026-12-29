@@ -30,7 +30,7 @@ pub const SPONSOR: &str = "https://github.com/bhwa233/PixelPerch";
 /// updates against a local feed.
 const FEED_OVERRIDE: Option<&str> = option_env!("PIXELPERCH_FEED");
 const MANIFEST: &str = "https://github.com/bhwa233/PixelPerch/releases/latest/download/update.json";
-const PACKAGE: &str = "PixelPerch-Setup.exe";
+const PACKAGE: &str = "spark-Setup.exe";
 const EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 /// After signing in, the network takes a moment.
 const FIRST: Duration = Duration::from_secs(20);

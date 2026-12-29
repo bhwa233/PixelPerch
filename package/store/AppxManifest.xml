@@ -11,7 +11,7 @@
   IgnorableNamespaces="uap uap3 uap10 desktop rescap">
   <Identity Name="Rover1218.PixelPerch" Publisher="CN=7250FB68-F830-40CB-B3F9-E19EFE42CAA3" Version="0.0.0.0" ProcessorArchitecture="x64" />
   <Properties>
-    <DisplayName>PixelPerch</DisplayName>
+    <DisplayName>spark</DisplayName>
     <PublisherDisplayName>Rover1218</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -22,14 +22,14 @@
     <Resource Language="en-us" />
   </Resources>
   <Applications>
-    <Application Id="PixelPerch" Executable="pixelperch.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="PixelPerch" Description="An island at the top of the screen and a glass dock"
+    <Application Id="PixelPerch" Executable="spark.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="spark" Description="An island at the top of the screen and a glass dock"
                           BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png" />
       <Extensions>
-        <desktop:Extension Category="windows.startupTask" Executable="pixelperch.exe" EntryPoint="Windows.FullTrustApplication"
+        <desktop:Extension Category="windows.startupTask" Executable="spark.exe" EntryPoint="Windows.FullTrustApplication"
                            uap10:Parameters="--startup">
-          <desktop:StartupTask TaskId="PixelPerch" Enabled="true" DisplayName="PixelPerch" />
+          <desktop:StartupTask TaskId="PixelPerch" Enabled="true" DisplayName="spark" />
         </desktop:Extension>
       </Extensions>
     </Application>

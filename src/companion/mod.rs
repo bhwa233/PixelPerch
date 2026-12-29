@@ -1,7 +1,7 @@
 //! Companion process manager & local Named Pipe IPC client for `spark-ui.exe`.
 //!
 //! `pixelperch.exe` owns the system tray, autostart, Notch and Dock, while
-//! `spark-ui.exe` runs headless in `--managed-by-pixelperch` mode to provide
+//! `spark-ui.exe` runs headless in `--managed-by-spark` mode to provide
 //! the GPUI floating panels (Launcher, Clipboard, Notes + Cards/Capsules,
 //! Google Translation, Screenshots/Pins/OCR, and `own.bhwa233.com` Cloud Sync).
 //!
@@ -151,7 +151,7 @@ impl Companion {
         };
         let parent_pid = std::process::id().to_string();
         let mut cmd = Command::new(exe);
-        cmd.arg("--managed-by-pixelperch")
+        cmd.arg("--managed-by-spark")
             .arg("--parent-pid")
             .arg(&parent_pid);
         if let Some(dir) = exe.parent() {

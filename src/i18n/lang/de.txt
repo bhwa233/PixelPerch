@@ -1,10 +1,10 @@
-# PixelPerch translations: Deutsch (German) (de)
+# spark translations: Deutsch (German) (de)
 #
 # One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
 # Keep every {} : a number or a name goes there. You may move it within the sentence,
 # or write {0}, {1}... to put the values in another order.
 # Lines starting with # are comments. Text with no line here shows in English.
-# Don't translate PixelPerch, Windows, or names of other products.
+# Don't translate spark, Windows, or names of other products.
 +{} background	+{} im Hintergrund
 +{} more	+{} weitere
 0 min	0 Min.
@@ -321,7 +321,7 @@ Not converted	Nicht konvertiert
 Not converted: {}	Nicht konvertiert: {}
 Not converted: {} and {} more	Nicht konvertiert: {} und {} weitere
 Not read yet	Noch nicht gelesen
-Not saved. PixelPerch can't write to its folder: {}	Nicht gespeichert. PixelPerch kann nicht in seinen Ordner schreiben: {}
+Not saved. spark can't write to its folder: {}	Nicht gespeichert. spark kann nicht in seinen Ordner schreiben: {}
 Not saved. There is a mistake in config.toml.	Nicht gespeichert. In config.toml ist ein Fehler.
 Not set up	Nicht eingerichtet
 Not supported on this Windows build	In diesem Windows-Build nicht unterstützt
@@ -357,13 +357,13 @@ On the left, under “Settings for my calendars”, pick a calendar.	Wählen Sie
 One moment	Einen Moment
 Only icons on the buttons	Nur Symbole auf den Schaltflächen
 Only open apps	Nur geöffnete
-Only read: PixelPerch never changes your calendar.	Nur lesend: PixelPerch ändert Ihren Kalender nie.
+Only read: spark never changes your calendar.	Nur lesend: spark ändert Ihren Kalender nie.
 Only that screen's	Nur die dieses Bildschirms
 Opacity	Deckkraft
 Open	Öffnen
 Open Google Calendar's settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen von Google Kalender.
 Open Outlook's shared calendar settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Einstellungen für freigegebene Kalender in Outlook.
-Open PixelPerch when you sign in	PixelPerch bei der Anmeldung öffnen
+Open spark when you sign in	spark bei der Anmeldung öffnen
 Open Todoist's integration settings with the button below.	Öffnen Sie mit der Schaltfläche unten die Integrationseinstellungen von Todoist.
 Open after hovering	Öffnungsverzögerung
 Open config file	Konfigurationsdatei öffnen
@@ -390,16 +390,16 @@ Permission wasn't given	Keine Erlaubnis erteilt
 Photos	Fotos
 Pin to taskbar	An Taskleiste anheften
 Pinned	Angeheftet
-PixelPerch Settings	PixelPerch-Einstellungen
-PixelPerch Setup	PixelPerch-Setup
-PixelPerch is removed	PixelPerch wurde entfernt
-PixelPerch is running	PixelPerch wird ausgeführt
-PixelPerch is still in use: {}	PixelPerch wird noch verwendet: {}
-PixelPerch is still running and couldn't be closed: {}	PixelPerch läuft noch und konnte nicht geschlossen werden: {}
-PixelPerch isn't in that folder any more	PixelPerch ist nicht mehr in diesem Ordner
-PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	PixelPerch erfordert Windows 11 oder Windows 10 ab Version 2004.
-PixelPerch's controls on the island, or Windows' quick settings	PixelPerch-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
-PixelPerch's own dock	Das eigene Dock von PixelPerch
+spark Settings	spark-Einstellungen
+spark Setup	spark-Setup
+spark is removed	spark wurde entfernt
+spark is running	spark wird ausgeführt
+spark is still in use: {}	spark wird noch verwendet: {}
+spark is still running and couldn't be closed: {}	spark läuft noch und konnte nicht geschlossen werden: {}
+spark isn't in that folder any more	spark ist nicht mehr in diesem Ordner
+spark needs Windows 11, or Windows 10 version 2004 or later.	spark erfordert Windows 11 oder Windows 10 ab Version 2004.
+spark's controls on the island, or Windows' quick settings	spark-Steuerelemente in der Insel oder die Schnelleinstellungen von Windows
+spark's own dock	Das eigene Dock von spark
 Player doesn't report progress	Player meldet keinen Fortschritt
 Player to follow	Bevorzugter Player
 Point at the closed island, or click it	Zeiger auf die geschlossene Insel bewegen oder darauf klicken
@@ -423,11 +423,11 @@ Recent	Zuletzt verwendet
 Refresh	Aktualisieren
 Reminder	Erinnerung
 Remove	Entfernen
-Remove PixelPerch	PixelPerch entfernen
-Remove PixelPerch from this PC?	PixelPerch von diesem PC entfernen?
+Remove spark	spark entfernen
+Remove spark from this PC?	spark von diesem PC entfernen?
 Removing. Windows may ask for your permission…	Wird entfernt. Windows fragt evtl. nach Ihrer Erlaubnis…
 Request timed out	Zeitüberschreitung
-Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Halten Sie den Zeiger auf die Insel oben am Bildschirm, um sie zu öffnen. PixelPerch startet mit Windows; das und alles andere finden Sie in den Einstellungen.
+Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Halten Sie den Zeiger auf die Insel oben am Bildschirm, um sie zu öffnen. spark startet mit Windows; das und alles andere finden Sie in den Einstellungen.
 Restart	Neu starten
 Restore	Wiederherstellen
 Restore and restart	Wiederherstellen und neu starten
@@ -498,7 +498,7 @@ Sticky keys	Einrastfunktion
 Sticky keys aren't available	Einrastfunktion nicht verfügbar
 Stopped; the rest wasn't converted	Angehalten; der Rest wurde nicht konvertiert
 Sunset	Abendrot
-Support PixelPerch	PixelPerch unterstützen
+Support spark	spark unterstützen
 Synced lyrics	Synchronisierte Songtexte
 Tabs	Tabs
 Task Manager	Task-Manager
@@ -555,8 +555,8 @@ This file can't be made into that format	Diese Datei kann nicht in dieses Format
 This file can't be read: {}	Diese Datei kann nicht gelesen werden: {}
 This file couldn't be converted	Diese Datei konnte nicht konvertiert werden
 This file isn't whole ({} names)	Diese Datei ist unvollständig ({} Namen)
-This is PixelPerch {}	Das ist PixelPerch {}
-This is no PixelPerch backup, or it is damaged.	Das ist keine PixelPerch-Sicherung, oder sie ist beschädigt.
+This is spark {}	Das ist spark {}
+This is no spark backup, or it is damaged.	Das ist keine spark-Sicherung, oder sie ist beschädigt.
 This is the newest	Das ist die neueste Version
 This needs Microsoft Office or LibreOffice	Dafür ist Microsoft Office oder LibreOffice nötig
 This replaces your settings, notes, tasks and reminders.	Das ersetzt deine Einstellungen, Notizen, Aufgaben und Erinnerungen.
@@ -601,7 +601,7 @@ Update verification failed	Updateprüfung fehlgeschlagen
 Updated	Aktualisiert
 Updates	Updates
 Updates come from the Microsoft Store	Updates kommen aus dem Microsoft Store
-Use PixelPerch's taskbar	Taskleiste von PixelPerch verwenden
+Use spark's taskbar	Taskleiste von spark verwenden
 Verifying update…	Update wird geprüft…
 Version {}	Version {}
 Violet	Violett
@@ -622,7 +622,7 @@ Whatever you start shows up here	Alles, was Sie starten, erscheint hier
 When a network connects or disconnects	Wenn ein Netzwerk verbunden oder getrennt wird
 When nothing is playing	Wenn nichts läuft
 When several apps have music, the island shows this one	Wenn mehrere Apps Musik abspielen, zeigt die Insel diesen Player an
-Where PixelPerch goes	Installationsordner für PixelPerch
+Where spark goes	Installationsordner für spark
 Where things are kept, and the version	Speicherort und Version
 Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Ob eine chinesische, japanische oder koreanische Tastatur ihre eigenen Zeichen oder Englisch schreibt
 Which assistants the AI tab shows	Welche Assistenten der KI-Tab zeigt
@@ -639,7 +639,7 @@ Widgets · Enter saves; Esc cancels	Widgets · Enter speichert, Esc bricht ab
 Windows	Windows
 Windows accent colour	Windows-Akzentfarbe
 Windows asks for your permission once	Windows fragt einmal nach Ihrer Erlaubnis
-Windows asks once; PixelPerch then restarts	Windows fragt einmal; dann startet PixelPerch neu
+Windows asks once; spark then restarts	Windows fragt einmal; dann startet spark neu
 Windows behind don't show through; music colours still do	Fenster dahinter scheinen nicht durch, Musikfarben schon
 Windows blue	Windows-Blau
 Windows can't read that picture	Windows kann dieses Bild nicht lesen

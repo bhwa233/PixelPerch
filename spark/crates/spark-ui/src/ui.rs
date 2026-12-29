@@ -1493,8 +1493,8 @@ impl Render for CardProbe {
                 .justify_between()
                 .items_center()
                 .child(crate::i18n::tr(
-                    "spark233 桌面卡片预览",
-                    "spark233 Desktop Card Preview",
+                    "spark 桌面卡片预览",
+                    "spark Desktop Card Preview",
                 ))
                 .child(
                     Button::new("close")
